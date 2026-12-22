@@ -1,0 +1,48 @@
+// Step 11: the plain-text version. html-to-text drops comments, so loops and
+// conditions travel through it as elements and come out as tokens again.
+import { compile, type FormatCallback } from 'html-to-text';
+
+const marker: FormatCallback = (element, _walk, builder) => {
+  builder.openBlock({ leadingLineBreaks: 1 });
+  builder.addLiteral(`<!--tpl:${String(element.attribs?.['data-token'])}-->`);
+  builder.closeBlock({ trailingLineBreaks: 1 });
+};
+
+const cell: FormatCallback = (element, walk, builder) => {
+  walk(element.children, builder);
+  builder.addLiteral('  ');
+};
+
+const link: FormatCallback = (element, walk, builder) => {
+  walk(element.children, builder);
+  const href = element.attribs?.href;
+  if (href) builder.addInline(` ${href.replace(/^(mailto|tel):/, '')}`);
+};
+
+const image: FormatCallback = (element, _walk, builder) => {
+  if (element.attribs?.alt) builder.addInline(element.attribs.alt);
+};
+
+const convert = compile({
+  wordwrap: false,
+  formatters: { marker, cell, plainLink: link, altText: image },
+  selectors: [
+    { selector: 'tpl-marker', format: 'marker' },
+    { selector: 'a', format: 'plainLink' },
+    { selector: 'img', format: 'altText' },
+    { selector: 'td', format: 'cell' },
+    { selector: 'th', format: 'cell' },
+    { selector: 'tr', format: 'block', options: { leadingLineBreaks: 1, trailingLineBreaks: 1 } },
+    { selector: 'p', format: 'paragraph', options: { leadingLineBreaks: 2, trailingLineBreaks: 2 } },
+    ...['h1', 'h2', 'h3'].map((selector) => ({ selector, format: 'heading', options: { uppercase: false } })),
+  ],
+});
+
+export function toPlainText(body: string): string {
+  const marked = body.replace(/<!--tpl:([^>]*?)-->/g, '<tpl-marker data-token="$1"></tpl-marker>');
+  return convert(marked)
+    .replace(/[ \t\u00a0]+$/gm, '')
+    .replace(/^[ \t\u00a0]+/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}

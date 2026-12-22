@@ -1,0 +1,56 @@
+// Template and theme in, email with tokens out. The steps are those of PRD section 7.
+import { themeCss, type Theme } from './theme.ts';
+import { error, unique, type Diagnostic } from './diagnostics.ts';
+import { toFields, type Fields } from './schema.ts';
+import { buildCss, flattenCss } from './css/stylesheet.ts';
+import type { LoadedTemplate } from './pipeline/load.ts';
+import { renderTemplate } from './pipeline/render.ts';
+import { removeMarkerComments } from './pipeline/markers.ts';
+import { collectClasses } from './pipeline/classes.ts';
+import { splitCss } from './pipeline/split.ts';
+import { inlineCss } from './pipeline/inline.ts';
+import { resolveElements } from './pipeline/elements.ts';
+import { buildMediaCss, renameClasses } from './pipeline/media.ts';
+import { checkClassRules, checkInlineStyles } from './pipeline/check.ts';
+import { wrapDocument } from './pipeline/wrap.ts';
+import { toPlainText } from './pipeline/text.ts';
+import { validateTokens } from './validate.ts';
+
+export interface Compiled {
+  name: string;
+  html: string;
+  text: string;
+  subject: string;
+  preview: string;
+  schema: Fields;
+  diagnostics: Diagnostic[];
+}
+
+export async function compile(template: LoadedTemplate, theme: Theme): Promise<Compiled> {
+  const schema = toFields(template.schema);
+  const rendered = removeMarkerComments(renderTemplate(template, theme));
+
+  const classes = collectClasses(rendered);
+  const flat = flattenCss(await buildCss(classes, themeCss(theme)));
+  const css = splitCss(flat.css);
+
+  const resolved = resolveElements(inlineCss(rendered, css.inline), flat.initial);
+  const media = buildMediaCss(css.rules, flat.initial);
+  const body = renameClasses(resolved.html, media.renames).trim();
+
+  const { subject, preview, lang = 'en' } = template.meta;
+  const html = wrapDocument({ body, title: subject, preview, mediaCss: media.css, lang, dir: 'ltr' }, theme);
+  const text = toPlainText(body);
+
+  const diagnostics = [
+    ...(classes.some((c) => c.startsWith('svelte-'))
+      ? [error('svelte-style', 'A <style> block is not sent with the email. Use Tailwind classes instead.')]
+      : []),
+    ...checkClassRules(css.rules),
+    ...checkInlineStyles(rendered),
+    ...resolved.diagnostics,
+    ...validateTokens(schema, { html, text, subject, preview }),
+  ];
+
+  return { name: template.name, html, text, subject, preview, schema, diagnostics: unique(diagnostics) };
+}
