@@ -1,0 +1,14 @@
+{
+  "customer": { "firstName": "Sara" },
+  "invoice": {
+    "number": "1042",
+    "total": "$54.00",
+    "dueDate": "5 January 2027",
+    "url": "https://example.com/invoices/1042"
+  },
+  "items": [
+    { "description": "Hosting", "amount": "$42.00" },
+    { "description": "Domain renewal", "amount": "$12.00" }
+  ],
+  "paid": false
+}
