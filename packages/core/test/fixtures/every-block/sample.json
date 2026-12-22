@@ -1,0 +1,8 @@
+{
+  "name": "Sara",
+  "url": "https://example.com/",
+  "photo": "https://example.com/photo.png",
+  "note": "<em>Note</em>",
+  "flag": false,
+  "rows": [{ "title": "One", "link": "mailto:one@example.com", "done": true }]
+}

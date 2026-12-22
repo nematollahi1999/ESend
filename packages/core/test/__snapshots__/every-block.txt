@@ -1,0 +1,39 @@
+Fixture
+
+Hello [[v:name]]
+
+Faded
+
+Palette
+
+متن فارسی
+
+[[v:note]]
+
+A photo
+
+Second
+
+Title
+<!--tpl:each rows item-->
+[[v:item.title]]
+<!--tpl:/each-->
+
+<!--tpl:each rows row-->
+[[v:row.title]] [[v:row.link]]
+<!--tpl:if row.done-->
+done
+<!--tpl:else-->
+open
+<!--tpl:/if-->
+
+<!--tpl:/each-->
+
+Open [[v:url]]
+
+<!--tpl:if flag-->
+
+Flagged
+
+<!--tpl:/if-->
+Example Hosting
