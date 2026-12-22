@@ -7,7 +7,7 @@ Internal tool. Staff design emails in Svelte and Tailwind, and other apps use th
 ## Working rules
 
 - Work on one phase at a time. Stop at each Owner check and wait for a go-ahead.
-- Current phase: **0** (update this line when the owner approves a phase).
+- Current phase: **1**. Phase 0 still waits for the owner's WHMCS answers, so Phase 2 must not start. (Update this line when the owner approves a phase.)
 - Write the test from "Done when" before the feature. Never weaken a test to make it pass.
 - Report failures and skipped checks plainly.
 - Ask before adding a significant dependency or changing the stack.
