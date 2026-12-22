@@ -10,3 +10,5 @@ screenshots/
 *.tsbuildinfo
 # Received test emails can contain addresses.
 spikes/whmcs/results/*
+packages/cli/test/.tmp-*/
+packages/core/test/.tmp-*/

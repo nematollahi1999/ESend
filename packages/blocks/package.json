@@ -1,0 +1,17 @@
+{
+  "name": "@mail/blocks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "svelte": "./src/index.ts",
+  "exports": {
+    ".": {
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@mail/core": "workspace:*",
+    "svelte": "^5.63.0"
+  }
+}

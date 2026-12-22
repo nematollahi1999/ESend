@@ -1,0 +1,26 @@
+{
+  "name": "@mail/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens/index.ts",
+    "./schema": "./src/schema.ts",
+    "./theme": "./src/theme.ts",
+    "./outlook": "./src/outlook.ts",
+    "./html": "./src/html.ts"
+  },
+  "dependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tailwindcss/node": "^4.3.5",
+    "cheerio": "^1.2.0",
+    "html-to-text": "^10.0.1",
+    "juice": "^12.2.9",
+    "postcss": "^8.5.35",
+    "svelte": "^5.63.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.5",
+    "zod": "^4.6.7"
+  }
+}
