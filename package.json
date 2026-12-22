@@ -7,7 +7,6 @@
     "node": ">=26"
   },
   "scripts": {
-    "mail": "node packages/cli/src/bin.ts",
     "lint": "oxlint",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
