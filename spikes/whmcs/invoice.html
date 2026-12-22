@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>WHMCS spike invoice</title>
+{literal}<style>.sp-style{color:#117a37}@media (max-width:480px){.sp-pad{padding-left:8px!important;padding-right:8px!important}}</style>{/literal}
+</head>
+<body style="margin:0;padding:0;background-color:#f2f4f7;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f2f4f7;">
+<tbody>
+<tr>
+<td align="center" style="padding:24px 8px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1f2933;">
+<tbody>
+<tr>
+<td class="sp-pad" style="padding:24px 24px 8px 24px;font-size:22px;line-height:28px;font-weight:bold;">SPIKE-TOP: Invoice {$invoice_num|escape:'html'}</td>
+</tr>
+<tr>
+<td class="sp-pad" style="padding:8px 24px;">Hi {$client_first_name|escape:'html'},</td>
+</tr>
+<tr>
+<td class="sp-pad" style="padding:8px 24px;"><span class="sp-style">This line is green if the style block survived.</span></td>
+</tr>
+<!--{if $invoice_status eq "Paid"}-->
+<tr>
+<td class="sp-pad" style="padding:8px 24px;background-color:#e7f6ec;">CONDITION: this invoice is paid.</td>
+</tr>
+<!--{else}-->
+<tr>
+<td class="sp-pad" style="padding:8px 24px;background-color:#fdf0d5;">CONDITION: this invoice is not paid.</td>
+</tr>
+<!--{/if}-->
+<tr>
+<td class="sp-pad" style="padding:16px 24px;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+<tbody>
+<tr>
+<th align="left" style="padding:8px 0;border-bottom:2px solid #1f2933;">Description</th>
+<th align="right" style="padding:8px 0;border-bottom:2px solid #1f2933;">Amount</th>
+</tr>
+<!--{foreach $invoice_items as $item}-->
+<tr>
+<td align="left" style="padding:8px 0;border-bottom:1px solid #d9dee5;">ITEM: {$item.description|escape:'html'}</td>
+<td align="right" style="padding:8px 0;border-bottom:1px solid #d9dee5;">{$item.amount|escape:'html'}</td>
+</tr>
+<!--{/foreach}-->
+<tr>
+<td align="left" style="padding:8px 0;">END OF ITEMS</td>
+<td align="right" style="padding:8px 0;">&nbsp;</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td class="sp-pad" style="padding:16px 24px;">
+<!--[if mso]>
+<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{$whmcs_url|escape:'html'}viewinvoice.php?id={$invoice_id|escape:'html'}" style="height:44px;v-text-anchor:middle;width:200px;" arcsize="10%" stroke="f" fillcolor="#0b5cad">
+<w:anchorlock/>
+<center style="color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">View invoice</center>
+</v:roundrect>
+<![endif]-->
+<!--[if !mso]><!-->
+<a href="{$whmcs_url|escape:'html'}viewinvoice.php?id={$invoice_id|escape:'html'}" style="display:inline-block;padding:11px 32px;background-color:#0b5cad;border-radius:4px;color:#ffffff;font-weight:bold;text-decoration:none;">View invoice</a>
+<!--<![endif]-->
+</td>
+</tr>
+<tr>
+<td class="sp-pad" style="padding:16px 24px;border-top:4px solid #1f2933;font-size:13px;line-height:20px;">
+<p style="margin:0 0 8px 0;font-weight:bold;">Raw values, for the checklist. Square brackets mark where each value starts and ends.</p>
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+<tbody>
+<tr><td valign="top" width="160">name, raw</td><td>[{$client_first_name}]</td></tr>
+<tr><td valign="top" width="160">name, escape</td><td>[{$client_first_name|escape:'html'}]</td></tr>
+<tr><td valign="top" width="160">name, escape once</td><td>[{$client_first_name|escape:'html':'UTF-8':false}]</td></tr>
+<!--{foreach $invoice_items as $item}-->
+<tr><td valign="top" width="160">description, raw</td><td>[{$item.description}]</td></tr>
+<tr><td valign="top" width="160">amount, raw</td><td>[{$item.amount}]</td></tr>
+<!--{/foreach}-->
+<tr><td valign="top" width="160">invoice_status</td><td>[{$invoice_status}]</td></tr>
+<tr><td valign="top" width="160">invoice_id</td><td>[{$invoice_id}]</td></tr>
+<tr><td valign="top" width="160">whmcs_url</td><td>[{$whmcs_url}]</td></tr>
+<tr><td valign="top" width="160">invoice_link</td><td>[{$invoice_link}]</td></tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td class="sp-pad" style="padding:16px 24px;">SPIKE-END</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>
