@@ -1,6 +1,6 @@
 // Step 9: checks the CSS against what email clients can do.
 import postcss from 'postcss';
-import type { Declaration } from '../css/declarations.ts';
+import { leftovers, resolveDeclarations, type Declaration } from '../css/declarations.ts';
 import { error, warning, type Diagnostic } from '../diagnostics.ts';
 import { decodeAttribute, parseHtml } from './dom.ts';
 import type { ClassRule } from './split.ts';
@@ -58,13 +58,29 @@ function inspect(subject: string, declarations: Declaration[]): Diagnostic[] {
   return found;
 }
 
-export function checkClassRules(rules: ClassRule[]): Diagnostic[] {
+/** What is left of one class rule once its values are worked out. */
+function checkValues(subject: string, rule: ClassRule, initial: Map<string, string>): Diagnostic[] {
+  const resolved = resolveDeclarations(rule.declarations, initial);
+  const found = resolved.unresolved.map((name) =>
+    error('css-value', `${subject} uses the CSS variable ${name}. Email clients do not support CSS variables.`),
+  );
+  for (const left of leftovers(resolved.declarations)) {
+    found.push(error('css-value', `${subject} still has ${left} after compiling, which email clients cannot read. Use a fixed value.`));
+  }
+  // Inlined rules are reported per element in step 7. Rules for the <style> block are not.
+  if (resolved.blended.length && (rule.media.length || rule.selector.includes(':'))) {
+    found.push(warning('opacity', `${subject}: a see-through colour was mixed against white.`));
+  }
+  return found;
+}
+
+export function checkClassRules(rules: ClassRule[], initial = new Map<string, string>()): Diagnostic[] {
   return rules.flatMap((rule) => {
     const subject = `Class "${rule.className}"`;
     if (/(^|:)-?space-[xy]-/.test(rule.className)) {
       return [error('css-unsupported', `${subject} adds space between children, which email clients do not support. ${GAP}`)];
     }
-    const found = inspect(subject, rule.declarations);
+    const found = [...inspect(subject, rule.declarations), ...checkValues(subject, rule, initial)];
     if (/(^|:)(group-|peer-)?hover:/.test(rule.className)) {
       found.push(warning('css-partial', `${subject}: hover styles are missing in some email clients.`));
     }

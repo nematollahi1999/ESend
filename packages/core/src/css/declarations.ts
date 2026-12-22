@@ -17,6 +17,18 @@ export interface Resolved {
   blended: string[];
 }
 
+const UNREADABLE = /(?<![\w-])(var|calc|oklch|oklab|color-mix)\(|\d(?:\.\d+)?(rem)(?![\w-])/;
+
+/** CSS that is still there after resolving and that email clients cannot read. */
+export function leftovers(declarations: Declaration[]): string[] {
+  const found = new Set<string>();
+  for (const { value } of declarations) {
+    const match = UNREADABLE.exec(value.replace(/url\([^)]*\)/g, ''));
+    if (match) found.add(match[1] ? `${match[1]}()` : match[2]!);
+  }
+  return [...found];
+}
+
 export function resolveDeclarations(input: Declaration[], initial: Map<string, string>): Resolved {
   const own = new Map(input.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value.trim()]));
   const unresolved = new Set<string>();

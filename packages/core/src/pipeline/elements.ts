@@ -1,12 +1,14 @@
 // Step 7: resolves what is left on each element, then adds bgcolor and width.
 import postcss from 'postcss';
-import { resolveDeclarations, type Declaration } from '../css/declarations.ts';
+import { leftovers, resolveDeclarations, type Declaration } from '../css/declarations.ts';
 import { error, warning, type Diagnostic } from '../diagnostics.ts';
 import { decodeAttribute, encodeAttribute, parseHtml } from './dom.ts';
 
 export function resolveElements(
   html: string,
   initial: Map<string, string>,
+  /** Classes whose values step 9 has already reported. */
+  reported = new Set<string>(),
 ): { html: string; diagnostics: Diagnostic[] } {
   const $ = parseHtml(html);
   const diagnostics: Diagnostic[] = [];
@@ -26,8 +28,14 @@ export function resolveElements(
     }
     const resolved = resolveDeclarations(declarations, initial);
     const tag = 'tagName' in element ? element.tagName : 'element';
-    for (const name of resolved.unresolved) {
-      diagnostics.push(error('css-variable', `<${tag}> uses the CSS variable ${name}. Email clients do not support CSS variables.`));
+    const classes = decodeAttribute(node.attr('class') ?? '').split(/\s+/);
+    if (!classes.some((name) => reported.has(name))) {
+      for (const name of resolved.unresolved) {
+        diagnostics.push(error('css-value', `<${tag}> uses the CSS variable ${name}. Email clients do not support CSS variables.`));
+      }
+      for (const left of leftovers(resolved.declarations)) {
+        diagnostics.push(error('css-value', `The style on <${tag}> still has ${left} after compiling, which email clients cannot read.`));
+      }
     }
     for (const prop of resolved.blended) {
       diagnostics.push(warning('opacity', `A see-through ${prop} on <${tag}> was mixed against white.`));

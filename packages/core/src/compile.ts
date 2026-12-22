@@ -34,7 +34,11 @@ export async function compile(template: LoadedTemplate, theme: Theme): Promise<C
   const flat = flattenCss(await buildCss(classes, themeCss(theme)));
   const css = splitCss(flat.css);
 
-  const resolved = resolveElements(inlineCss(rendered, css.inline), flat.initial);
+  const classChecks = checkClassRules(css.rules, flat.initial);
+  const reported = new Set(
+    css.rules.filter((rule) => checkClassRules([rule], flat.initial).some((d) => d.code === 'css-value')).map((r) => r.className),
+  );
+  const resolved = resolveElements(inlineCss(rendered, css.inline), flat.initial, reported);
   const media = buildMediaCss(css.rules, flat.initial);
   const body = renameClasses(resolved.html, media.renames).trim();
 
@@ -46,7 +50,7 @@ export async function compile(template: LoadedTemplate, theme: Theme): Promise<C
     ...(classes.some((c) => c.startsWith('svelte-'))
       ? [error('svelte-style', 'A <style> block is not sent with the email. Use Tailwind classes instead.')]
       : []),
-    ...checkClassRules(css.rules),
+    ...classChecks,
     ...checkInlineStyles(rendered),
     ...resolved.diagnostics,
     ...validateTokens(schema, { html, text, subject, preview }),

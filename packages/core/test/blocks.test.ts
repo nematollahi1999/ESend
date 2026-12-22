@@ -42,8 +42,8 @@ describe('blocks', () => {
   it('Row and Column give classic Outlook a real table', async () => {
     const { html } = await build('<Row><Column width={200}>a</Column><Column width={300}>b</Column></Row>');
     expect(html).toMatch(/<!--\[if mso\]><table [^>]*><tr><!\[endif\]-->/);
-    expect(html).toContain('<!--[if mso]><td width="200" valign="top"><![endif]-->');
-    expect(html).toContain('<!--[if mso]><td width="300" valign="top"><![endif]-->');
+    expect(html).toContain('<!--[if mso]><td width="200" align="left" valign="top"><![endif]-->');
+    expect(html).toContain('<!--[if mso]><td width="300" align="left" valign="top"><![endif]-->');
     expect(html).toContain('<!--[if mso]></tr></table><![endif]-->');
   });
 
@@ -61,5 +61,41 @@ describe('blocks', () => {
   it('refuses unsupported CSS written in a style attribute', async () => {
     const result = await build('<div style="display: flex">x</div>');
     expect(result.diagnostics.find((d) => d.severity === 'error')?.message).toContain('flexbox');
+  });
+});
+
+describe('CSS that cannot be worked out fails the build', () => {
+  const errorsFor = async (classes: string) => {
+    const result = await build(`<p class="${classes}">x</p>`);
+    return result.diagnostics;
+  };
+
+  it.each([
+    ['w-[calc(100%-4px)]', 'calc('],
+    ['sm:w-[calc(100%-4px)]', 'calc('],
+    ['text-[var(--x)]', '--x'],
+    ['sm:text-[var(--x)]', '--x'],
+    ['hover:text-[var(--x)]', '--x'],
+  ])('names the class %s', async (name, what) => {
+    const errors = (await errorsFor(name)).filter((d) => d.severity === 'error');
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.message).toContain(`"${name}"`);
+    expect(errors[0]!.message).toContain(what);
+  });
+
+  it('reports the same in a style written by hand', async () => {
+    const result = await build('<div style="width: calc(100% - 4px)">x</div>');
+    expect(result.diagnostics.find((d) => d.severity === 'error')?.message).toContain('calc(');
+  });
+
+  it('warns about opacity inside a media query too', async () => {
+    const messages = (await errorsFor('sm:text-black/50')).map((d) => d.message).join('\n');
+    expect(messages).toContain('"sm:text-black/50"');
+    expect(messages).toContain('mixed against white');
+  });
+
+  it('does not mistake words in the text for CSS', async () => {
+    const result = await build('<p>Use calc() and var(x), 2rem</p>');
+    expect(result.diagnostics).toEqual([]);
   });
 });
