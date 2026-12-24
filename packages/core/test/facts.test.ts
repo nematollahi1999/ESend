@@ -6,12 +6,14 @@ import type { Component } from 'svelte';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createLoader, exportTemplate, toFields, type Compiled, type Loader } from '@mail/core';
 import { z } from '@mail/core/schema';
-import { renderSmarty } from './smarty.ts';
+import { BUILD_TIMEOUT, buildSmarty, renderSmarty } from './smarty.ts';
 import { mso } from '@mail/core/outlook';
 import { evaluateCalc } from '../src/css/calc.ts';
 import { flattenCss } from '../src/css/stylesheet.ts';
 import { inlineCss } from '../src/pipeline/inline.ts';
 import { removeMarkerComments } from '../src/pipeline/markers.ts';
+
+beforeAll(buildSmarty, BUILD_TIMEOUT);
 
 let loader: Loader;
 beforeAll(async () => {

@@ -9,7 +9,7 @@ import {
   type Compiled, type Language, type Mapping,
 } from '@mail/core';
 import { normalizeHtml, normalizeText } from './normalize.ts';
-import { renderSmarty } from './smarty.ts';
+import { BUILD_TIMEOUT, buildSmarty, renderSmarty } from './smarty.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const fixture = (name: string) => join(import.meta.dirname, 'fixtures', name);
@@ -46,6 +46,7 @@ const cases: Record<keyof typeof templates, Record<string, unknown>[]> = {
 };
 
 const compiled = new Map<string, Compiled>();
+beforeAll(buildSmarty, BUILD_TIMEOUT);
 beforeAll(async () => {
   const loader = await createLoader(root);
   for (const [name, directory] of Object.entries(templates)) {
@@ -87,9 +88,9 @@ const withoutHtmlFields = (data: Record<string, unknown>) => ({ ...data, note: u
 function expectSame(actual: Rendered, name: string, data: Record<string, unknown>) {
   const filled = fill(compiled.get(name)!, data);
   expect(normalizeHtml(actual.html)).toEqual(normalizeHtml(filled.html));
-  expect(normalizeText(actual.text)).toBe(normalizeText(fill(compiled.get(name)!, withoutHtmlFields(data)).text));
+  expect(normalizeText(actual.text)).toEqual(normalizeText(fill(compiled.get(name)!, withoutHtmlFields(data)).text));
   expect(actual.subject).toBe(filled.subject);
-  expect(normalizeText(actual.preview)).toBe(normalizeText(filled.preview));
+  expect(normalizeText(actual.preview)).toEqual(normalizeText(filled.preview));
 }
 
 describe.each(['smarty', 'handlebars', 'liquid'] as const)('%s export', (language) => {

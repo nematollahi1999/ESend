@@ -40,4 +40,9 @@ export function normalizeHtml(html: string): string[] {
   return out;
 }
 
-export const normalizeText = (text: string) => text.replace(/\s+/g, ' ').trim();
+/** Line by line, so that two rows run into one are noticed. Blank lines may differ. */
+export const normalizeText = (text: string) =>
+  text
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean);
