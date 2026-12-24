@@ -44,6 +44,19 @@
     editor.setProps(path, { items: name || undefined, columns: fresh });
   }
 
+  // A new template has no list and no true/false field, and these blocks need one.
+  const createList = () =>
+    editor.addFieldFor(path, 'items', (name) => ({
+      field: { name, type: 'list', fields: [{ name: 'description', type: 'text' }, { name: 'amount', type: 'text' }] },
+      example: [
+        { description: 'Hosting', amount: '$12.00' },
+        { description: 'Additional IP address', amount: '$3.00' },
+      ],
+      props: { items: name, columns: [{ field: 'description', label: 'Description' }, { field: 'amount', label: 'Amount', align: 'right' }] },
+    }));
+  const createFlag = () =>
+    editor.addFieldFor(path, 'show_this', (name) => ({ field: { name, type: 'boolean' }, example: true, props: { field: name } }));
+
   const setColumn = (i: number, change: object, group = '') =>
     set('columns', columns.map((c, j) => (j === i ? { ...c, ...change } : c)), group);
 
@@ -184,23 +197,38 @@
           <p class="hint">An address starts with https://, mailto: or tel:.</p>
         </fieldset>
       {:else if setting.kind === 'condition'}
-        <label>
-          {setting.label}
-          <select value={settings.field ?? ''} onchange={(event) => set('field', event.currentTarget.value || undefined)}>
-            <option value="">Choose…</option>
-            {#each flags as flag (flag)}<option value={flag}>{flag}</option>{/each}
-          </select>
-        </label>
-        {#if !flags.length}<p class="hint">Add a true/false field under Data fields first.</p>{/if}
+        {#if flags.length}
+          <label>
+            {setting.label}
+            <select value={settings.field ?? ''} onchange={(event) => set('field', event.currentTarget.value || undefined)}>
+              <option value="">Choose…</option>
+              {#each flags as flag (flag)}<option value={flag}>{flag}</option>{/each}
+            </select>
+          </label>
+        {:else}
+          <div class="need">
+            <strong>{setting.label}</strong>
+            <p class="hint">A yes or no that your app sends, such as whether an invoice is paid. This template has none yet.</p>
+            <button type="button" onclick={createFlag}><Icon name="plus" size={14} /> Create a true/false field</button>
+          </div>
+        {/if}
       {:else if setting.kind === 'list'}
-        <label>
-          {setting.label}
-          <select value={settings.items ?? ''} onchange={(event) => chooseList(event.currentTarget.value)}>
-            <option value="">Choose…</option>
-            {#each lists as list (list.name)}<option value={list.name}>{list.name}</option>{/each}
-          </select>
-        </label>
-        {#if !lists.length}<p class="hint">Add a list field under Data fields first.</p>{/if}
+        {#if lists.length}
+          <label>
+            {setting.label}
+            <select value={settings.items ?? ''} onchange={(event) => chooseList(event.currentTarget.value)}>
+              <option value="">Choose…</option>
+              {#each lists as list (list.name)}<option value={list.name}>{list.name}</option>{/each}
+            </select>
+          </label>
+          <p class="hint">The table has one row for each entry of the list. Change the list under Data fields.</p>
+        {:else}
+          <div class="need">
+            <strong>{setting.label}</strong>
+            <p class="hint">A list is data your app sends with several entries, such as the lines of an invoice. This template has none yet.</p>
+            <button type="button" onclick={createList}><Icon name="plus" size={14} /> Create a sample list</button>
+          </div>
+        {/if}
       {:else if setting.kind === 'columns' && settings.items}
         <fieldset>
           <legend>{setting.label}</legend>

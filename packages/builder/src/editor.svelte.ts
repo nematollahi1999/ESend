@@ -14,6 +14,7 @@ import {
   type BlockName,
   type Branch,
   type Design,
+  type DesignField,
   type Node,
   type Problem,
   type Props,
@@ -22,7 +23,7 @@ import {
 } from '@mail/blocks/design/model';
 import { api } from './api.ts';
 import { dropSpot, type Where } from './drop.ts';
-import type { Sample } from './sample.ts';
+import { setAt, type Sample } from './sample.ts';
 
 export interface Rendered {
   html: string;
@@ -158,6 +159,24 @@ export class Editor {
     const entries = Object.entries({ ...node.props, ...changes }).filter(([, value]) => value !== undefined);
     node.props = Object.fromEntries(entries) as Props;
     this.#tree(root, this.selected, group && `${path} ${group}`);
+  }
+
+  /**
+   * Adds the data field that a block cannot do without and has the block use it, as one
+   * step to undo. `base` is numbered if a field of that name exists.
+   */
+  addFieldFor(path: string, base: string, field: (name: string) => { field: DesignField; example: unknown; props: Props }) {
+    const taken = (name: string) => this.design.fields.some((f) => f.name === name || f.name.startsWith(`${name}.`));
+    let name = base;
+    for (let i = 2; taken(name); i++) name = `${base}_${i}`;
+    const added = field(name);
+    const root = structuredClone(this.design.root);
+    const node = nodeAt(root, path)!;
+    node.props = { ...node.props, ...added.props };
+    this.change({
+      design: { ...this.design, fields: [...this.design.fields, added.field], root },
+      sample: setAt(this.sample, name, added.example),
+    });
   }
 
   setLayout(path: string, layout: RowLayout) {

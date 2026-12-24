@@ -294,6 +294,8 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .repeat > input, .repeat .field-head { margin-bottom: 6px; }
 .repeat label, .repeat .field { margin-bottom: 0; }
 .repeat .field label + label { margin-top: 0; }
+.need { margin: 14px 0; font-size: 13px; }
+.need .hint { margin: 4px 0 8px; }
 .new-field { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line); }
 .new-field h3 { margin-top: 12px; }
 .column-row { display: grid; grid-template-columns: minmax(0, 1fr) 60px 32px; grid-template-areas: 'title title remove' 'field align align'; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }

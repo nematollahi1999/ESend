@@ -338,6 +338,32 @@ test('closes the new template dialog without making anything', async ({ page }) 
   await expect(dialog.getByRole('alert')).toContainText('already exists');
 });
 
+test('makes the data field that a list table or a condition needs', async ({ page }) => {
+  await create(page, 'needs-fields');
+
+  // A new template has no list. The panel says what one is and makes one.
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'List table').click();
+  await expect(settings(page)).toContainText('such as the lines of an invoice');
+  await settings(page).getByRole('button', { name: 'Create a sample list' }).click();
+  await expect(email(page)).toContainText('Additional IP address');
+  await expect(page.getByText('Choose which list this table shows.')).toHaveCount(0);
+  await expect(settings(page).getByLabel('List')).toHaveValue('items');
+
+  // One step to undo, and to do again.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(settings(page).getByRole('button', { name: 'Create a sample list' })).toBeVisible();
+  await page.getByRole('button', { name: 'Redo' }).click();
+
+  await palette(page, 'Condition').click();
+  await settings(page).getByRole('button', { name: 'Create a true/false field' }).click();
+  await expect(settings(page).getByLabel('True/false field')).toHaveValue('show_this');
+
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(status(page)).toHaveText('Saved');
+  expect(saved('needs-fields').fields.map((f: { name: string }) => f.name)).toEqual(['customer.firstName', 'items', 'show_this']);
+});
+
 test('made no script errors', () => {
   expect(trouble).toEqual([]);
 });
