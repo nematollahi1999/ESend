@@ -194,8 +194,14 @@ export function builderApi(loader: Loader, options: Options) {
     };
   }
 
+  /** The first render takes seconds while the compiler loads, so the server does one at once. */
+  const warm = async () => {
+    const { design, sample } = STARTERS.blank;
+    await render({ name: 'warm-up', design, sample }).catch(() => {});
+  };
+
   /** Answers the builder's own addresses. Returns false for anything else. */
-  return async function handle(request: IncomingMessage, response: ServerResponse, url: URL): Promise<boolean> {
+  async function handle(request: IncomingMessage, response: ServerResponse, url: URL): Promise<boolean> {
     const { pathname } = url;
     const method = request.method ?? 'GET';
     const design = /^\/api\/designs\/([^/]+)(\/export)?$/.exec(pathname);
@@ -239,5 +245,7 @@ export function builderApi(loader: Loader, options: Options) {
       json(response, status, { error: (problem as Error).message });
     }
     return true;
-  };
+  }
+
+  return { handle, warm };
 }

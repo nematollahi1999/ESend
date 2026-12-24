@@ -48,7 +48,7 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
       return;
     }
     const url = new URL(request.url ?? '/', 'http://localhost');
-    if (await builder(request, response, url)) return;
+    if (await builder.handle(request, response, url)) return;
     const templates = listTemplates(options);
     const name = url.searchParams.get('t') ?? templates[0] ?? '';
 
@@ -92,12 +92,14 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
     throw problem;
   }
   const address = server.address();
+  const warming = builder.warm();
   return {
     url: `http://localhost:${typeof address === 'object' && address ? address.port : port}/`,
     async close() {
       for (const listener of listeners) listener.end();
       server.closeAllConnections();
       server.close();
+      await warming;
       await loader.close();
     },
   };
