@@ -162,3 +162,9 @@ describe('11 plain text', () => {
     );
   });
 });
+
+describe('11 plain text, headings', () => {
+  it.each(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])('leaves the tokens in <%s> as they are', (tag) => {
+    expect(toPlainText(`<${tag}>Hi [[v:customer.firstName]]</${tag}>`)).toBe('Hi [[v:customer.firstName]]');
+  });
+});
