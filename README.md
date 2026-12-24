@@ -139,3 +139,7 @@ The preview reloads templates and blocks. After changing `packages/core`, the bu
 
 `@mail` is a placeholder name. To rename it, replace `@mail/` across the repository and
 run `pnpm install`.
+
+## License
+
+[MIT](LICENSE)
