@@ -32,6 +32,11 @@ Internal tool. Staff design emails in Svelte and Tailwind, and other apps use th
 - **Svelte's `{#if}` and `{#each}`** run at compile time. Use `<If>` and `<Each>` for customer data.
 - **Svelte's custom renderer** is experimental and not needed. Use `render()` from `svelte/server`.
 
+## For the WHMCS export (not built yet)
+
+- In Smarty, a missing optional field renders empty but raises PHP warnings.
+- The button address needs two fields (`$whmcs_url` and `$invoice_id`, to be confirmed). A field mapping cannot express that yet.
+
 ## SvelteKit 3 (not 2)
 
 - There is no `svelte.config.js`. Settings go in the `sveltekit()` plugin in the Vite config.
