@@ -2,6 +2,7 @@
 <script lang="ts">
   import { BLOCKS, capitalise, destinations, looksLikeToken, type RowLayout, type Setting } from '@mail/blocks/design/model';
   import type { Editor } from './editor.svelte.ts';
+  import Icon from './Icon.svelte';
   import LinkInput from './LinkInput.svelte';
   import RichInput from './RichInput.svelte';
   import { getAt, setAt } from './sample.ts';
@@ -51,11 +52,20 @@
 </script>
 
 {#if !node || !info}
-  <p class="hint">Click a block in the email or in the structure list to change it.</p>
+  <div class="state">
+    <Icon name="pointer" size={28} />
+    <p><strong>Nothing selected</strong></p>
+    <p class="hint">Click a block in the email or in the structure list to change it.</p>
+  </div>
 {:else}
-  <h2>{info.label}</h2>
-  <p class="hint">{info.description}</p>
-  {#each problems as problem (problem.message)}<p class="error">{problem.message}</p>{/each}
+  <header class="block-head">
+    <span class="block-icon"><Icon name={node.block} size={18} /></span>
+    <div>
+      <h2>{info.label}</h2>
+      <p class="hint">{info.description}</p>
+    </div>
+  </header>
+  {#each problems as problem (problem.message)}<p class="notice error"><Icon name="alert" /> {problem.message}</p>{/each}
 
   {#key `${path} ${node.block}`}
     {#each info.settings as setting (setting.key)}
@@ -140,7 +150,7 @@
                 <option value="center">Centre</option>
                 <option value="right">Right</option>
               </select>
-              <button type="button" aria-label={`Remove column ${i + 1}`} onclick={() => set('columns', columns.filter((_, j) => j !== i))}>✕</button>
+              <button type="button" aria-label={`Remove column ${i + 1}`} onclick={() => set('columns', columns.filter((_, j) => j !== i))}><Icon name="close" size={14} /></button>
             </div>
           {/each}
           <button
@@ -148,7 +158,7 @@
             disabled={columns.length >= 8 || !itemFields.length}
             onclick={() => set('columns', [...columns, { field: itemFields[0]!.name, label: capitalise(itemFields[0]!.name) }])}
           >
-            Add column
+            <Icon name="plus" size={14} /> Add column
           </button>
         </fieldset>
       {/if}

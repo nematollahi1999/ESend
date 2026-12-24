@@ -1,75 +1,102 @@
+<!-- The dashboard: every template, and the way to make a new one. -->
 <script lang="ts">
   import { api } from './api.ts';
+  import Icon, { type IconName } from './Icon.svelte';
+  import NewTemplate from './NewTemplate.svelte';
+  import TemplateCard from './TemplateCard.svelte';
+  import type { Summary, TemplateList } from './templates.ts';
 
-  interface List {
-    templates: { name: string; visual: boolean }[];
-    starters: { id: string; label: string }[];
-  }
+  type Kind = 'all' | 'visual' | 'code';
 
-  let list = $state.raw<List>();
-  let name = $state('');
-  let starter = $state('blank');
+  let list = $state.raw<TemplateList>();
+  let kind = $state<Kind>('all');
+  let query = $state('');
+  let creating = $state(false);
   let error = $state('');
 
-  api<List>('GET', '/api/templates').then(
+  api<TemplateList>('GET', '/api/templates').then(
     (found) => (list = found),
     (problem: Error) => (error = problem.message),
   );
 
-  async function create(event: SubmitEvent) {
-    event.preventDefault();
-    error = '';
-    try {
-      await api('POST', '/api/designs', { name, starter });
-      location.hash = `/${name}`;
-    } catch (problem) {
-      error = (problem as Error).message;
-    }
-  }
+  const FILTERS: { id: Kind; label: string; icon: IconName }[] = [
+    { id: 'all', label: 'All templates', icon: 'grid' },
+    { id: 'visual', label: 'Visual', icon: 'pointer' },
+    { id: 'code', label: 'Written in code', icon: 'code' },
+  ];
+  const ofKind = (which: Kind): Summary[] =>
+    (list?.templates ?? []).filter((t) => which === 'all' || t.visual === (which === 'visual'));
+
+  const shown = $derived.by(() => {
+    const wanted = query.trim().toLowerCase();
+    return ofKind(kind).filter((t) => `${t.name}\n${t.subject ?? ''}`.toLowerCase().includes(wanted));
+  });
 </script>
 
-<main class="home">
-  <h1>Email builder</h1>
+<div class="dashboard">
+  <aside class="sidebar">
+    <p class="brand"><span class="mark"><Icon name="mail" size={18} /></span> Email builder</p>
+    <nav aria-label="Filter templates">
+      {#each FILTERS as filter (filter.id)}
+        <button type="button" aria-pressed={kind === filter.id} onclick={() => (kind = filter.id)}>
+          <Icon name={filter.icon} />
+          <span>{filter.label}</span>
+          <span class="count">{list ? ofKind(filter.id).length : ''}</span>
+        </button>
+      {/each}
+    </nav>
+    <p class="sidebar-note">Runs only on this computer. Templates are saved in the <code>templates</code> folder.</p>
+  </aside>
 
-  <section aria-labelledby="new-template">
-    <h2 id="new-template">New template</h2>
-    <form onsubmit={create}>
-      <label>
-        Name
-        <input bind:value={name} required pattern="[a-z0-9][a-z0-9\-]*" maxlength="64" placeholder="order-shipped" />
-        <span class="hint">Lower-case letters, digits and hyphens. It is also the folder name.</span>
-      </label>
-      <fieldset>
-        <legend>Start from</legend>
-        {#each list?.starters ?? [] as choice (choice.id)}
-          <label class="choice"><input type="radio" bind:group={starter} value={choice.id} /> {choice.label}</label>
-        {/each}
-      </fieldset>
-      <button type="submit" class="primary">Create template</button>
-      {#if error}<p role="alert" class="error">{error}</p>{/if}
-    </form>
-  </section>
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Templates</h1>
+        <p>Design an email once, then export it for any app.</p>
+      </div>
+      <button type="button" class="primary large" onclick={() => (creating = true)}><Icon name="plus" /> New template</button>
+    </header>
 
-  <section aria-labelledby="templates">
-    <h2 id="templates">Templates</h2>
-    {#if !list}
-      <p>Loading…</p>
+    <div class="search">
+      <Icon name="search" />
+      <input type="search" bind:value={query} aria-label="Search templates" placeholder="Search by name or subject" />
+    </div>
+
+    {#if error}
+      <div class="state" role="alert">
+        <Icon name="alert" size={28} />
+        <p><strong>The templates could not be listed</strong></p>
+        <p class="hint">{error}</p>
+        <button type="button" onclick={() => location.reload()}>Try again</button>
+      </div>
+    {:else if !list}
+      <ul class="grid" aria-busy="true" aria-label="Loading templates">
+        {#each [0, 1, 2] as i (i)}<li class="card skeleton"><div class="thumb"></div><div class="card-body"></div></li>{/each}
+      </ul>
     {:else if !list.templates.length}
-      <p>There are none yet.</p>
+      <div class="state">
+        <Icon name="mail" size={32} />
+        <p><strong>No templates yet</strong></p>
+        <p class="hint">Start from a blank email, an invoice or a password reset.</p>
+        <button type="button" class="primary" onclick={() => (creating = true)}><Icon name="plus" /> New template</button>
+      </div>
+    {:else if !shown.length}
+      <div class="state">
+        <Icon name="search" size={28} />
+        {#if query}
+          <p><strong>No template matches “{query}”</strong></p>
+          <button type="button" onclick={() => (query = '')}>Clear search</button>
+        {:else}
+          <p><strong>There are no templates of this kind</strong></p>
+          <button type="button" onclick={() => (kind = 'all')}>Show all templates</button>
+        {/if}
+      </div>
     {:else}
-      <ul class="templates">
-        {#each list.templates as template (template.name)}
-          <li>
-            <span class="template-name">{template.name}</span>
-            {#if template.visual}
-              <a class="button" href={`#/${template.name}`}>Edit<span class="visually-hidden"> {template.name}</span></a>
-            {:else}
-              <span class="hint">Written in code</span>
-              <a class="button" href={`/preview?t=${encodeURIComponent(template.name)}`}>Preview<span class="visually-hidden"> {template.name}</span></a>
-            {/if}
-          </li>
-        {/each}
+      <ul class="grid" aria-label="Templates">
+        {#each shown as template (template.name)}<TemplateCard {template} />{/each}
       </ul>
     {/if}
-  </section>
-</main>
+  </main>
+</div>
+
+{#if creating && list}<NewTemplate starters={list.starters} onclose={() => (creating = false)} />{/if}

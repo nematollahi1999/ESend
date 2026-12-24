@@ -4,6 +4,7 @@
   import { BLOCKS, HOLDS_BLOCKS, joinPath, spotOf, type Branch, type Node, type Segment } from '@mail/blocks/design/model';
   import { where, type Where } from './drop.ts';
   import type { Editor } from './editor.svelte.ts';
+  import Icon from './Icon.svelte';
 
   let { editor }: { editor: Editor } = $props();
 
@@ -123,14 +124,15 @@
         onclick={() => editor.select(path)}
         onkeydown={(event) => keys(event, path, node.block)}
       >
-        {name(node)} <span class="hint">{hint(node)}</span>
+        <Icon name={node.block} size={14} />
+        <span class="name-label">{name(node)}</span> <span class="hint">{hint(node)}</span>
       </button>
       {#if editor.selected === path && node.block !== 'Column'}
                 <span class="actions">
-          <button type="button" data-action="up" aria-label={`Move ${name(node)} up`} title="Move up (Alt + up arrow)" disabled={spotOf(path).index === 0} onclick={() => move(path, -1, 'up')}>↑</button>
-          <button type="button" data-action="down" aria-label={`Move ${name(node)} down`} title="Move down (Alt + down arrow)" disabled={spotOf(path).index === siblings - 1} onclick={() => move(path, 1, 'down')}>↓</button>
-          <button type="button" aria-label={`Duplicate ${name(node)}`} title="Duplicate" onclick={() => (editor.duplicate(path), keep('name'))}>⧉</button>
-          <button type="button" aria-label={`Delete ${name(node)}`} title="Delete" onclick={() => remove(path)}>✕</button>
+          <button type="button" data-action="up" aria-label={`Move ${name(node)} up`} title="Move up (Alt + up arrow)" disabled={spotOf(path).index === 0} onclick={() => move(path, -1, 'up')}><Icon name="up" size={14} /></button>
+          <button type="button" data-action="down" aria-label={`Move ${name(node)} down`} title="Move down (Alt + down arrow)" disabled={spotOf(path).index === siblings - 1} onclick={() => move(path, 1, 'down')}><Icon name="down" size={14} /></button>
+          <button type="button" aria-label={`Duplicate ${name(node)}`} title="Duplicate" onclick={() => (editor.duplicate(path), keep('name'))}><Icon name="copy" size={14} /></button>
+          <button type="button" aria-label={`Delete ${name(node)}`} title="Delete" onclick={() => remove(path)}><Icon name="trash" size={14} /></button>
         </span>
       {/if}
     </div>

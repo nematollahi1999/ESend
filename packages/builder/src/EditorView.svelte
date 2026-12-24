@@ -6,6 +6,7 @@
   import type { Editor, Tab } from './editor.svelte.ts';
   import EmailPanel from './EmailPanel.svelte';
   import ExportDialog from './ExportDialog.svelte';
+  import Icon from './Icon.svelte';
   import Settings from './Settings.svelte';
   import Tree from './Tree.svelte';
 
@@ -60,24 +61,31 @@
 
 <div class="editor">
   <header class="toolbar">
-    <a href="#/">← Templates</a>
-    <h1>{editor.name}</h1>
-    <span class="status" role="status">{editor.saving ? 'Saving…' : editor.dirty ? 'Unsaved changes' : 'Saved'}</span>
-    <span class="spacer"></span>
-    <button type="button" onclick={() => editor.undo()} disabled={!editor.past.length}>Undo</button>
-    <button type="button" onclick={() => editor.redo()} disabled={!editor.future.length}>Redo</button>
-    <span class="segmented" role="group" aria-label="Preview width">
-      <button type="button" aria-pressed={device === 'desktop'} onclick={() => (device = 'desktop')}>Desktop</button>
-      <button type="button" aria-pressed={device === 'mobile'} onclick={() => (device = 'mobile')}>Mobile</button>
-    </span>
-    <button type="button" onclick={() => (exporting = true)}>Export</button>
-    <button type="button" class="primary" onclick={() => editor.save()} disabled={editor.saving}>Save</button>
+    <div class="group">
+      <a class="button ghost" href="#/"><Icon name="back" /> Templates</a>
+      <span class="rule" aria-hidden="true"></span>
+      <h1>{editor.name}</h1>
+      <span class={['status', editor.dirty && 'unsaved']} role="status">{editor.saving ? 'Saving…' : editor.dirty ? 'Unsaved changes' : 'Saved'}</span>
+    </div>
+    <div class="group">
+      <button type="button" class="icon-only ghost" aria-label="Undo" title="Undo (Ctrl+Z)" onclick={() => editor.undo()} disabled={!editor.past.length}><Icon name="undo" /></button>
+      <button type="button" class="icon-only ghost" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" onclick={() => editor.redo()} disabled={!editor.future.length}><Icon name="redo" /></button>
+      <span class="rule" aria-hidden="true"></span>
+      <span class="segmented" role="group" aria-label="Preview width">
+        <button type="button" aria-pressed={device === 'desktop'} onclick={() => (device = 'desktop')}><Icon name="desktop" /> Desktop</button>
+        <button type="button" aria-pressed={device === 'mobile'} onclick={() => (device = 'mobile')}><Icon name="mobile" /> Mobile</button>
+      </span>
+    </div>
+    <div class="group end">
+      <button type="button" onclick={() => (exporting = true)}><Icon name="share" /> Export</button>
+      <button type="button" class="primary" title="Save (Ctrl+S)" onclick={() => editor.save()} disabled={editor.saving}><Icon name="check" /> Save</button>
+    </div>
   </header>
 
   {#if editor.saveError}<p role="alert" class="banner error">Not saved: {editor.saveError}</p>{/if}
 
   <div class="columns">
-    <aside class="left" aria-label="Blocks">
+    <aside class="panel left" aria-label="Blocks">
       <h2>Add a block</h2>
       {#each groups as group (group.title)}
         <h3>{group.title}</h3>
@@ -92,47 +100,60 @@
                 editor.dragged = { block: name };
               }}
               ondragend={() => (editor.dragged = undefined)}
-              onclick={() => editor.add(name)}>{BLOCKS[name].label}</button>
+              onclick={() => editor.add(name)}><Icon {name} size={18} /><span>{BLOCKS[name].label}</span></button>
           {/each}
         </div>
       {/each}
-      <h2>Structure</h2>
+      <h2 class="divided">Structure</h2>
       <Tree {editor} />
     </aside>
 
-    <main class="middle">
+    <main class="workspace">
       <div class="inbox">
-        <p><span class="hint">Subject</span> <strong data-testid="subject">{editor.rendered?.subject ?? ''}</strong></p>
-        <p><span class="hint">Preview text</span> <span data-testid="preview-text">{editor.rendered?.preview ?? ''}</span></p>
+        <span class="inbox-icon"><Icon name="mail" size={18} /></span>
+        <dl>
+          <div><dt>Subject</dt><dd class="subject" data-testid="subject">{editor.rendered?.subject ?? ''}</dd></div>
+          <div><dt>Preview text</dt><dd data-testid="preview-text">{editor.rendered?.preview ?? ''}</dd></div>
+        </dl>
       </div>
-      {#if editor.renderError}<p role="alert" class="banner error">{editor.renderError}</p>{/if}
+      {#if editor.renderError}<p role="alert" class="notice error">{editor.renderError}</p>{/if}
       {#if problems.length || errors.length}
-        <ul class="problems" aria-label="Things to fix">
-          {#each problems as problem (problem.path + problem.message)}
-            <li>
-              {#if problem.path && problem.path !== 'subject' && problem.path !== 'preview'}
-                <button type="button" class="link" onclick={() => editor.select(problem.path)}>{problem.message}</button>
-              {:else}
-                {problem.message}
-              {/if}
-            </li>
-          {/each}
-          {#each errors as diagnostic (diagnostic.message)}<li>{diagnostic.message}</li>{/each}
-        </ul>
+        <div class="notice">
+          <Icon name="alert" />
+          <ul aria-label="Things to fix">
+            {#each problems as problem (problem.path + problem.message)}
+              <li>
+                {#if problem.path && problem.path !== 'subject' && problem.path !== 'preview'}
+                  <button type="button" class="link" onclick={() => editor.select(problem.path)}>{problem.message}</button>
+                {:else}
+                  {problem.message}
+                {/if}
+              </li>
+            {/each}
+            {#each errors as diagnostic (diagnostic.message)}<li>{diagnostic.message}</li>{/each}
+          </ul>
+        </div>
       {/if}
-      <Canvas {editor} {device} />
+      <!-- The frame goes around the canvas, never inside it, so the click areas stay true. -->
+      <div class="device">
+        <div class="device-bar" aria-hidden="true">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span>{device === 'desktop' ? 'Desktop · 660 px' : 'Mobile · 375 px'}</span>
+        </div>
+        <Canvas {editor} {device} />
+      </div>
       {#if editor.rendered}
         <details class="notes">
           <summary>{(editor.rendered.size / 1024).toFixed(1)} KB, {warnings.length} {warnings.length === 1 ? 'note' : 'notes'} about email clients</summary>
           <ul>
             {#each warnings as diagnostic (diagnostic.message)}<li>{diagnostic.message}</li>{/each}
           </ul>
-          <p class="hint">Gmail cuts off emails over 100 KB. This preview is a browser, not an email client: send a test to check.</p>
+          <p>Gmail cuts off emails over 100 KB. This preview is a browser, not an email client: send a test to check.</p>
         </details>
       {/if}
     </main>
 
-    <aside class="right" aria-label="Settings">
+    <aside class="panel right" aria-label="Settings">
       <div class="tabs" role="group" aria-label="Settings for">
         {#each TABS as [id, label] (id)}
           <button type="button" aria-pressed={editor.tab === id} onclick={() => (editor.tab = id)}>{label}</button>

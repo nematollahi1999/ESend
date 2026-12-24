@@ -1,5 +1,5 @@
 // The visual builder in a real browser: once with the mouse and once with only the keyboard.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { preview, type Preview } from '@mail/cli';
@@ -22,7 +22,11 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   // A script error or a blocked resource must not pass unnoticed.
   page.on('pageerror', (error) => trouble.push(error.message));
-  page.on('console', (message) => message.type() === 'error' && trouble.push(message.text()));
+  page.on('console', (message) => {
+    // The browser also logs the one request that is meant to be refused.
+    const refusal = message.text().includes('status of 409');
+    if (message.type() === 'error' && !refusal) trouble.push(message.text());
+  });
 });
 
 const shot = (page: Page, name: string) => page.screenshot({ path: join(root, 'screenshots', `builder-${name}.png`) });
@@ -35,8 +39,13 @@ const status = (page: Page) => page.getByRole('status');
 const saved = (name: string) => JSON.parse(readFileSync(join(templatesDir, name, 'design.json'), 'utf8'));
 const blocksIn = (name: string, section = 1) => saved(name).root.children[section].children.map((n: { block: string }) => n.block);
 
+const newTemplate = (page: Page) => page.getByRole('button', { name: 'New template' }).first();
+
 test('builds an email with the mouse, saves it, reloads it and exports it', async ({ page }) => {
   await page.goto(server.url);
+  await expect(page.getByText('No templates yet')).toBeVisible();
+  await shot(page, 'empty');
+  await newTemplate(page).click();
   await page.getByLabel('Name').fill('order-shipped');
   await page.getByRole('radio', { name: 'Blank' }).check();
   await shot(page, 'home');
@@ -113,6 +122,7 @@ test('builds an email with the mouse, saves it, reloads it and exports it', asyn
 
 test('starts from the invoice, with columns, a condition and a list table', async ({ page }) => {
   await page.goto(server.url);
+  await newTemplate(page).click();
   await page.getByLabel('Name').fill('invoice-visual');
   await page.getByRole('radio', { name: 'Invoice' }).check();
   await page.getByRole('button', { name: 'Create template' }).click();
@@ -139,7 +149,7 @@ test('starts from the invoice, with columns, a condition and a list table', asyn
 
   // Leaving with unsaved changes asks first.
   page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('link', { name: '← Templates' }).click();
+  await page.getByRole('link', { name: 'Templates', exact: true }).click();
   await expect(row(page, /^Columns/)).toBeVisible();
 });
 
@@ -158,7 +168,8 @@ test('does the same with the keyboard only', async ({ page }) => {
     await page.keyboard.press(key);
   };
   await page.goto(server.url);
-  await tabTo(page, page.getByLabel('Name'));
+  await press(newTemplate(page));
+  await expect(page.getByLabel('Name')).toBeFocused();
   await page.keyboard.type('keyboard-only');
   await press(page.getByRole('button', { name: 'Create template' }));
   await expect(email(page)).toContainText('Hi Sara,');
@@ -204,6 +215,7 @@ test('does the same with the keyboard only', async ({ page }) => {
 
 async function create(page: Page, name: string) {
   await page.goto(server.url);
+  await newTemplate(page).click();
   await page.getByLabel('Name').fill(name);
   await page.getByRole('button', { name: 'Create template' }).click();
   await expect(email(page)).toContainText('Hi Sara,');
@@ -270,6 +282,58 @@ test('fills either part of a new condition', async ({ page }) => {
   const condition = saved('condition').root.children[1].children[2];
   expect(condition.otherwise.map((n: { block: string }) => n.block)).toEqual(['Text']);
   expect(condition.children.map((n: { block: string }) => n.block)).toEqual(['Divider']);
+});
+
+test('finds templates on the dashboard', async ({ page }) => {
+  cpSync(join(root, 'templates/invoice'), join(templatesDir, 'invoice'), { recursive: true });
+  await page.goto(server.url);
+  const cards = page.getByRole('list', { name: 'Templates' }).getByRole('listitem');
+  const card = (name: string) => cards.filter({ has: page.getByRole('heading', { name, exact: true }) });
+
+  await expect(card('order-shipped')).toContainText('Your subject');
+  await expect(card('order-shipped')).toContainText('Visual');
+  await expect(card('invoice')).toContainText('Invoice {invoice.number} from Example Hosting');
+  await expect(card('invoice')).toContainText('Code');
+  // The pictures are the emails themselves.
+  await expect(card('invoice').frameLocator('iframe').locator('body')).toContainText('Hi Sara,');
+  const all = await cards.count();
+  await shot(page, 'dashboard');
+
+  // By subject, which the coded invoice shares with the visual one, and then by name.
+  await page.getByRole('searchbox', { name: 'Search templates' }).fill('invoice {');
+  await expect(cards).toHaveCount(2);
+  await page.getByRole('searchbox', { name: 'Search templates' }).fill('invoice-vis');
+  await expect(cards).toHaveCount(1);
+  await page.getByRole('searchbox', { name: 'Search templates' }).fill('nothing like this');
+  await expect(page.getByText('No template matches')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(cards).toHaveCount(all);
+
+  await page.getByRole('button', { name: /^Written in code/ }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(card('invoice').getByRole('link', { name: 'Preview invoice' })).toHaveAttribute('href', '/preview?t=invoice');
+  await page.getByRole('button', { name: /^All templates/ }).click();
+
+  // The whole card opens the template.
+  await card('order-shipped').click();
+  await expect(email(page)).toContainText('Your order A-1001 is on its way.');
+});
+
+test('closes the new template dialog without making anything', async ({ page }) => {
+  await page.goto(server.url);
+  await newTemplate(page).click();
+  const dialog = page.getByRole('dialog', { name: 'New template' });
+  await expect(dialog.getByRole('radio')).toHaveCount(3);
+  await expect(dialog.getByRole('radio', { name: 'Blank' })).toBeChecked();
+  await shot(page, 'new');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(newTemplate(page)).toBeFocused();
+
+  await newTemplate(page).click();
+  await page.getByLabel('Name').fill('order-shipped');
+  await page.getByRole('button', { name: 'Create template' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('already exists');
 });
 
 test('made no script errors', () => {

@@ -8,6 +8,7 @@
     type ItemField,
   } from '@mail/blocks/design/model';
   import type { Editor } from './editor.svelte.ts';
+  import Icon from './Icon.svelte';
   import { example, getAt, newItem, setAt, type Item } from './sample.ts';
 
   let { editor }: { editor: Editor } = $props();
@@ -115,8 +116,8 @@
     <legend>{field.name}</legend>
     <div class="field-head">
       <input aria-label={`Name of ${field.name}`} value={field.name} onchange={(event) => rename(field.name, event.currentTarget)} />
-      <span class="hint">{KINDS[field.type]}</span>
-      <button type="button" disabled={editor.used.has(field.name)} title={editor.used.has(field.name) ? 'The email uses this field.' : 'Delete'} aria-label={`Delete field ${field.name}`} onclick={() => removeField(field)}>✕</button>
+      <span class="badge">{KINDS[field.type]}</span>
+      <button type="button" disabled={editor.used.has(field.name)} title={editor.used.has(field.name) ? 'The email uses this field.' : 'Delete'} aria-label={`Delete field ${field.name}`} onclick={() => removeField(field)}><Icon name="trash" size={14} /></button>
     </div>
     {#if field.type === 'boolean'}
       <label class="choice">
@@ -129,7 +130,7 @@
           {#each field.fields as column (column.name)}
             <input aria-label={`${field.name} row ${row + 1} ${column.name}`} placeholder={column.name} value={item[column.name] ?? ''} oninput={(event) => setCell(field.name, row, column.name, event.currentTarget.value)} />
           {/each}
-          <button type="button" aria-label={`Remove row ${row + 1} of ${field.name}`} onclick={() => setValue(field.name, items(field.name).filter((_, i) => i !== row), '')}>✕</button>
+          <button type="button" aria-label={`Remove row ${row + 1} of ${field.name}`} onclick={() => setValue(field.name, items(field.name).filter((_, i) => i !== row), '')}><Icon name="trash" size={14} /></button>
         </div>
       {/each}
       <button type="button" onclick={() => setValue(field.name, [...items(field.name), newItem(field.fields)], '')}>Add example row</button>
@@ -138,8 +139,8 @@
         {#each field.fields as column (column.name)}
           <div class="field-head">
             <input aria-label={`Name of ${field.name} ${column.name}`} value={column.name} onchange={(event) => renameItemField(field, column.name, event.currentTarget)} />
-            <span class="hint">{KINDS[column.type]}</span>
-            <button type="button" disabled={editor.used.has(`${field.name}[].${column.name}`) || field.fields.length === 1} aria-label={`Delete ${column.name} from ${field.name}`} onclick={() => removeItemField(field, column.name)}>✕</button>
+            <span class="badge">{KINDS[column.type]}</span>
+            <button type="button" disabled={editor.used.has(`${field.name}[].${column.name}`) || field.fields.length === 1} aria-label={`Delete ${column.name} from ${field.name}`} onclick={() => removeItemField(field, column.name)}><Icon name="trash" size={14} /></button>
           </div>
         {/each}
         <form class="field-head" onsubmit={(event) => (event.preventDefault(), addItemField(field, event.currentTarget))}>
@@ -168,5 +169,5 @@
       {#each Object.entries(KINDS) as [id, label] (id)}<option value={id}>{label}</option>{/each}
     </select>
   </label>
-  <button type="submit">Add field</button>
+  <button type="submit" class="primary"><Icon name="plus" size={14} /> Add field</button>
 </form>

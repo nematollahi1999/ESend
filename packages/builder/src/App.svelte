@@ -45,12 +45,12 @@
 {#if !name}
   <Home />
 {:else if error}
-  <main class="home">
+  <main class="state page">
     <p role="alert" class="error">{error}</p>
-    <p><a href="#/">Back to templates</a></p>
+    <a class="button" href="#/">Back to templates</a>
   </main>
 {:else if editor}
   <EditorView {editor} />
 {:else}
-  <main class="home"><p>Opening {name}…</p></main>
+  <main class="state page"><p>Opening {name}…</p></main>
 {/if}
