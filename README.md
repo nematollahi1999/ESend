@@ -1,8 +1,9 @@
 # Email template platform
 
 Design an email once, in Svelte and Tailwind, and use it from any app. The requirements
-are in [PRD.md](PRD.md). Built so far: the compiler, the blocks, the invoice template and
-the command line (Phase 1). Exports to other template languages are Phase 2.
+are in [PRD.md](PRD.md). Built so far: the compiler, blocks, two templates, the command
+line, and exports to Handlebars, Liquid and plain HTML. The WHMCS export is not available
+yet: it waits for the answers in [spikes/whmcs/CHECKLIST.md](spikes/whmcs/CHECKLIST.md).
 
 ## Setup
 
@@ -22,6 +23,7 @@ pnpm mail preview    # http://localhost:3030
 | `pnpm mail preview [--port 3030]` | Desktop and mobile widths, plain text and diagnostics, with live reload |
 | `pnpm mail check [template]` | Checks schemas, sample data, CSS and size |
 | `pnpm mail test-send <template> --to <address>` | Sends it, filled with sample data |
+| `pnpm mail export <template> --target <handlebars\|liquid\|html>` | Writes it to `dist/exports/` |
 
 `test-send` reads `.env` (copy `.env.example`). Without one it uses Mailpit on port 1025:
 
@@ -29,16 +31,57 @@ pnpm mail preview    # http://localhost:3030
 docker run --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
 ```
 
+## Exports
+
+Each export is four files in `dist/exports/<workspace>/<template>/<target>/`: `email.html`,
+`email.txt`, `subject.txt` and `preview.txt`. `--target html` fills the email with
+`sample.json`, or with `--data <file.json>`.
+
+To use an app's own field names, add `workspaces/<name>/workspace.ts` and pass
+`--workspace <name>`:
+
+```ts
+import { defineWorkspace } from '@mail/core/workspace';
+
+export default defineWorkspace({
+  mappings: {
+    invoice: {
+      liquid: {
+        'customer.firstName': 'client_first_name',
+        'invoice.number': 'invoice_num',
+        'invoice.total': 'invoice_total',
+        'invoice.dueDate': 'due_date',
+        'invoice.url': 'invoice_link',
+        items: 'invoice_items',
+        'items.description': 'label', // item fields keep their names unless mapped
+        paid: { condition: 'status == "Paid"' }, // not for Handlebars
+      },
+    },
+  },
+});
+```
+
+With a workspace, every required field needs an entry.
+
+An exported template runs inside your app, without the checks that `fill` makes. So:
+
+- The app must supply every required field, send true/false fields as real booleans, and
+  allow only `https:`, `mailto:` and `tel:` in links.
+- A `field.html()` value is inserted as it is, and left out of the plain text.
+- Only the Liquid export removes line breaks from the subject. With Handlebars, the app
+  must send values without them.
+
 ## Writing a template
 
-A template is a folder in `templates/` with four files:
+A template is a folder in `templates/`, named with small letters and hyphens, with four
+files:
 
 | File | Holds |
 |---|---|
 | `template.svelte` | The layout, built from `@mail/blocks` |
 | `schema.ts` | The data it needs (Zod) |
 | `sample.json` | Example data that matches the schema |
-| `meta.ts` | Title, subject and preview text |
+| `meta.ts` | Version (`1.0.0`), title, subject and preview text |
 
 Customer data only arrives when the email is sent, so use these, not Svelte's `{#if}`
 and `{#each}`:
@@ -61,8 +104,11 @@ and `{#each}`:
 
 ## Development
 
+`pnpm test` needs Docker: the Smarty exports are rendered by real Smarty in a container
+(`tests/smarty`).
+
 ```sh
-pnpm test          # unit and snapshot tests
+pnpm test          # unit, snapshot and export tests
 pnpm test:visual   # screenshots at 375 px and 700 px (first: pnpm exec playwright install chromium)
 pnpm lint
 pnpm typecheck
