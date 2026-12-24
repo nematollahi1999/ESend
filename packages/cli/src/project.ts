@@ -6,6 +6,7 @@ export interface Options {
   /** The repository. */
   root: string;
   templatesDir?: string;
+  workspacesDir?: string;
   outDir?: string;
   log?: (line: string) => void;
 }

@@ -1,10 +1,10 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer, type AddressInfo, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { build, check, preview, testSend } from '@mail/cli';
+import { build, check, exportCommand, preview, testSend } from '@mail/cli';
 
 const root = join(import.meta.dirname, '../../..');
 const fixtures = 'packages/core/test/fixtures';
@@ -157,5 +157,65 @@ describe('preview', () => {
     } finally {
       await server.close();
     }
+  });
+});
+
+describe('export', () => {
+  const workspacesDir = 'packages/cli/test/fixtures/workspaces';
+  const run = async (name: string, options: Parameters<typeof exportCommand>[2]) => {
+    const output = capture();
+    const code = await exportCommand({ root, outDir: out, workspacesDir, log: output.log }, name, options);
+    return { code, text: output.text() };
+  };
+  const written = (path: string) => readFileSync(join(out, 'exports', path), 'utf8');
+
+  it('writes the four parts with the language’s own syntax', async () => {
+    expect((await run('invoice', { target: 'handlebars' })).code).toBe(0);
+    expect(written('default/invoice/handlebars/email.html')).toContain('{{customer.firstName}}');
+    expect(written('default/invoice/handlebars/email.txt')).toContain('{{#each items as |item|}}');
+    expect(written('default/invoice/handlebars/subject.txt')).toContain('{{{invoice.number}}}');
+    expect(written('default/invoice/handlebars/preview.txt')).toContain('{{{invoice.total}}}');
+  });
+
+  it('uses the field mapping of a workspace', async () => {
+    expect((await run('password-reset', { target: 'liquid', workspace: 'shop' })).code).toBe(0);
+    const html = written('shop/password-reset/liquid/email.html');
+    expect(html).toContain('{{ user.name | escape }}');
+    expect(html).toContain('href="{{ reset_url | escape }}"');
+    expect(html).toContain('<!--template: password-reset 1.0.0-->');
+  });
+
+  it('fails on a missing required field, names it and leaves no old output', async () => {
+    mkdirSync(join(out, 'exports/incomplete/password-reset/liquid'), { recursive: true });
+    writeFileSync(join(out, 'exports/incomplete/password-reset/liquid/email.html'), 'old');
+    const result = await run('password-reset', { target: 'liquid', workspace: 'incomplete' });
+    expect(result.code).toBe(1);
+    expect(result.text).toContain('"reset.expiresIn"');
+    expect(existsSync(join(out, 'exports/incomplete/password-reset/liquid'))).toBe(false);
+  });
+
+  it('fills the sample data, or a data file, for plain HTML', async () => {
+    expect((await run('password-reset', { target: 'html' })).code).toBe(0);
+    expect(written('default/password-reset/html/email.html')).toContain('Hi Sara,');
+
+    const data = join(out, 'data.json');
+    writeFileSync(data, JSON.stringify({ customer: { firstName: 'Nasrin' }, reset: { url: 'https://x.test/', expiresIn: '1 day' } }));
+    await run('password-reset', { target: 'html', data });
+    expect(written('default/password-reset/html/email.html')).toContain('Hi Nasrin,');
+  });
+
+  it('does not offer WHMCS before Phase 0 is answered', async () => {
+    await expect(run('invoice', { target: 'whmcs' })).rejects.toThrow('spikes/whmcs/CHECKLIST.md');
+  });
+
+  it.each([
+    ['an unknown target', { target: 'mustache' }, /handlebars, liquid, html/],
+    ['an unknown workspace', { target: 'liquid', workspace: 'nope' }, /No workspace called/],
+    ['a workspace path', { target: 'liquid', workspace: '../shop' }, /No workspace called/],
+    ['an invalid workspace file', { target: 'liquid', workspace: 'invalid' }, /is not valid/],
+    ['a workspace for plain HTML', { target: 'html', workspace: 'shop' }, /--workspace/],
+    ['data for a language export', { target: 'liquid', data: 'x.json' }, /--data/],
+  ])('refuses %s', async (_, options, message) => {
+    await expect(run('password-reset', options)).rejects.toThrow(message);
   });
 });
