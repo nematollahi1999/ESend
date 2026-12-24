@@ -108,10 +108,15 @@ export function newNode(block: BlockName, fields: DesignField[] = []): Node {
 
 export const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
-/** Where a new block goes: inside the selected block if it can, else after it or its parents. */
-export function addSpot(root: Node, selected: string, node: Node): Spot | undefined {
+/**
+ * Where a new block goes: inside the selected block if it can, else after it or its
+ * parents. `branch` picks the part of a selected condition.
+ */
+export function addSpot(root: Node, selected: string, node: Node, branch: Branch = 'children'): Spot | undefined {
   if (selected && canPlace(root, selected, node)) {
-    return { parent: selected, branch: 'children', index: nodeAt(root, selected)!.children?.length ?? 0 };
+    const inside = nodeAt(root, selected)!;
+    const part = inside.block === 'If' ? branch : 'children';
+    return { parent: selected, branch: part, index: inside[part]?.length ?? 0 };
   }
   for (let path = selected; path !== ''; ) {
     const spot = spotOf(path);
@@ -121,9 +126,15 @@ export function addSpot(root: Node, selected: string, node: Node): Spot | undefi
   return undefined;
 }
 
-export function addBlock(root: Node, selected: string, block: BlockName, fields: DesignField[] = []) {
+export function addBlock(
+  root: Node,
+  selected: string,
+  block: BlockName,
+  fields: DesignField[] = [],
+  branch: Branch = 'children',
+) {
   const node = newNode(block, fields);
-  const spot = addSpot(root, selected, node);
+  const spot = addSpot(root, selected, node, branch);
   if (spot) return insertAt(root, spot, node)!;
 
   // Nothing around the selection can hold it: use the email itself, above any footer.

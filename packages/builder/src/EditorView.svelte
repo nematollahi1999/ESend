@@ -1,8 +1,9 @@
 <script lang="ts">
   import { BLOCK_NAMES, BLOCKS } from '@mail/blocks/design/model';
+  import { commitTyping } from './commit.ts';
   import Canvas from './Canvas.svelte';
   import DataPanel from './DataPanel.svelte';
-  import type { Editor } from './editor.svelte.ts';
+  import type { Editor, Tab } from './editor.svelte.ts';
   import EmailPanel from './EmailPanel.svelte';
   import ExportDialog from './ExportDialog.svelte';
   import Settings from './Settings.svelte';
@@ -10,16 +11,8 @@
 
   let { editor }: { editor: Editor } = $props();
 
-  type Tab = 'block' | 'email' | 'data';
-  let tab = $state<Tab>('email');
   let device = $state<'desktop' | 'mobile'>('desktop');
   let exporting = $state(false);
-
-  // Selecting a block shows its settings. Losing the selection shows the email's.
-  $effect(() => {
-    if (editor.selected) tab = 'block';
-    else if (tab === 'block') tab = 'email';
-  });
 
   // A short wait, so that typing does not build the email on every key.
   $effect(() => {
@@ -40,6 +33,7 @@
     const key = event.key.toLowerCase();
     if (key === 's') {
       event.preventDefault();
+      commitTyping();
       editor.save();
       return;
     }
@@ -117,7 +111,7 @@
           {#each problems as problem (problem.path + problem.message)}
             <li>
               {#if problem.path && problem.path !== 'subject' && problem.path !== 'preview'}
-                <button type="button" class="link" onclick={() => (editor.selected = problem.path)}>{problem.message}</button>
+                <button type="button" class="link" onclick={() => editor.select(problem.path)}>{problem.message}</button>
               {:else}
                 {problem.message}
               {/if}
@@ -141,12 +135,12 @@
     <aside class="right" aria-label="Settings">
       <div class="tabs" role="group" aria-label="Settings for">
         {#each TABS as [id, label] (id)}
-          <button type="button" aria-pressed={tab === id} onclick={() => (tab = id)}>{label}</button>
+          <button type="button" aria-pressed={editor.tab === id} onclick={() => (editor.tab = id)}>{label}</button>
         {/each}
       </div>
-      {#if tab === 'block'}
+      {#if editor.tab === 'block'}
         <Settings {editor} />
-      {:else if tab === 'email'}
+      {:else if editor.tab === 'email'}
         <EmailPanel {editor} />
       {:else}
         <DataPanel {editor} />

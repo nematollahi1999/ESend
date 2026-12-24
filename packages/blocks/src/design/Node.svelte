@@ -71,7 +71,7 @@
 {:else if node.block === 'Heading'}
   <Heading level={settings().level} align={settings().align}><Rich pieces={settings().text} links={context.links} /></Heading>
 {:else if node.block === 'Text'}
-  <Text variant={settings().variant as 'body' | 'strong' | 'small' | undefined} align={settings().align}><Rich pieces={settings().text} links={context.links} /></Text>
+  <Text variant={settings().variant as 'body' | 'strong' | 'total' | 'small' | undefined} align={settings().align}><Rich pieces={settings().text} links={context.links} /></Text>
 {:else if node.block === 'Button'}
   <Button
     href={settings().link ? address(settings().link!) : 'https://example.invalid/'}

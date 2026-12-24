@@ -90,8 +90,8 @@ export const STARTERS = {
               block: 'Row',
               props: { layout: 'half' },
               children: [
-                { block: 'Column', children: [text('strong', t('Total'))] },
-                { block: 'Column', props: { align: 'right' }, children: [text('strong', f('invoice.total'))] },
+                { block: 'Column', children: [text('total', t('Total'))] },
+                { block: 'Column', props: { align: 'right' }, children: [text('total', f('invoice.total'))] },
               ],
             },
             { block: 'Button', props: { label: [t('View invoice')], link: { field: 'invoice.url' } } },

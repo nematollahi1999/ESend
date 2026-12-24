@@ -127,8 +127,8 @@
         tabindex="-1"
         aria-label={`Select ${label(box.path)}`}
         draggable={nodeAt(editor.design.root, box.path)?.block !== 'Column'}
-        onclick={() => (editor.selected = box.path)}
-        onkeydown={(event) => event.key === 'Enter' && (editor.selected = box.path)}
+        onclick={() => editor.select(box.path)}
+        onkeydown={(event) => event.key === 'Enter' && editor.select(box.path)}
         onmouseenter={() => (hovered = box.path)}
         onmouseleave={() => (hovered = '')}
         ondragstart={(event) => {

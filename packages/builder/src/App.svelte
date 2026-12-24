@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { commitTyping } from './commit.ts';
   import { Editor } from './editor.svelte.ts';
   import EditorView from './EditorView.svelte';
   import Home from './Home.svelte';
@@ -26,6 +27,7 @@
   function hashchange() {
     const next = fromHash();
     if (next === name) return;
+    commitTyping();
     if (editor?.dirty && !confirm('You have unsaved changes. Leave without saving?')) {
       location.hash = `/${name}`;
       return;
@@ -37,7 +39,7 @@
 
 <svelte:window
   onhashchange={hashchange}
-  onbeforeunload={(event) => editor?.dirty && event.preventDefault()}
+  onbeforeunload={(event) => (commitTyping(), editor?.dirty && event.preventDefault())}
 />
 
 {#if !name}

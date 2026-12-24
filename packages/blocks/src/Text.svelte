@@ -3,7 +3,8 @@
 
   const VARIANTS = {
     body: 'mb-4 text-base leading-6 text-ink',
-    strong: 'text-base leading-6 font-bold text-ink',
+    strong: 'mb-4 text-base leading-6 font-bold text-ink',
+    total: 'text-base leading-6 font-bold text-ink',
     small: 'mb-4 text-sm leading-5 text-muted',
   };
 

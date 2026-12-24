@@ -1,6 +1,7 @@
 // The template being edited. Every change makes a new design, which is what undo keeps.
 import {
   addBlock,
+  canPlace,
   duplicate,
   fieldsInUse,
   insertAt,
@@ -17,6 +18,7 @@ import {
   type Problem,
   type Props,
   type RowLayout,
+  type Spot,
 } from '@mail/blocks/design/model';
 import { api } from './api.ts';
 import { dropSpot, type Where } from './drop.ts';
@@ -44,12 +46,17 @@ const shapeOf = (node: Node): string =>
   `${node.block}(${(node.children ?? []).map(shapeOf).join()}|${(node.otherwise ?? []).map(shapeOf).join()})`;
 
 export type Dragged = { block: BlockName } | { path: string };
+export type Tab = 'block' | 'email' | 'data';
 
 export class Editor {
   readonly name: string;
   design = $state.raw() as Design;
   sample = $state.raw<Sample>({});
   selected = $state('');
+  /** Which part of a selected condition new blocks go into. */
+  branch = $state<Branch>('children');
+  /** The panel on the right. */
+  tab = $state<Tab>('email');
   past = $state.raw<Snapshot[]>([]);
   future = $state.raw<Snapshot[]>([]);
   rendered = $state.raw<Rendered>();
@@ -92,7 +99,16 @@ export class Editor {
   #restore({ design, sample, selected }: Snapshot) {
     this.design = design;
     this.sample = sample;
-    this.selected = nodeAt(design.root, selected) ? selected : '';
+    const next = nodeAt(design.root, selected) ? selected : '';
+    if (next !== this.selected) this.branch = 'children';
+    this.selected = next;
+  }
+
+  /** A click on a block, wherever it is, shows that block's settings. */
+  select(path: string, branch: Branch = 'children') {
+    this.selected = path;
+    this.branch = branch;
+    this.tab = 'block';
   }
 
   /** Changes that share a `group` and follow each other quickly, such as typing, undo together. */
@@ -130,8 +146,9 @@ export class Editor {
   }
 
   add(block: BlockName) {
-    const { root, path } = addBlock(this.design.root, this.selected, block, this.design.fields);
+    const { root, path } = addBlock(this.design.root, this.selected, block, this.design.fields, this.branch);
     this.#tree(root, path);
+    this.select(path);
   }
 
   /** Changes some of a block's settings. A setting given as undefined is removed. */
@@ -155,6 +172,7 @@ export class Editor {
   duplicate(path: string) {
     const copy = duplicate(this.design.root, path);
     this.#tree(copy.root, copy.path);
+    this.select(copy.path);
   }
 
   remove(path: string) {
@@ -189,8 +207,31 @@ export class Editor {
     const dragged = this.dragged;
     this.dragged = undefined;
     if (!spot || !node || !dragged) return;
+    this.#place(spot, node, dragged);
+  }
+
+  #place(spot: Spot, node: Node, dragged: Dragged) {
     const result = 'block' in dragged ? insertAt(this.design.root, spot, node) : moveNode(this.design.root, dragged.path, spot);
-    if (result) this.#tree(result.root, result.path);
+    if (!result) return;
+    this.#tree(result.root, result.path);
+    this.select(result.path);
+  }
+
+  /** Whether the dragged block may go into an empty part of a block. */
+  canDropInto(parent: string): boolean {
+    const node = this.draggedNode();
+    const dragged = this.dragged;
+    if (!node || !dragged) return false;
+    if ('path' in dragged && (parent === dragged.path || parent.startsWith(`${dragged.path}.`))) return false;
+    return canPlace(this.design.root, parent, node);
+  }
+
+  dropInto(parent: string, branch: Branch) {
+    const node = this.draggedNode();
+    const dragged = this.dragged;
+    const allowed = this.canDropInto(parent);
+    this.dragged = undefined;
+    if (allowed) this.#place({ parent, branch, index: 0 }, node!, dragged!);
   }
 
   /** Asks for a new preview. An answer that arrives late is thrown away. */

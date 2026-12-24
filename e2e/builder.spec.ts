@@ -103,6 +103,12 @@ test('builds an email with the mouse, saves it, reloads it and exports it', asyn
   await page.getByRole('button', { name: 'Save and export' }).click();
   await expect(page.getByRole('textbox', { name: 'email.html' })).toHaveValue(/\{\{order\.number\}\}/);
   await shot(page, 'export');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Copy email.html' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('{{order.number}}');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download subject.txt' }).click();
+  expect((await download).suggestedFilename()).toBe('order-shipped-handlebars-subject.txt');
 });
 
 test('starts from the invoice, with columns, a condition and a list table', async ({ page }) => {
@@ -194,6 +200,76 @@ test('does the same with the keyboard only', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'email.html' })).toHaveValue(/\{\{customer\.firstName\}\}/);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+async function create(page: Page, name: string) {
+  await page.goto(server.url);
+  await page.getByLabel('Name').fill(name);
+  await page.getByRole('button', { name: 'Create template' }).click();
+  await expect(email(page)).toContainText('Hi Sara,');
+}
+
+test('shows the settings of the block that was already selected', async ({ page }) => {
+  await create(page, 'same-block');
+  await row(page, /^Text Hi/).click();
+  await page.getByRole('button', { name: 'Data fields' }).click();
+  await row(page, /^Text Hi/).click();
+  await expect(settings(page).getByRole('heading', { name: 'Text' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Data fields' }).click();
+  await page.locator('[data-box="1.1"]').click();
+  await expect(settings(page).getByRole('heading', { name: 'Text' })).toBeVisible();
+
+  // With nothing selected, the Block tab says what to do.
+  await page.reload();
+  await page.getByRole('button', { name: 'Block', exact: true }).click();
+  await expect(settings(page)).toContainText('Click a block');
+});
+
+test('saves what is still being typed', async ({ page }) => {
+  await create(page, 'typing');
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'Button').click();
+  await settings(page).getByLabel('Link address').fill('https://example.com/typed');
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toHaveText('Saved');
+  expect(saved('typing').root.children[1].children[2].props.link).toEqual({ url: 'https://example.com/typed' });
+  await expect(settings(page).getByLabel('Link address')).toBeFocused();
+
+  // Leaving while still typing is noticed too.
+  await settings(page).getByLabel('Link address').fill('https://example.com/other');
+  let asked = '';
+  page.once('dialog', (dialog) => {
+    asked = dialog.type();
+    void dialog.dismiss();
+  });
+  await page.evaluate(() => (location.hash = '#/'));
+  await expect.poll(() => asked).toBe('confirm');
+});
+
+test('fills either part of a new condition', async ({ page }) => {
+  await create(page, 'condition');
+  await page.getByRole('button', { name: 'Data fields' }).click();
+  await settings(page).getByLabel('Field name').fill('paid');
+  await settings(page).getByLabel('Type').selectOption({ label: 'True/false' });
+  await settings(page).getByRole('button', { name: 'Add field' }).click();
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'Condition').click();
+
+  const otherwise = row(page, /^Empty.*otherwise/);
+  await otherwise.press('Enter');
+  await palette(page, 'Text').click();
+  await settings(page).getByRole('textbox', { name: 'Text' }).fill('Not paid yet.');
+  await expect(email(page)).toContainText('Not paid yet.');
+  await shot(page, 'condition');
+
+  // And by dragging onto the other part.
+  await palette(page, 'Divider').dragTo(row(page, /^Empty.*when true/));
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(status(page)).toHaveText('Saved');
+  const condition = saved('condition').root.children[1].children[2];
+  expect(condition.otherwise.map((n: { block: string }) => n.block)).toEqual(['Text']);
+  expect(condition.children.map((n: { block: string }) => n.block)).toEqual(['Divider']);
 });
 
 test('made no script errors', () => {

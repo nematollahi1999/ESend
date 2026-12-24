@@ -1,5 +1,5 @@
 // The local server behind the visual builder.
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -103,8 +103,19 @@ describe('templates', () => {
   });
 
   it('leaves coded templates alone', async () => {
-    const { design, sample } = await loadDesign('welcome');
-    expect((await send('PUT', '/api/designs/invoice', { design, sample })).status).toBe(404);
+    const copy = join(templatesDir, 'invoice');
+    cpSync(join(root, 'templates/invoice'), copy, { recursive: true });
+    try {
+      const before = readdirSync(copy).map((f) => readFileSync(join(copy, f), 'utf8'));
+      const { design, sample } = await loadDesign('welcome');
+      const refused = await send('PUT', '/api/designs/invoice', { design, sample });
+      expect(refused.status).toBe(404);
+      expect(refused.body.error).toContain('written in code');
+      expect((await send('GET', '/api/designs/invoice')).status).toBe(404);
+      expect(readdirSync(copy).map((f) => readFileSync(join(copy, f), 'utf8'))).toEqual(before);
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
     expect((await send('GET', '/api/designs/nope')).status).toBe(404);
   });
 });

@@ -91,6 +91,9 @@ legend { font-weight: 600; padding: 0 4px; }
 .tree .actions { display: flex; }
 .tree .actions button { border: 0; background: none; padding: 2px 5px; }
 .tree .empty, .tree .branch { color: var(--muted); font-size: 12px; margin: 2px 0 2px 6px; }
+.tree .empty { background: none; border: 1px dashed var(--line); padding: 1px 8px; }
+.tree .empty[aria-current] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.tree .empty.drop-inside { border-color: var(--accent); background: var(--accent-soft); }
 .row.drop-before { border-top-color: var(--accent) !important; }
 .row.drop-after { border-bottom-color: var(--accent) !important; }
 .row.drop-inside { background: var(--accent-soft); outline: 2px dashed var(--accent); }

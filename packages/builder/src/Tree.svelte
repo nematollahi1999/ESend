@@ -72,7 +72,29 @@
     {#each node[which] ?? [] as child, i (i)}
       {@render item(child, joinPath(path, which, i), node[which]!.length)}
     {:else}
-      <li class="empty">Empty</li>
+      <!-- An empty part is a target too: the only way into an empty "otherwise". -->
+      <li>
+        <button
+          type="button"
+          class={['empty', over?.path === `${path} ${which}` && 'drop-inside']}
+          aria-current={editor.selected === path && editor.branch === which && path ? 'true' : undefined}
+          onclick={() => editor.select(path, which)}
+          ondragover={(event) => {
+            if (!editor.canDropInto(path)) return;
+            event.preventDefault();
+            over = { path: `${path} ${which}`, position: 'inside' };
+          }}
+          ondragleave={() => (over = undefined)}
+          ondrop={(event) => {
+            event.preventDefault();
+            over = undefined;
+            editor.dropInto(path, which);
+          }}
+        >
+          Empty<span class="visually-hidden">
+            {node.block === 'If' ? `condition, ${which === 'otherwise' ? 'otherwise' : 'when true'}` : BLOCKS[node.block].label}</span>
+        </button>
+      </li>
     {/each}
   </ul>
 {/snippet}
@@ -98,7 +120,7 @@
         type="button"
         class="name"
         aria-current={editor.selected === path ? 'true' : undefined}
-        onclick={() => (editor.selected = path)}
+        onclick={() => editor.select(path)}
         onkeydown={(event) => keys(event, path, node.block)}
       >
         {name(node)} <span class="hint">{hint(node)}</span>

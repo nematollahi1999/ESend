@@ -23,10 +23,10 @@
     />
     <Row>
       <Column width={268}>
-        <Text variant="strong">Total</Text>
+        <Text variant="total">Total</Text>
       </Column>
       <Column width={268} align="right">
-        <Text variant="strong"><Var name="invoice.total" /></Text>
+        <Text variant="total"><Var name="invoice.total" /></Text>
       </Column>
     </Row>
     <Button href={v('invoice.url')} label="View invoice" />

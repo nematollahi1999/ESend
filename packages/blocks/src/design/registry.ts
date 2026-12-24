@@ -107,6 +107,7 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
         options: [
           { value: 'body', label: 'Normal' },
           { value: 'strong', label: 'Bold' },
+          { value: 'total', label: 'Total line (bold, no space below)' },
           { value: 'small', label: 'Small and grey' },
         ],
       },

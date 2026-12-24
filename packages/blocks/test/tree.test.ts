@@ -42,6 +42,12 @@ describe('adding a block', () => {
     expect(addBlock(blank(), '', 'Text').path).toBe('1.2');
   });
 
+  it('goes into the "otherwise" part of a condition when that is chosen', () => {
+    const added = addBlock(blank(), '1', 'If');
+    const inside = addBlock(added.root, added.path, 'Text', [], 'otherwise');
+    expect(inside.path).toBe(`${added.path}.o0`);
+  });
+
   it('gives a Row two columns, and accepts blocks in them', () => {
     const added = addBlock(blank(), '1', 'Row');
     expect(shape(nodeAt(added.root, added.path)!)).toBe('Row(Column() Column())');
