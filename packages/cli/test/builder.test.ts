@@ -1,5 +1,5 @@
 // The local server behind the visual builder.
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -70,8 +70,29 @@ describe('templates', () => {
     expect(existsSync(file('welcome'))).toBe(true);
     expect(existsSync(file('welcome', 'sample.json'))).toBe(true);
     const list = (await send('GET', '/api/templates')).body;
-    expect(list.templates).toEqual([{ name: 'welcome', visual: true }]);
+    expect(list.templates).toEqual([
+      { name: 'welcome', visual: true, subject: 'Your subject', updated: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) },
+    ]);
     expect(list.starters.map((s: { id: string }) => s.id)).toContain('invoice');
+  });
+
+  it('describes each one, and a broken one does not hide the rest', async () => {
+    const coded = join(templatesDir, 'invoice');
+    const broken = join(templatesDir, 'zz-broken');
+    cpSync(join(root, 'templates/invoice'), coded, { recursive: true });
+    mkdirSync(broken);
+    writeFileSync(join(broken, 'design.json'), '{oops');
+    try {
+      const list = (await send('GET', '/api/templates')).body;
+      expect(list.templates.map((t: { name: string; subject: string | null }) => [t.name, t.subject])).toEqual([
+        ['invoice', 'Invoice {invoice.number} from Example Hosting'],
+        ['welcome', 'Your subject'],
+        ['zz-broken', null],
+      ]);
+    } finally {
+      rmSync(coded, { recursive: true, force: true });
+      rmSync(broken, { recursive: true, force: true });
+    }
   });
 
   it('never overwrites a template that exists', async () => {

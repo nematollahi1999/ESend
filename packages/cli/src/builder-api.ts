@@ -1,6 +1,6 @@
 // The local server side of the visual builder. It only ever writes design.json and
 // sample.json, inside one template folder, and only for a page it served itself.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { checkDesign, parseDesign, STARTERS, type StarterName } from '@mail/blocks/design/model';
@@ -117,6 +117,26 @@ export function builderApi(loader: Loader, options: Options) {
     return folder(name);
   };
 
+  /** What the dashboard shows of a template. One that cannot be read is still listed. */
+  async function summary(name: string) {
+    const directory = folder(name);
+    const drawn = isVisual(directory);
+    const changed = readdirSync(directory).map((file) => statSync(join(directory, file)).mtimeMs);
+    let subject: string | null = null;
+    try {
+      if (drawn) {
+        const design = parseDesign(JSON.parse(readFileSync(join(directory, 'design.json'), 'utf8')));
+        subject = design.subject.map((p) => ('text' in p ? p.text : `{${p.field}}`)).join('');
+      } else {
+        const meta = (await loader.module(join(directory, 'meta.ts'))) as { subject: string };
+        subject = meta.subject.replace(/\[\[v:([\w.]+)\]\]/g, '{$1}');
+      }
+    } catch {
+      // Opening the template says what is wrong with it.
+    }
+    return { name, visual: drawn, subject, updated: new Date(Math.max(...changed)).toISOString() };
+  }
+
   function create({ name, starter }: Record<string, unknown>) {
     if (typeof name !== 'string' || !NAME.test(name)) {
       throw new Refused(400, 'Use lower-case letters, digits and hyphens for the name, such as order-shipped.');
@@ -188,7 +208,7 @@ export function builderApi(loader: Loader, options: Options) {
         send(response, 200, 'text/css; charset=utf-8', (await built()).css);
       } else if (method === 'GET' && pathname === '/api/templates') {
         json(response, 200, {
-          templates: listTemplates(options).map((name) => ({ name, visual: isVisual(folder(name)) })),
+          templates: await Promise.all(listTemplates(options).map(summary)),
           starters: Object.entries(STARTERS).map(([id, { label }]) => ({ id, label })),
         });
       } else if (method === 'POST' && pathname === '/api/designs') {
