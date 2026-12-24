@@ -265,10 +265,11 @@ export function builderApi(loader: Loader, options: Options) {
         const wanted = await body(request);
         json(response, 200, await exportTo(await workspaceOf(url), design[1]!, wanted));
       } else if (method === 'GET' && design && !design[2]) {
-        const directory = visual(await workspaceOf(url), design[1]!);
+        const app = await workspaceOf(url);
+        const directory = visual(app, design[1]!);
         const read = (file: string) => JSON.parse(readFileSync(join(directory, file), 'utf8')) as unknown;
         const sample = existsSync(join(directory, 'sample.json')) ? read('sample.json') : {};
-        json(response, 200, { design: upgradeDesign(read('design.json')), sample });
+        json(response, 200, { design: upgradeDesign(read('design.json')), sample, mergeFields: app.settings.mergeFields });
       } else if (method === 'PUT' && design && !design[2]) {
         const wanted = await body(request);
         const directory = visual(await workspaceOf(url), design[1]!);

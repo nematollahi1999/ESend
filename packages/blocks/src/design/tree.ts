@@ -3,6 +3,7 @@
 //
 // A path is the position of a block counted from the root, such as "1.0". "1.o0" is
 // the first block of a condition's "otherwise" part. "" is the root.
+import type { MergeField } from '@mail/core/workspace';
 import { BLOCKS, canHold, HOLDS_BLOCKS, ROW_LAYOUTS } from './registry.ts';
 import type { BlockName, Design, DesignField, Link, Node, Props, RowLayout, Segment } from './types.ts';
 
@@ -110,6 +111,26 @@ export function newNode(block: BlockName, fields: DesignField[] = []): Node {
 }
 
 export const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+const KIND = { text: 'a text', url: 'a link', boolean: 'a true/false', list: 'a list' };
+
+/**
+ * The data fields with a merge field among them. A merge field has the name the app
+ * sends, so one that is there already is used as it is, never numbered.
+ */
+export function withMergeField(fields: DesignField[], merge: MergeField): { fields: DesignField[] } | { error: string } {
+  const found = fields.find((f) => f.name === merge.name);
+  if (found) {
+    if (found.type === merge.type) return { fields };
+    return { error: `"${merge.name}" is already ${KIND[found.type]} field in this template, and the app sends ${KIND[merge.type]}.` };
+  }
+  if (fields.some((f) => f.name.startsWith(`${merge.name}.`))) {
+    return { error: `"${merge.name}" is already a group of fields in this template.` };
+  }
+  const added: DesignField =
+    merge.type === 'list' ? { name: merge.name, type: merge.type, fields: merge.fields! } : { name: merge.name, type: merge.type };
+  return { fields: [...fields, added] };
+}
 
 /** A table without one of its columns, and without that column's cell in any row. */
 export function removeColumn(props: Props, index: number): Props {

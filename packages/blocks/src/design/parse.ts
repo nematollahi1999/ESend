@@ -121,7 +121,7 @@ const design = z.strictObject({
   title: plain,
   subject: segments,
   preview: segments,
-  fields: z.array(dataField).max(100),
+  fields: z.array(dataField).max(200),
   root: z.unknown(),
 });
 

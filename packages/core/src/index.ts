@@ -5,4 +5,4 @@ export { defaultTheme, themeCss, type Theme } from './theme.ts';
 export type { Diagnostic } from './diagnostics.ts';
 export { toFields, type Fields, type FieldNode } from './schema.ts';
 export { exportTemplate, exportFilled, ExportError, type Exported, type Language } from './export/index.ts';
-export { defineWorkspace, parseWorkspace, workspaceTheme, type Mapping, type ParsedWorkspace, type Workspace } from './workspace.ts';
+export { defineWorkspace, parseWorkspace, workspaceTheme, type Mapping, type MergeField, type MergeGroup, type ParsedWorkspace, type Workspace } from './workspace.ts';

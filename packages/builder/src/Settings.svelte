@@ -1,6 +1,6 @@
 <!-- Built from the block registry, so a block gains its panel by being described there. -->
 <script lang="ts">
-  import { BLOCKS, capitalise, destinations, LINK, looksLikeToken, type Props, type RowLayout, type Setting, type TableColumn } from '@mail/blocks/design/model';
+  import { BLOCKS, capitalise, destinations, LINK, looksLikeToken, type Props, type RowLayout, type Setting } from '@mail/blocks/design/model';
   import type { Editor } from './editor.svelte.ts';
   import Icon from './Icon.svelte';
   import LinkInput from './LinkInput.svelte';
@@ -40,18 +40,24 @@
     else set(setting.key, option.value);
   }
 
-  /** One column for each field of the list. */
-  const columnsOf = (name: string): TableColumn[] =>
-    lists.find((f) => f.name === name)?.fields.map((f) => ({ field: f.name, label: capitalise(f.name) })) ?? [];
-
   // Columns of one list mean nothing for another.
-  const chooseList = (name: string) => editor.setProps(path, { items: name || undefined, columns: columnsOf(name) });
+  const chooseList = (name: string) => editor.setProps(path, { items: name || undefined, columns: editor.columnsOf(name) });
+
+  /** Takes a list or a true/false field the template has, or declares the app's. */
+  function pick(name: string, use: () => void) {
+    const merge = fields.some((f) => f.name === name) ? undefined : editor.mergeField(name);
+    if (!merge) return use();
+    editor.together(() => editor.declare(merge) && use());
+  }
+
+  const offeredFlags = $derived(editor.offered('boolean'));
+  const offeredLists = $derived(editor.offered('list'));
 
   function chooseSource(source: NonNullable<Props['source']>) {
     if (source === 'list') {
       const name = settings.items ?? lists[0]?.name;
       // The typed rows are kept, so that changing back brings them back.
-      editor.setProps(path, { source, items: name, columns: name ? columnsOf(name) : [] });
+      editor.setProps(path, { source, items: name, columns: name ? editor.columnsOf(name) : [] });
       return;
     }
     const columns = settings.columns?.length ? settings.columns : [{ tone: 'label' as const }, {}];
@@ -184,37 +190,55 @@
           <p class="hint">An address starts with https://, mailto: or tel:.</p>
         </fieldset>
       {:else if setting.kind === 'condition'}
-        {#if flags.length}
-          <label>
-            {setting.label}
-            <select value={settings.field ?? ''} onchange={(event) => set('field', event.currentTarget.value || undefined)}>
-              <option value="">Choose…</option>
-              {#each flags as flag (flag)}<option value={flag}>{flag}</option>{/each}
-            </select>
-          </label>
-        {:else}
+        {#if !flags.length}
           <div class="need">
             <strong>{setting.label}</strong>
             <p class="hint">A yes or no that your app sends, such as whether an invoice is paid. This template has none yet.</p>
             <button type="button" onclick={createFlag}><Icon name="plus" size={14} /> Create a true/false field</button>
           </div>
         {/if}
-      {:else if setting.kind === 'list'}
-        {#if lists.length}
+        {#if flags.length || offeredFlags.length}
           <label>
-            {setting.label}
-            <select value={settings.items ?? ''} onchange={(event) => chooseList(event.currentTarget.value)}>
+            {flags.length ? setting.label : 'Or one your app sends'}
+            <select value={settings.field ?? ''} onchange={(event) => {
+              const name = event.currentTarget.value;
+              pick(name, () => set('field', name || undefined));
+            }}>
               <option value="">Choose…</option>
-              {#each lists as list (list.name)}<option value={list.name}>{list.name}</option>{/each}
+              {#each flags as flag (flag)}<option value={flag}>{flag}</option>{/each}
+              {#each offeredFlags as group (group.name)}
+                <optgroup label={group.name}>
+                  {#each group.fields as field (field.name)}<option value={field.name}>{field.label} ({field.name})</option>{/each}
+                </optgroup>
+              {/each}
             </select>
           </label>
-          <p class="hint">The table has one row for each entry of the list. Change the list under Data fields.</p>
-        {:else}
+        {/if}
+      {:else if setting.kind === 'list'}
+        {#if !lists.length}
           <div class="need">
             <strong>{setting.label}</strong>
             <p class="hint">A list is data your app sends with several entries, such as the lines of an invoice. This template has none yet.</p>
             <button type="button" onclick={createList}><Icon name="plus" size={14} /> Create a sample list</button>
           </div>
+        {/if}
+        {#if lists.length || offeredLists.length}
+          <label>
+            {lists.length ? setting.label : 'Or a list your app sends'}
+            <select value={settings.items ?? ''} onchange={(event) => {
+              const name = event.currentTarget.value;
+              pick(name, () => chooseList(name));
+            }}>
+              <option value="">Choose…</option>
+              {#each lists as list (list.name)}<option value={list.name}>{list.name}</option>{/each}
+              {#each offeredLists as group (group.name)}
+                <optgroup label={group.name}>
+                  {#each group.fields as field (field.name)}<option value={field.name}>{field.label} ({field.name})</option>{/each}
+                </optgroup>
+              {/each}
+            </select>
+          </label>
+          {#if lists.length}<p class="hint">The table has one row for each entry of the list. Change the list under Data fields.</p>{/if}
         {/if}
       {/if}
       {#if setting.hint}<p class="hint">{setting.hint}</p>{/if}

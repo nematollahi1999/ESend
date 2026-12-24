@@ -198,6 +198,22 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .panel { overflow: auto; background: var(--surface); padding: 0 14px 40px; }
 .panel.left { border-right: 1px solid var(--line); }
 .panel.right { border-left: 1px solid var(--line); }
+.right-column { display: flex; flex-direction: column; min-height: 0; }
+.right-column > aside { flex: 1 1 0; min-height: 0; }
+.panel.merge { flex: 0 1 auto; max-height: 40%; padding-bottom: 14px; border-top: 2px solid var(--line-strong); }
+.merge input[type='search'] { width: 100%; }
+.merge-note:empty { display: none; }
+.merge-note { color: var(--accent-strong); font-weight: 600; }
+.merge details { margin-top: 8px; }
+.merge summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+.merge summary .count { color: var(--muted); font-weight: 400; }
+.merge ul, .more-fields ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.merge li button { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; min-height: 30px; margin: 2px 0; padding: 3px 8px; font-weight: 400; text-align: left; }
+.merge li code { margin-left: auto; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.merge .merge-label { font-size: 12px; }
+.unsure { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: 10px; font-weight: 700; }
+.more-fields { max-height: 180px; margin-top: 6px; overflow: auto; }
+.more-fields p { margin: 6px 0 0; }
 .panel h2 { margin: 16px 0 8px; font-size: 13px; font-weight: 700; }
 .panel h2.divided { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .panel h3 { margin: 10px 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -322,6 +338,8 @@ legend .badge { margin-left: 4px; }
 @media (max-width: 900px) {
   .editor { height: auto; }
   .columns { grid-template-columns: minmax(0, 1fr); }
+  .right-column > aside { flex: none; }
+  .panel.merge { max-height: none; }
   .dashboard { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; height: auto; gap: 12px; }
   .sidebar nav { flex-direction: row; flex-wrap: wrap; }

@@ -10,8 +10,8 @@ const temporary = mkdtempSync(join(root, 'packages/cli/test/.tmp-'));
 const workspacesDir = join(temporary, 'workspaces');
 const templatesDir = join(workspacesDir, 'demo/templates');
 const workspaceFile = join(workspacesDir, 'demo/workspace.ts');
-const workspace = (colour: string) =>
-  `import { defineWorkspace } from '@mail/core/workspace';\nexport default defineWorkspace({ name: 'Demo', theme: { colors: { brand: '${colour}' } } });\n`;
+const workspace = (colour: string, mergeFields: unknown[] = []) =>
+  `import { defineWorkspace } from '@mail/core/workspace';\nexport default defineWorkspace({ name: 'Demo', theme: { colors: { brand: '${colour}' } }, mergeFields: ${JSON.stringify(mergeFields)} });\n`;
 const options = { root, workspacesDir, templatesDir: join(temporary, 'shared'), outDir: join(temporary, 'dist'), log: () => {} };
 let server: Preview;
 let origin = '';
@@ -205,6 +205,13 @@ describe('workspaces', () => {
   it.each(['nope', '../demo', ''])('refuses the workspace "%s"', async (id) => {
     expect((await send('GET', `/api/templates?workspace=${encodeURIComponent(id)}`)).status).toBe(404);
     expect((await send('POST', `/api/designs?workspace=${encodeURIComponent(id)}`, { name: 'x', starter: 'blank' })).status).toBe(404);
+  });
+
+  it('gives the merge fields of the workspace with a design', async () => {
+    expect((await loadDesign('welcome')).mergeFields).toEqual([]);
+    const field = { name: 'order_number', label: 'Order number', type: 'text', example: 'A-1001' };
+    writeFileSync(workspaceFile, workspace('#aa00aa', [{ name: 'Orders', fields: [field] }]));
+    await expect.poll(async () => (await loadDesign('welcome')).mergeFields, { timeout: 10_000 }).toEqual([{ name: 'Orders', fields: [field] }]);
   });
 
   it('draws with the theme of the workspace, as it is now', async () => {

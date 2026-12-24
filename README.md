@@ -44,8 +44,9 @@ left of the builder. `jump` holds the OperaVPS emails.
 
 ```
 workspaces/jump/
-  workspace.ts          name, theme, starting points, field mappings
+  workspace.ts          name, theme, starting points, merge fields, field mappings
   theme.ts              colours, fonts, logo, footer
+  merge-fields.ts       data its app sends, besides a ready list such as WHMCS
   starters.ts           what "New template" offers besides the common ones
   templates/<name>/     this app's emails
   blocks/<Block>.svelte optional: its own version of a block
@@ -88,6 +89,30 @@ Not possible yet: a workspace block of a new kind, with its own entry in the bui
 panel, and replacing the parts of a table. Coded templates import `@mail/blocks` directly,
 so a `blocks/` file does not reach them. These files are code that runs on your computer:
 review them like any other source.
+
+**Merge fields.** The data the workspace's app puts into an email when it sends it. The
+builder lists them on the right: click into a text, then a field. A link, a list table and a
+condition offer them too. A field is added to the template's data fields when it is first
+used, under the name the app uses.
+
+```ts
+import { whmcsMergeFields } from '@mail/core/catalogs/whmcs';
+import { defineWorkspace } from '@mail/core/workspace';
+
+export default defineWorkspace({
+  name: 'Shop',
+  mergeFields: [
+    ...whmcsMergeFields, // leave this out if the app is not a WHMCS
+    { name: 'Orders', fields: [{ name: 'order_number', label: 'Order number', type: 'text', example: 'A-1001' }] },
+  ],
+});
+```
+
+A type is `text`, `url`, `boolean` or `list`, and a list also names the parts of its entries
+in `fields`. The WHMCS list is in `packages/core/src/catalogs/whmcs.ts`. WHMCS publishes no
+full one, so a field marked `?` comes from an old community list: check it under a template
+in your WHMCS before you send. Fields that hold HTML and card details are left out. Picking
+WHMCS fields does not give you a WHMCS export yet.
 
 **Share a template.** Put it in `templates/` and name it in each workspace:
 `shared: ['password-reset']`. It is built in each workspace's look.

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { BLOCK_NAMES, BLOCKS } from '@mail/blocks/design/model';
+  import { setContext } from 'svelte';
   import { commitTyping } from './commit.ts';
   import Canvas from './Canvas.svelte';
   import DataPanel from './DataPanel.svelte';
@@ -7,10 +8,14 @@
   import EmailPanel from './EmailPanel.svelte';
   import ExportDialog from './ExportDialog.svelte';
   import Icon from './Icon.svelte';
+  import MergeFields from './MergeFields.svelte';
   import Settings from './Settings.svelte';
   import Tree from './Tree.svelte';
 
   let { editor }: { editor: Editor } = $props();
+  // For the inputs, which offer the app's merge fields. The view is made anew for each template.
+  // svelte-ignore state_referenced_locally
+  setContext('editor', editor);
 
   let device = $state<'desktop' | 'mobile'>('desktop');
   let exporting = $state(false);
@@ -153,6 +158,7 @@
       {/if}
     </main>
 
+    <div class="right-column">
     <aside class="panel right" aria-label="Settings">
       <div class="tabs" role="group" aria-label="Settings for">
         {#each TABS as [id, label] (id)}
@@ -167,6 +173,8 @@
         <DataPanel {editor} />
       {/if}
     </aside>
+    <section class="panel right merge" aria-label="Merge fields"><MergeFields {editor} /></section>
+    </div>
   </div>
 </div>
 

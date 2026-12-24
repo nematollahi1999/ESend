@@ -2,6 +2,7 @@
 import {
   addBlock,
   canPlace,
+  capitalise,
   duplicate,
   fieldsInUse,
   insertAt,
@@ -11,6 +12,7 @@ import {
   remove,
   setLayout,
   shift,
+  withMergeField,
   type BlockName,
   type Branch,
   type Design,
@@ -19,8 +21,10 @@ import {
   type Problem,
   type Props,
   type RowLayout,
+  type TableColumn,
   type Spot,
 } from '@mail/blocks/design/model';
+import type { MergeField, MergeGroup } from '@mail/core/workspace';
 import { api, scoped } from './api.ts';
 import { dropSpot, type Where } from './drop.ts';
 import { setAt, type Sample } from './sample.ts';
@@ -67,6 +71,12 @@ export class Editor {
   saveError = $state('');
   saving = $state(false);
   dragged = $state.raw<Dragged>();
+  /** What the workspace's app can send. */
+  readonly mergeFields: MergeGroup[];
+  /** The text box a merge field goes into: the last one that had the cursor. */
+  target = $state.raw<{ insert(field: string): void }>();
+  /** What became of the last merge field that did not simply land in a text. */
+  note = $state('');
   #saved = $state('');
   #lastGroup = '';
   #lastTime = 0;
@@ -78,7 +88,8 @@ export class Editor {
   /** False for the moment in which the preview still shows the blocks as they were. */
   previewIsCurrent = $derived.by(() => !!this.rendered && this.rendered.shape === shapeOf(this.design.root));
 
-  constructor(workspace: string, name: string, design: Design, sample: Sample) {
+  constructor(workspace: string, name: string, design: Design, sample: Sample, mergeFields: MergeGroup[] = []) {
+    this.mergeFields = mergeFields;
     this.workspace = workspace;
     this.name = name;
     this.design = design;
@@ -87,8 +98,13 @@ export class Editor {
   }
 
   static async open(workspace: string, name: string) {
-    const { design, sample } = await api<{ design: Design; sample: Sample }>('GET', scoped(`/api/designs/${name}`, workspace));
-    return new Editor(workspace, name, design, sample);
+    interface Opened {
+      design: Design;
+      sample: Sample;
+      mergeFields: MergeGroup[];
+    }
+    const { design, sample, mergeFields } = await api<Opened>('GET', scoped(`/api/designs/${name}`, workspace));
+    return new Editor(workspace, name, design, sample, mergeFields);
   }
 
   /** An address of the server's, for the workspace of this template. */
@@ -183,6 +199,74 @@ export class Editor {
     this.change({
       design: { ...this.design, fields: [...this.design.fields, added.field], root },
       sample: setAt(this.sample, name, added.example),
+    });
+  }
+
+  /** Everything `run` changes is one step to undo. */
+  together(run: () => void) {
+    const before = this.#current();
+    const past = this.past;
+    // Its own step, not the end of whatever was just typed.
+    this.#lastGroup = '';
+    run();
+    if (this.past !== past) this.past = [...past.slice(-99), before];
+    this.#lastGroup = '';
+  }
+
+  /** The merge fields of these kinds that the template does not have yet. */
+  offered(...types: DesignField['type'][]): MergeGroup[] {
+    const taken = new Set(this.design.fields.map((f) => f.name));
+    return this.mergeFields
+      .map(({ name, fields }) => ({ name, fields: fields.filter((f) => types.includes(f.type) && !taken.has(f.name)) }))
+      .filter((group) => group.fields.length);
+  }
+
+  mergeField(name: string): MergeField | undefined {
+    return this.mergeFields.flatMap((group) => group.fields).find((f) => f.name === name);
+  }
+
+  /** Puts a merge field among the data fields. False, and why, if its name is taken. */
+  declare(merge: MergeField): boolean {
+    const result = withMergeField(this.design.fields, merge);
+    if ('error' in result) {
+      this.note = result.error;
+      return false;
+    }
+    this.note = '';
+    if (result.fields !== this.design.fields) {
+      this.change({ design: { ...this.design, fields: result.fields }, sample: setAt(this.sample, merge.name, merge.example) });
+    }
+    return true;
+  }
+
+  /** One column for each field of a list. */
+  columnsOf(name: string): TableColumn[] {
+    const list = this.design.fields.find((f) => f.name === name);
+    return list?.type === 'list' ? list.fields.map((f) => ({ field: f.name, label: capitalise(f.name) })) : [];
+  }
+
+  /** A click on a field in the list of merge fields. */
+  useMerge(merge: MergeField) {
+    const { type, name } = merge;
+    if (type === 'text' || type === 'url') {
+      const target = this.target;
+      if (!target) return void (this.note = 'Click into a text first, where the field should go.');
+      this.together(() => this.declare(merge) && target.insert(name));
+      return;
+    }
+    // A list or a true/false field goes to the block that needs one, if it is selected.
+    const block = this.selected ? this.node?.block : undefined;
+    this.together(() => {
+      if (!this.declare(merge)) return;
+      if (type === 'boolean' && (block === 'If' || block === 'Links')) this.setProps(this.selected, { field: name });
+      else if (type === 'list' && block === 'Table') {
+        // A table that already shows this list keeps its columns as they were set.
+        const { source, items } = this.node!.props ?? {};
+        if (source !== 'list' || items !== name) this.setProps(this.selected, { source: 'list', items: name, columns: this.columnsOf(name) });
+      } else {
+        const use = type === 'list' ? 'Add a Table and choose it as the list.' : 'A Condition block can use it.';
+        this.note = `${name} is now under Data fields. ${use}`;
+      }
     });
   }
 
