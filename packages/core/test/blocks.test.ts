@@ -26,7 +26,7 @@ async function build(markup: string, extra = '') {
     `<script lang="ts">\n  import { Button, Column, Image, Row } from '@mail/blocks';\n</script>\n${markup}\n${extra}`,
   );
   writeFileSync(join(directory, 'schema.ts'), `import { z } from '@mail/core/schema';\nexport default z.object({});\n`);
-  writeFileSync(join(directory, 'meta.ts'), `export default { title: 't', subject: 's', preview: 'p' };\n`);
+  writeFileSync(join(directory, 'meta.ts'), `export default { version: '1.0.0', title: 't', subject: 's', preview: 'p' };\n`);
   writeFileSync(join(directory, 'sample.json'), '{}');
   return compile(await loader.load(directory), defaultTheme);
 }

@@ -18,6 +18,7 @@ import { validateTokens } from './validate.ts';
 
 export interface Compiled {
   name: string;
+  version: string;
   html: string;
   text: string;
   subject: string;
@@ -42,11 +43,14 @@ export async function compile(template: LoadedTemplate, theme: Theme): Promise<C
   const media = buildMediaCss(css.rules, flat.initial);
   const body = renameClasses(resolved.html, media.renames).trim();
 
-  const { subject, preview, lang = 'en' } = template.meta;
+  const { subject, preview, lang = 'en', version = '' } = template.meta;
   const html = wrapDocument({ body, title: subject, preview, mediaCss: media.css, lang, dir: 'ltr' }, theme);
   const text = toPlainText(body);
 
   const diagnostics = [
+    ...(/^\d+\.\d+\.\d+$/.test(version)
+      ? []
+      : [error('version', 'meta.ts needs a version such as \'1.0.0\'.')]),
     ...(classes.some((c) => c.startsWith('svelte-'))
       ? [error('svelte-style', 'A <style> block is not sent with the email. Use Tailwind classes instead.')]
       : []),
@@ -56,5 +60,5 @@ export async function compile(template: LoadedTemplate, theme: Theme): Promise<C
     ...validateTokens(schema, { html, text, subject, preview }),
   ];
 
-  return { name: template.name, html, text, subject, preview, schema, diagnostics: unique(diagnostics) };
+  return { name: template.name, version, html, text, subject, preview, schema, diagnostics: unique(diagnostics) };
 }

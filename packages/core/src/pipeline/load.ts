@@ -8,6 +8,8 @@ import { createServer, type ViteDevServer } from 'vite';
 import type { z } from 'zod';
 
 export interface TemplateMeta {
+  /** `major.minor.patch`, written into every export. */
+  version: string;
   title: string;
   subject: string;
   preview: string;
@@ -27,6 +29,8 @@ export interface LoadedTemplate {
 
 export interface Loader {
   load(directory: string): Promise<LoadedTemplate>;
+  /** The default export of any TypeScript file in the repository. */
+  module(path: string): Promise<unknown>;
   server: ViteDevServer;
   close(): Promise<void>;
 }
@@ -46,6 +50,7 @@ export async function createLoader(root: string, options: { watch?: boolean } = 
   return {
     server,
     close: () => server.close(),
+    module: async (path) => ((await server.ssrLoadModule(resolve(root, path))) as Record<string, unknown>).default,
     async load(directory) {
       const dir = resolve(root, directory);
       const file = (name: string) => join(dir, name);

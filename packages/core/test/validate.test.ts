@@ -42,6 +42,7 @@ describe('tokens are checked against the schema', () => {
     ['a value after javascript:', '<a href="javascript:[[v:name]]">x</a>', 'field.url()'],
     ['a link in Outlook markup', '<!--[if mso]><v:rect href="[[v:name]]"><![endif]-->', 'field.url()'],
     ['a value in a style', '<p style="color: [[v:name]]">x</p>', 'style attribute'],
+    ['a value in the <style> block', '<style>.r1{background-image:url([[v:url]])}</style>', '<style>'],
     ['html in an attribute', '<p title="[[v:body]]">x</p>', 'inside an attribute'],
     ['html in Outlook markup', '<!--[if mso]><p>[[v:body]]</p><![endif]-->', 'Outlook'],
     ['a condition in Outlook markup', '<!--[if mso]><!--tpl:if paid-->x<!--tpl:/if--><![endif]-->', 'Outlook'],

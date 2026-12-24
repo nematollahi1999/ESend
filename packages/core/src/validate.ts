@@ -56,6 +56,7 @@ export function validateTokens(fields: Fields, sources: Sources): Diagnostic[] {
     fail('<If> and <Each> cannot be used inside Outlook markup.');
   }
   const attrs = attributes(sources.html);
+  const styles = [...sources.html.matchAll(/<style\b[\s\S]*?<\/style>/gi)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
 
   for (const [where, source] of Object.entries(sources) as [keyof Sources, string][]) {
     let nodes: Node[];
@@ -103,6 +104,7 @@ export function validateTokens(fields: Fields, sources: Sources): Diagnostic[] {
         return fail(`"${name}" is an HTML field and cannot be used in the ${part}.`);
       }
       if (part !== 'html') return;
+      if (styles.some((s) => at > s.start && at < s.end)) return fail(`"${name}" cannot be used inside a <style> block.`);
       if (field.type === 'html' && outlook.some((b) => at > b.start && at < b.end)) {
         fail(`"${name}" is an HTML field and cannot be used inside Outlook markup.`);
       }
