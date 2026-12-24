@@ -89,7 +89,6 @@ export function newNode(block: BlockName, fields: DesignField[] = []): Node {
   const props: Partial<Record<BlockName, Props>> = {
     Heading: { text: text('Heading') },
     Text: { text: text('Write your text here.') },
-    Footer: { text: text('You are receiving this because you have an account with us.') },
     Button: { label: text('Button') },
     Image: { alt: '' },
     Spacer: { height: 16 },
@@ -98,6 +97,10 @@ export function newNode(block: BlockName, fields: DesignField[] = []): Node {
     ItemList: list
       ? { items: list.name, columns: list.fields.map((f) => ({ field: f.name, label: capitalise(f.name) })) }
       : { columns: [] },
+    CodeBox: { text: text('123456'), caption: 'EXPIRES IN 10 MINUTES' },
+    Details: { title: 'Details', rows: [{ label: 'Label', value: text('Value') }] },
+    Notice: { text: text('Write your note here.') },
+    Links: { links: [{ label: 'A link', url: 'https://operavps.com/' }] },
   };
   if (props[block]) node.props = props[block];
   if (HOLDS_BLOCKS.includes(block)) node.children = [];
@@ -257,9 +260,13 @@ export function fieldsInUse(design: Design): string[] {
   eachNode(design.root, ({ block, props = {} }) => {
     text(props.text);
     text(props.label);
+    text(props.extra);
+    text(props.note);
     address(props.link);
     address(props.src);
-    if (block === 'If' && props.field) used.add(props.field);
+    address(props.noteLink);
+    props.rows?.forEach((row) => (text(row.value), address(row.link)));
+    if ((block === 'If' || block === 'Links') && props.field) used.add(props.field);
     if (block === 'ItemList' && props.items) {
       used.add(props.items);
       props.columns?.forEach((c) => used.add(`${props.items}[].${c.field}`));
@@ -292,8 +299,12 @@ export function renameField(design: Design, from: string, to: string): Design {
     if (!props) return;
     text(props.text);
     text(props.label);
+    text(props.extra);
+    text(props.note);
     address(props.link);
     address(props.src);
+    address(props.noteLink);
+    props.rows?.forEach((row) => (text(row.value), address(row.link)));
     if (props.field === from) props.field = to;
     if (props.items === from) props.items = to;
   });

@@ -6,7 +6,7 @@
 <Container>
   <Header />
   <Section>
-    <Heading>Invoice <Var name="invoice.number" /></Heading>
+    <Heading>Invoice <span class="text-brand"><Var name="invoice.number" /></span></Heading>
     <Text>Hi <Var name="customer.firstName" />,</Text>
     <If field="paid">
       <Text>This invoice is paid. Thank you.</Text>
@@ -22,14 +22,14 @@
       ]}
     />
     <Row>
-      <Column width={268}>
+      <Column width={299}>
         <Text variant="total">Total</Text>
       </Column>
-      <Column width={268} align="right">
+      <Column width={299} align="right">
         <Text variant="total"><Var name="invoice.total" /></Text>
       </Column>
     </Row>
     <Button href={v('invoice.url')} label="View invoice" />
   </Section>
-  <Footer>You are receiving this because you have an account with Example Hosting.</Footer>
+  {#snippet footer()}<Footer />{/snippet}
 </Container>

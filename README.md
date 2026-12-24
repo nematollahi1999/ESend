@@ -18,7 +18,8 @@ pnpm mail preview    # the builder, at http://localhost:3030
 
 ## Visual builder
 
-`pnpm mail preview` opens it. Create a template from Blank, Invoice or Password reset, add
+`pnpm mail preview` opens it. Create a template from a starting point (Blank, One-time code,
+Invoice created, Server reinstall, an invoice with a list table, or Password reset), add
 blocks from the left, change them on the right, and press Save. Blocks can be dragged, or
 moved from the structure list with the keyboard (Alt and the arrow keys, Delete). Data
 fields are added under "Data fields" and put into text with "Insert field".
@@ -26,6 +27,9 @@ fields are added under "Data fields" and put into text with "Insert field".
 A visual template is a folder in `templates/` with `design.json` and `sample.json`. It uses
 the same blocks and compiler as a coded one, so `build`, `check`, `export` and `test-send`
 work on both. Commit these folders like any other source.
+
+The look of every email (colours, fonts, logo, footer) is the theme in
+`packages/core/src/theme.ts`. There is one theme for now.
 
 It has no sign-in, database or history, answers only to this computer, and is not the web
 app of PRD Phase 6. It does not yet do: converting a design to code, loops other than the

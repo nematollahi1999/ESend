@@ -8,6 +8,9 @@
 
   const ABOUT: Record<string, string> = {
     blank: 'A header, a heading, some text and a footer.',
+    otp: 'A large code, login details and two notices.',
+    'invoice-created': 'A billing summary, the items and a pay button.',
+    reinstall: 'Server details, warnings and tutorial links.',
     invoice: 'Line items, a total and a paid notice.',
     'password-reset': 'A button and a link to copy.',
   };

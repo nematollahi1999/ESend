@@ -85,7 +85,7 @@ describe('templates', () => {
     try {
       const list = (await send('GET', '/api/templates')).body;
       expect(list.templates.map((t: { name: string; subject: string | null }) => [t.name, t.subject])).toEqual([
-        ['invoice', 'Invoice {invoice.number} from Example Hosting'],
+        ['invoice', 'Invoice {invoice.number} from OperaVPS'],
         ['welcome', 'Your subject'],
         ['zz-broken', null],
       ]);

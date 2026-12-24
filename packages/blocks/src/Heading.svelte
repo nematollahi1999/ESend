@@ -2,9 +2,9 @@
   import type { Snippet } from 'svelte';
 
   const SIZES = {
-    1: 'mb-4 text-2xl leading-8',
-    2: 'mb-3 text-xl leading-7',
-    3: 'mb-2 text-base leading-6',
+    1: 'mb-[12px] text-[28px]',
+    2: 'mb-[12px] text-[20px]',
+    3: 'mb-[15px] text-[16px]',
   };
 
   // `class` replaces the default size and spacing.

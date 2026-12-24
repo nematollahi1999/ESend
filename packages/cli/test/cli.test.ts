@@ -87,7 +87,7 @@ describe('test-send', () => {
   it('sends HTML and plain text without printing the address', async () => {
     const output = capture();
     expect(await testSend({ root, log: output.log }, 'invoice', 'someone@example.test', env())).toBe(0);
-    expect(received).toContain('Subject: Invoice 1042 from Example Hosting');
+    expect(received).toContain('Subject: Invoice 1042 from OperaVPS');
     expect(received).toContain('Content-Type: text/plain');
     expect(received).toContain('Content-Type: text/html');
     expect(output.text()).not.toContain('someone');

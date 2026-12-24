@@ -1,6 +1,6 @@
 <!-- Built from the block registry, so a block gains its panel by being described there. -->
 <script lang="ts">
-  import { BLOCKS, capitalise, destinations, looksLikeToken, type RowLayout, type Setting } from '@mail/blocks/design/model';
+  import { BLOCKS, capitalise, destinations, LINK, looksLikeToken, type RowLayout, type Setting } from '@mail/blocks/design/model';
   import type { Editor } from './editor.svelte.ts';
   import Icon from './Icon.svelte';
   import LinkInput from './LinkInput.svelte';
@@ -47,6 +47,21 @@
   const setColumn = (i: number, change: object, group = '') =>
     set('columns', columns.map((c, j) => (j === i ? { ...c, ...change } : c)), group);
 
+  const TONES = [
+    ['normal', 'Normal'],
+    ['bold', 'Bold'],
+    ['mono', 'Code letters'],
+    ['mono-bold', 'Code letters, bold'],
+    ['good', 'Green'],
+    ['warning', 'Amber'],
+  ] as const;
+  const rows = $derived(settings.rows ?? []);
+  const setRow = (i: number, change: object, group = '') =>
+    set('rows', rows.map((r, j) => (j === i ? { ...r, ...change } : r)), group);
+  const links = $derived(settings.links ?? []);
+  const setNamed = (i: number, change: object, group = '') =>
+    set('links', links.map((l, j) => (j === i ? { ...l, ...change } : l)), group);
+
   // A condition hides one of its parts, depending on the sample data.
   const truth = $derived(node?.block === 'If' && settings.field ? getAt(editor.sample, settings.field) === true : undefined);
 </script>
@@ -72,7 +87,7 @@
       {#if setting.kind === 'rich'}
         <RichInput
           label={setting.label}
-          value={settings[setting.key as 'text' | 'label']}
+          value={settings[setting.key as 'text' | 'label' | 'extra' | 'note']}
           fields={textFields}
           onchange={(next) => set(setting.key, next, setting.key)}
         />
@@ -80,7 +95,7 @@
         <LinkInput
           label={setting.label}
           image={setting.kind === 'image'}
-          value={settings[setting.key as 'link' | 'src']}
+          value={settings[setting.key as 'link' | 'src' | 'noteLink']}
           fields={linkFields}
           onchange={(next) => set(setting.key, next)}
         />
@@ -118,6 +133,56 @@
             }}
           />
         </label>
+      {:else if setting.kind === 'rows'}
+        <fieldset>
+          <legend>{setting.label}</legend>
+          {#each rows as row, i (i)}
+            <div class="repeat">
+              <div class="field-head">
+                <input aria-label={`Row ${i + 1} label`} value={row.label} oninput={(event) => !looksLikeToken(event.currentTarget.value) && setRow(i, { label: event.currentTarget.value }, `row ${i}`)} />
+                <button type="button" aria-label={`Remove row ${i + 1}`} onclick={() => set('rows', rows.filter((_, j) => j !== i))}><Icon name="close" size={14} /></button>
+              </div>
+              <RichInput label={`Row ${i + 1} value`} value={row.value} fields={textFields} onchange={(next) => setRow(i, { value: next }, `value ${i}`)} />
+              <label>
+                Row {i + 1} style
+                <select value={row.tone ?? 'normal'} onchange={(event) => setRow(i, { tone: event.currentTarget.value })}>
+                  {#each TONES as [tone, name] (tone)}<option value={tone}>{name}</option>{/each}
+                </select>
+              </label>
+              <LinkInput label={`Row ${i + 1} link (optional)`} value={row.link} fields={linkFields} onchange={(next) => setRow(i, { link: next })} />
+            </div>
+          {/each}
+          <button type="button" disabled={rows.length >= 20} onclick={() => set('rows', [...rows, { label: 'Label', value: [{ text: 'Value' }] }])}>
+            <Icon name="plus" size={14} /> Add row
+          </button>
+        </fieldset>
+      {:else if setting.kind === 'links'}
+        <fieldset>
+          <legend>{setting.label}</legend>
+          {#each links as link, i (i)}
+            <div class="repeat">
+              <div class="field-head">
+                <input aria-label={`Link ${i + 1} words`} value={link.label} oninput={(event) => !looksLikeToken(event.currentTarget.value) && setNamed(i, { label: event.currentTarget.value }, `link ${i}`)} />
+                <button type="button" aria-label={`Remove link ${i + 1}`} onclick={() => set('links', links.filter((_, j) => j !== i))}><Icon name="close" size={14} /></button>
+              </div>
+              <input
+                type="url"
+                aria-label={`Link ${i + 1} address`}
+                value={link.url}
+                onchange={(event) => {
+                  const url = event.currentTarget.value.trim();
+                  // An address that cannot be saved is put back.
+                  if (LINK.test(url) && !looksLikeToken(url)) setNamed(i, { url });
+                  else event.currentTarget.value = link.url;
+                }}
+              />
+            </div>
+          {/each}
+          <button type="button" disabled={links.length >= 20} onclick={() => set('links', [...links, { label: 'A link', url: 'https://operavps.com/' }])}>
+            <Icon name="plus" size={14} /> Add link
+          </button>
+          <p class="hint">An address starts with https://, mailto: or tel:.</p>
+        </fieldset>
       {:else if setting.kind === 'condition'}
         <label>
           {setting.label}

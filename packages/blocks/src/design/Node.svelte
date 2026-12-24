@@ -1,5 +1,24 @@
 <script lang="ts">
-  import { Button, Column, Divider, Footer, Header, Heading, Image, ItemList, Row, Section, Spacer, Text } from '../index.ts';
+  import {
+    Button,
+    CodeBox,
+    Column,
+    Detail,
+    Details,
+    Divider,
+    Footer,
+    Header,
+    Heading,
+    Image,
+    ItemList,
+    LinkList,
+    LinkNote,
+    Notice,
+    Row,
+    Section,
+    Spacer,
+    Text,
+  } from '../index.ts';
   import { If, v } from '@mail/core/tokens';
   import Self from './Node.svelte';
   import Placeholder from './Placeholder.svelte';
@@ -22,7 +41,7 @@
   const address = (link: Link) => ('url' in link ? link.url : v(link.field));
   const written = (pieces: Segment[] = []) => pieces.map((p) => ('text' in p ? p.text : v(p.field))).join('');
 
-  const columnWidth = (i: number) => ROW_LAYOUTS[settings().layout ?? 'half'].widths[i] ?? 179;
+  const columnWidth = (i: number) => ROW_LAYOUTS[settings().layout ?? 'half'].widths[i] ?? 199;
 
   // An unfinished block is left out. The build fails anyway, and the editor shows a
   // placeholder. A button with no link is still drawn there, so that it can be seen.
@@ -31,6 +50,8 @@
     if (node.block === 'Button') return context.marks && !!settings().label?.length;
     if (node.block === 'Image') return false;
     if (node.block === 'ItemList' || node.block === 'If') return false;
+    // Unfinished, these would name a field or link that does not exist.
+    if (node.block === 'Details' || node.block === 'Notice' || node.block === 'Links') return false;
     return true;
   };
 </script>
@@ -41,11 +62,24 @@
 
 {#snippet otherwise()}{@render blocks('otherwise', width)}{/snippet}
 
+{#snippet extra()}<Rich pieces={settings().extra} links={context.links} />{/snippet}
+
+{#snippet noteBody()}
+  <LinkNote
+    title={settings().noteTitle || undefined}
+    href={settings().noteLink && settings().noteLabel ? address(settings().noteLink!) : undefined}
+    linkLabel={settings().noteLabel || undefined}><Rich pieces={settings().note} links={context.links} /></LinkNote>
+{/snippet}
+
+{#snippet linkNote()}
+  {#if settings().field}<If field={settings().field!}>{@render noteBody()}</If>{:else}{@render noteBody()}{/if}
+{/snippet}
+
 {#if context.marks}{@html `<!--edit:${path}-->`}{/if}
 {#if !drawable()}
   {#if context.marks}<Placeholder label={`${BLOCKS[node.block].label}: not finished`} />{/if}
 {:else if node.block === 'Header'}
-  <Header title={settings().title || undefined} />
+  <Header title={settings().title || undefined} badge={settings().badge || undefined} />
 {:else if node.block === 'Section'}
   <Section>{@render blocks('children', width)}</Section>
 {:else if node.block === 'Footer'}
@@ -69,9 +103,9 @@
     {@render blocks('children', width)}
   </If>
 {:else if node.block === 'Heading'}
-  <Heading level={settings().level} align={settings().align}><Rich pieces={settings().text} links={context.links} /></Heading>
+  <Heading level={settings().level} align={settings().align}><Rich pieces={settings().text} links={context.links} accent /></Heading>
 {:else if node.block === 'Text'}
-  <Text variant={settings().variant as 'body' | 'strong' | 'total' | 'small' | undefined} align={settings().align}><Rich pieces={settings().text} links={context.links} /></Text>
+  <Text variant={settings().variant as 'body' | 'tight' | 'strong' | 'total' | 'small' | undefined} align={settings().align}><Rich pieces={settings().text} links={context.links} /></Text>
 {:else if node.block === 'Button'}
   <Button
     href={settings().link ? address(settings().link!) : 'https://example.invalid/'}
@@ -88,5 +122,26 @@
   <Spacer height={settings().height} />
 {:else if node.block === 'ItemList'}
   <ItemList items={settings().items!} columns={settings().columns ?? []} />
+{:else if node.block === 'CodeBox'}
+  <CodeBox caption={settings().caption || undefined}><Rich pieces={settings().text} links={context.links} /></CodeBox>
+{:else if node.block === 'Details'}
+  <Details title={settings().title || undefined}>
+    {#each settings().rows ?? [] as row, i (i)}
+      <Detail label={row.label} tone={row.tone} href={row.link ? address(row.link) : undefined} first={i === 0}><Rich pieces={row.value} links={context.links} /></Detail>
+    {/each}
+  </Details>
+{:else if node.block === 'Notice'}
+  <Notice
+    variant={settings().variant as 'note' | 'tint' | 'help' | 'danger' | undefined}
+    title={settings().title || undefined}
+    extraTitle={settings().extraTitle || undefined}
+    href={settings().link && settings().linkLabel ? address(settings().link!) : undefined}
+    linkLabel={settings().linkLabel || undefined}
+    extra={settings().extra?.length ? extra : undefined}><Rich pieces={settings().text} links={context.links} /></Notice>
+{:else if node.block === 'Links'}
+  <LinkList
+    links={(settings().links ?? []).map((link) => ({ label: link.label, href: link.url }))}
+    note={settings().noteTitle || settings().note?.length || settings().noteLabel ? linkNote : undefined}
+  />
 {/if}
 {#if context.marks}{@html `<!--/edit:${path}-->`}{/if}

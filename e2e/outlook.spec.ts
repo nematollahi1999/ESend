@@ -25,7 +25,7 @@ test('columns form one well-built table row', async ({ page }) => {
   await page.setContent(asOutlook(html).replace(/<style>[\s\S]*?<\/style>/g, ''));
   await page.screenshot({ path: join(root, 'screenshots/invoice-outlook-markup.png'), fullPage: true });
 
-  const cells = page.locator('td[width="268"]');
+  const cells = page.locator('td[width="299"]');
   await expect(cells).toHaveCount(2);
   const [sameRow, wrapped, texts] = await cells.evaluateAll(([first, second]) => [
     first!.parentElement === second!.parentElement,

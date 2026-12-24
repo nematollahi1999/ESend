@@ -50,6 +50,26 @@ export function checkDesign(design: Design): Problem[] {
       if (!props.label?.length) say('This button has no label yet.');
     }
     if (node.block === 'Image') address(path, props.src, 'This image has no address yet.');
+    if (node.block === 'CodeBox' && !props.text?.length) say('This code box is empty.');
+    if (node.block === 'Details') {
+      if (!props.rows?.length) say('Add a row to this table.');
+      for (const row of props.rows ?? []) {
+        text(path, row.value);
+        if (row.link) address(path, row.link, '');
+      }
+    }
+    if (node.block === 'Notice') {
+      text(path, props.extra);
+      if (props.linkLabel) address(path, props.link, 'This notice has link words but no link yet.');
+    }
+    if (node.block === 'Links') {
+      if (!props.links?.length) say('Add a link to this list.');
+      text(path, props.note);
+      if (props.noteLabel) address(path, props.noteLink, 'The note has link words but no link yet.');
+      if (props.field && fields.get(props.field)?.type !== 'boolean') {
+        say(fields.has(props.field) ? `"${props.field}" is not a true/false field.` : missing(props.field));
+      }
+    }
     if (node.block === 'If' && fields.get(props.field ?? '')?.type !== 'boolean') {
       say(props.field && !fields.has(props.field) ? missing(props.field) : 'Choose the true/false field this condition uses.');
     }

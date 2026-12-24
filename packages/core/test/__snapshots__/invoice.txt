@@ -1,4 +1,4 @@
-Example Hosting
+OPERAVPS https://operavps.com
 
 Invoice [[v:invoice.number]]
 
@@ -24,4 +24,6 @@ Total
 
 View invoice [[v:invoice.url]]
 
-You are receiving this because you have an account with Example Hosting.
+OPERAVPS
+47 Wharf Rd, N1 7GS, London, United Kingdom
+Copyright© 2015-2026 OperaVPS, Ltd  X https://x.com/operavps LinkedIn https://www.linkedin.com/company/operavps/ YouTube https://www.youtube.com/@operavps

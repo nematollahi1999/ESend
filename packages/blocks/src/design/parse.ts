@@ -65,6 +65,21 @@ function settingSchema(setting: Setting): z.ZodType {
       return fieldName;
     case 'columns':
       return z.array(z.strictObject({ field: itemName, label: plain, align: align.optional() })).max(8);
+    case 'rows':
+      return z
+        .array(
+          z.strictObject({
+            label: plain,
+            value: segments,
+            tone: z.enum(['normal', 'bold', 'mono', 'mono-bold', 'good', 'warning']).optional(),
+            link: link(LINK, 'A link must start with https://, mailto: or tel:.').optional(),
+          }),
+        )
+        .max(20);
+    case 'links':
+      return z
+        .array(z.strictObject({ label: plain, url: address(LINK, 'A link must start with https://, mailto: or tel:.') }))
+        .max(20);
     case 'number':
       return z.int().min(setting.min).max(setting.max);
     case 'choice':

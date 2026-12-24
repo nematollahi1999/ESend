@@ -23,6 +23,21 @@ export interface ListColumn {
   align?: Align;
 }
 
+export type Tone = 'normal' | 'bold' | 'mono' | 'mono-bold' | 'good' | 'warning';
+
+/** One line of a details table. */
+export interface DetailRow {
+  label: string;
+  value: Segment[];
+  tone?: Tone;
+  link?: Link;
+}
+
+export interface NamedLink {
+  label: string;
+  url: string;
+}
+
 export type BlockName =
   | 'Container'
   | 'Header'
@@ -37,7 +52,11 @@ export type BlockName =
   | 'Image'
   | 'Divider'
   | 'Spacer'
-  | 'ItemList';
+  | 'ItemList'
+  | 'CodeBox'
+  | 'Details'
+  | 'Notice'
+  | 'Links';
 
 export type RowLayout = 'half' | 'wide-left' | 'wide-right' | 'thirds';
 
@@ -56,7 +75,19 @@ export interface Props {
   items?: string;
   columns?: ListColumn[];
   layout?: RowLayout;
+  /** A true/false field: a condition's, or the one that shows a link list's note. */
   field?: string;
+  badge?: string;
+  caption?: string;
+  rows?: DetailRow[];
+  extraTitle?: string;
+  extra?: Segment[];
+  linkLabel?: string;
+  links?: NamedLink[];
+  noteTitle?: string;
+  note?: Segment[];
+  noteLabel?: string;
+  noteLink?: Link;
 }
 
 export interface Node {

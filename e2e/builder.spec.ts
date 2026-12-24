@@ -3,6 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { preview, type Preview } from '@mail/cli';
+import { stubImages } from './images.ts';
 
 const root = join(import.meta.dirname, '..');
 const temporary = mkdtempSync(join(root, 'e2e/.tmp-'));
@@ -20,6 +21,7 @@ test.afterAll(async () => {
 });
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await stubImages(page);
   // A script error or a blocked resource must not pass unnoticed.
   page.on('pageerror', (error) => trouble.push(error.message));
   page.on('console', (message) => {
@@ -124,7 +126,7 @@ test('starts from the invoice, with columns, a condition and a list table', asyn
   await page.goto(server.url);
   await newTemplate(page).click();
   await page.getByLabel('Name').fill('invoice-visual');
-  await page.getByRole('radio', { name: 'Invoice' }).check();
+  await page.getByRole('radio', { name: 'Invoice with a list table' }).check();
   await page.getByRole('button', { name: 'Create template' }).click();
   await expect(email(page)).toContainText('Please pay it by 5 January 2027.');
 
@@ -292,7 +294,7 @@ test('finds templates on the dashboard', async ({ page }) => {
 
   await expect(card('order-shipped')).toContainText('Your subject');
   await expect(card('order-shipped')).toContainText('Visual');
-  await expect(card('invoice')).toContainText('Invoice {invoice.number} from Example Hosting');
+  await expect(card('invoice')).toContainText('Invoice {invoice.number} from OperaVPS');
   await expect(card('invoice')).toContainText('Code');
   // The pictures are the emails themselves.
   await expect(card('invoice').frameLocator('iframe').locator('body')).toContainText('Hi Sara,');
@@ -323,7 +325,7 @@ test('closes the new template dialog without making anything', async ({ page }) 
   await page.goto(server.url);
   await newTemplate(page).click();
   const dialog = page.getByRole('dialog', { name: 'New template' });
-  await expect(dialog.getByRole('radio')).toHaveCount(3);
+  await expect(dialog.getByRole('radio')).toHaveCount(6);
   await expect(dialog.getByRole('radio', { name: 'Blank' })).toBeChecked();
   await shot(page, 'new');
   await page.keyboard.press('Escape');

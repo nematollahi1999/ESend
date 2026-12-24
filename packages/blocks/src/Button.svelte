@@ -6,10 +6,10 @@
     href,
     label,
     variant = 'primary',
-    align = 'left',
+    align = 'center',
     width = 200,
     height = 44,
-    class: className = 'py-2',
+    class: className = '',
   }: {
     href: string;
     /** A string rather than children, because classic Outlook needs it inside its own markup. */
@@ -34,14 +34,15 @@
   <tbody>
     <tr>
       <td {align} class={className}>
-        {@html mso`<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:${height}px;v-text-anchor:middle;width:${width}px;" arcsize="${arc()}%" strokecolor="${colors().border}" fillcolor="${colors().fill}"><w:anchorlock/><center style="color:${colors().text};font-family:${theme.fontFamily};font-size:16px;font-weight:bold;">${label}</center></v:roundrect>`}
+        {@html mso`<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:${height}px;v-text-anchor:middle;width:${width}px;" arcsize="${arc()}%" strokecolor="${colors().border}" fillcolor="${colors().fill}"><w:anchorlock/><center style="color:${colors().text};font-family:Arial, sans-serif;font-size:14px;font-weight:bold;">${label}</center></v:roundrect>`}
         {@html notMsoStart}
         <a
           {href}
           class={[
-            'inline-block rounded-theme border border-brand px-6 py-3 font-sans text-base leading-5 font-bold no-underline',
-            variant === 'primary' ? 'bg-brand text-on-brand' : 'bg-surface text-brand',
-          ]}>{label}</a>
+            'inline-block rounded-theme font-sans text-[14px] font-semibold tracking-[0.2px] no-underline',
+            variant === 'primary' ? 'bg-brand px-[32px] py-[13px] text-on-brand' : 'border border-brand bg-surface px-[31px] py-[12px] text-brand',
+          ]}
+          style={variant === 'primary' ? 'box-shadow: 0 4px 20px rgba(43, 171, 137, 0.3);' : undefined}>{label}</a>
         {@html notMsoEnd}
       </td>
     </tr>

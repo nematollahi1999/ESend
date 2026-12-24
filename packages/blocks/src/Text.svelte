@@ -2,10 +2,11 @@
   import type { Snippet } from 'svelte';
 
   const VARIANTS = {
-    body: 'mb-4 text-base leading-6 text-ink',
-    strong: 'mb-4 text-base leading-6 font-bold text-ink',
-    total: 'text-base leading-6 font-bold text-ink',
-    small: 'mb-4 text-sm leading-5 text-muted',
+    body: 'mb-[35px] text-[15px] leading-[1.6] text-copy',
+    tight: 'mb-[16px] text-[15px] leading-[1.6] text-copy',
+    strong: 'mb-[16px] text-[15px] leading-[1.6] font-bold text-ink',
+    total: 'text-[15px] leading-[1.6] font-bold text-ink',
+    small: 'mb-[16px] text-[13px] leading-[1.6] text-muted',
   };
 
   // `class` replaces the variant's size, colour and spacing.

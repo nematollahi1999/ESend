@@ -156,13 +156,15 @@ legend { padding: 0 4px; font-size: 13px; font-weight: 600; }
 .modal::backdrop { background: rgb(15 23 42 / 0.55); }
 .modal-head h2 { font-size: 18px; font-weight: 700; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+/* The buttons stay in view however many starting points there are. */
+.modal.wide .modal-foot { position: sticky; bottom: -22px; margin-bottom: -22px; padding: 12px 0 22px; background: var(--surface); }
 .starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0; border: 0; }
 .starters legend { margin-bottom: 8px; padding: 0; }
 label.starter { display: flex; flex-direction: column; margin: 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); font-weight: 400; cursor: pointer; transition: border-color 150ms, box-shadow 150ms; }
 label.starter:hover { border-color: var(--accent); }
 label.starter:has(:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--accent); }
-.starter .thumb { aspect-ratio: 1; border-bottom: 1px solid var(--line); }
+.starter .thumb { aspect-ratio: 4 / 3; border-bottom: 1px solid var(--line); }
 .starter-foot { display: flex; align-items: flex-start; gap: 8px; padding: 10px; }
 .starter-foot input { margin-top: 2px; }
 .starter-foot strong, .starter-foot .hint { display: block; }
@@ -287,7 +289,10 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .field-head select { width: auto; }
 .data-field { background: var(--subtle); }
 .data-field summary { cursor: pointer; font-size: 12px; font-weight: 600; }
-.data-field > button, .column-row ~ button { margin-top: 6px; }
+.data-field > button, .column-row ~ button, .repeat ~ button { margin-top: 6px; }
+.repeat { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.repeat > input, .repeat .field-head { margin-bottom: 6px; }
+.repeat label, .repeat .field { margin-bottom: 0; }
 .new-field { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line); }
 .new-field h3 { margin-top: 12px; }
 .column-row { display: grid; grid-template-columns: minmax(0, 1fr) 60px 32px; grid-template-areas: 'title title remove' 'field align align'; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -297,7 +302,7 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .column-row button { grid-area: remove; }
 .move { display: flex; flex-direction: column; align-items: flex-end; margin-top: 18px; border-top: 1px solid var(--line); }
 .move label { align-self: stretch; margin-bottom: 8px; }
-.field label + label { margin-top: -6px; }
+.field label + label { margin-top: -4px; }
 legend .badge { margin-left: 4px; }
 
 /* ---- Narrower windows ---- */

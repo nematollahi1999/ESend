@@ -13,7 +13,20 @@ const cell: FormatCallback = (element, walk, builder) => {
   builder.addLiteral('  ');
 };
 
+interface Part {
+  type: string;
+  name?: string;
+  data?: string;
+  attribs?: Record<string, string>;
+  children?: Part[];
+}
+
+/** Whether anything of a link can be read. A linked logo with alt="" cannot. */
+const says = (part: Part): boolean =>
+  part.type === 'text' ? !!part.data?.trim() : part.name === 'img' ? !!part.attribs?.alt : !!part.children?.some(says) || part.name === 'tpl-marker';
+
 const link: FormatCallback = (element, walk, builder) => {
+  if (!says(element as unknown as Part)) return;
   walk(element.children, builder);
   const href = element.attribs?.href;
   if (href) builder.addInline(` ${href.replace(/^(mailto|tel):/, '')}`);

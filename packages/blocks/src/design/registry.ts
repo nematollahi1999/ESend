@@ -1,9 +1,10 @@
 // What each block is, which settings it has and where it may go. The editor's side
 // panel and the validation on the server both read this, so they cannot disagree.
+import { CONTENT_WIDTH } from '../layout.ts';
 import type { BlockName, RowLayout } from './types.ts';
 
 export type Setting = { key: string; label: string; hint?: string } & (
-  | { kind: 'rich' | 'plain' | 'link' | 'image' | 'condition' | 'list' | 'columns' }
+  | { kind: 'rich' | 'plain' | 'link' | 'image' | 'condition' | 'list' | 'columns' | 'rows' | 'links' }
   | { kind: 'choice'; options: { value: string | number; label: string }[]; initial: string | number }
   | { kind: 'number'; min: number; max: number; initial: number }
 );
@@ -27,14 +28,13 @@ const ALIGN: Setting = {
   ],
 };
 
-/** The email is 600px wide. Inside a section there are 536px for content. */
-export const CONTENT_WIDTH = 536;
+export { CONTENT_WIDTH };
 
 export const ROW_LAYOUTS: Record<RowLayout, { label: string; widths: number[] }> = {
-  half: { label: 'Two equal columns', widths: [268, 268] },
-  'wide-left': { label: 'Wide left, narrow right', widths: [357, 179] },
-  'wide-right': { label: 'Narrow left, wide right', widths: [179, 357] },
-  thirds: { label: 'Three columns', widths: [179, 178, 179] },
+  half: { label: 'Two equal columns', widths: [299, 299] },
+  'wide-left': { label: 'Wide left, narrow right', widths: [399, 199] },
+  'wide-right': { label: 'Narrow left, wide right', widths: [199, 399] },
+  thirds: { label: 'Three columns', widths: [199, 200, 199] },
 };
 
 export const BLOCKS: Record<BlockName, BlockInfo> = {
@@ -42,15 +42,18 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
   Header: {
     label: 'Header',
     group: 'layout',
-    description: 'Logo or brand name at the top.',
-    settings: [{ key: 'title', label: 'Title', kind: 'plain', hint: 'Leave empty to show the brand name.' }],
+    description: 'Logo and brand name at the top.',
+    settings: [
+      { key: 'badge', label: 'Label at the top right', kind: 'plain', hint: 'Such as "Invoice Created". Leave empty for none.' },
+      { key: 'title', label: 'Title', kind: 'plain', hint: 'Leave empty to show the brand name.' },
+    ],
   },
   Section: { label: 'Section', group: 'layout', description: 'A padded area that holds content.', settings: [] },
   Footer: {
     label: 'Footer',
     group: 'layout',
-    description: 'Small print at the bottom.',
-    settings: [{ key: 'text', label: 'Text', kind: 'rich' }],
+    description: 'Address and social links, under the card.',
+    settings: [{ key: 'text', label: 'Extra line', kind: 'rich' }],
   },
   Row: {
     label: 'Columns',
@@ -109,6 +112,7 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
           { value: 'strong', label: 'Bold' },
           { value: 'total', label: 'Total line (bold, no space below)' },
           { value: 'small', label: 'Small and grey' },
+          { value: 'tight', label: 'Normal, less space below' },
         ],
       },
       ALIGN,
@@ -131,7 +135,7 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
           { value: 'secondary', label: 'Outlined' },
         ],
       },
-      ALIGN,
+      { ...ALIGN, initial: 'center' },
       {
         key: 'width',
         label: 'Width in classic Outlook (px)',
@@ -164,7 +168,7 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
         label: 'Height',
         kind: 'choice',
         initial: 16,
-        options: [8, 16, 24, 32, 48].map((value) => ({ value, label: `${value}px` })),
+        options: [8, 16, 24, 32, 40, 48].map((value) => ({ value, label: `${value}px` })),
       },
     ],
   },
@@ -177,13 +181,81 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
       { key: 'columns', label: 'Columns', kind: 'columns' },
     ],
   },
+  CodeBox: {
+    label: 'Code box',
+    group: 'content',
+    description: 'A one-time code, large.',
+    settings: [
+      { key: 'text', label: 'Code', kind: 'rich' },
+      { key: 'caption', label: 'Line under the code', kind: 'plain' },
+    ],
+  },
+  Details: {
+    label: 'Details table',
+    group: 'content',
+    description: 'Labels and values in a bordered table.',
+    settings: [
+      { key: 'title', label: 'Title', kind: 'plain', hint: 'Leave empty for no title row.' },
+      { key: 'rows', label: 'Rows', kind: 'rows' },
+    ],
+  },
+  Notice: {
+    label: 'Notice',
+    group: 'content',
+    description: 'A box with a note, a warning or an offer of help.',
+    settings: [
+      {
+        key: 'variant',
+        label: 'Style',
+        kind: 'choice',
+        initial: 'note',
+        options: [
+          { value: 'note', label: 'Grey note' },
+          { value: 'tint', label: 'Green note' },
+          { value: 'help', label: 'Help line, centred' },
+          { value: 'danger', label: 'Red warning' },
+        ],
+      },
+      { key: 'title', label: 'Bold title', kind: 'plain' },
+      { key: 'text', label: 'Text', kind: 'rich' },
+      { key: 'linkLabel', label: 'Link words', kind: 'plain', hint: 'Added after the text. Leave empty for no link.' },
+      { key: 'link', label: 'Link', kind: 'link' },
+      { key: 'extraTitle', label: 'Second paragraph: bold start', kind: 'plain' },
+      { key: 'extra', label: 'Second paragraph', kind: 'rich' },
+    ],
+  },
+  Links: {
+    label: 'Link list',
+    group: 'content',
+    description: 'A boxed list of links, with an optional note.',
+    settings: [
+      { key: 'links', label: 'Links', kind: 'links' },
+      { key: 'noteTitle', label: 'Note: bold start', kind: 'plain' },
+      { key: 'note', label: 'Note', kind: 'rich' },
+      { key: 'noteLabel', label: 'Note: link words', kind: 'plain' },
+      { key: 'noteLink', label: 'Note: link', kind: 'link' },
+      { key: 'field', label: 'Show the note only when', kind: 'condition', hint: 'Leave at "Choose…" to always show it.' },
+    ],
+  },
 };
 
 export const BLOCK_NAMES = Object.keys(BLOCKS) as BlockName[];
 
 export const HOLDS_BLOCKS: BlockName[] = ['Container', 'Section', 'Row', 'Column', 'If'];
 
-const CONTENT: BlockName[] = ['Heading', 'Text', 'Button', 'Image', 'Divider', 'Spacer', 'ItemList'];
+const CONTENT: BlockName[] = [
+  'Heading',
+  'Text',
+  'Button',
+  'CodeBox',
+  'Details',
+  'Notice',
+  'Links',
+  'Image',
+  'Divider',
+  'Spacer',
+  'ItemList',
+];
 
 /** Whether `block` may go directly inside the last block of `chain` (the path from the root). */
 export function canHold(chain: BlockName[], block: BlockName): boolean {

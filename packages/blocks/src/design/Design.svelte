@@ -13,6 +13,11 @@
   });
 </script>
 
-<Container>
-  {#each design.root.children ?? [] as node, i (i)}<NodeView {node} path={`${i}`} width={CONTENT_WIDTH} context={context()} />{/each}
-</Container>
+{#snippet part(footers: boolean)}
+  <!-- The path is the place in the design, whichever side of the card the block is drawn on. -->
+  {#each design.root.children ?? [] as node, i (i)}{#if (node.block === 'Footer') === footers}<NodeView {node} path={`${i}`} width={CONTENT_WIDTH} context={context()} />{/if}{/each}
+{/snippet}
+
+{#snippet footer()}{@render part(true)}{/snippet}
+
+<Container footer={design.root.children?.some((node) => node.block === 'Footer') ? footer : undefined}>{@render part(false)}</Container>

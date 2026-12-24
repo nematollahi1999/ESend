@@ -56,7 +56,7 @@ describe('4 collect classes and build CSS', () => {
     const classes = collectClasses('<p class="a bg-brand"></p><p class="bg-brand"></p>');
     expect(classes).toEqual(['a', 'bg-brand']);
     const css = await buildCss(classes, themeCss(defaultTheme));
-    expect(css).toContain('--color-brand: #0b5cad');
+    expect(css).toContain('--color-brand: #2bab89');
     expect(css).toContain('.bg-brand');
   });
 });
@@ -166,5 +166,12 @@ describe('11 plain text', () => {
 describe('11 plain text, headings', () => {
   it.each(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])('leaves the tokens in <%s> as they are', (tag) => {
     expect(toPlainText(`<${tag}>Hi [[v:customer.firstName]]</${tag}>`)).toBe('Hi [[v:customer.firstName]]');
+  });
+});
+
+describe('11 plain text, links', () => {
+  it('leaves out the address of a link that has no words, such as a linked logo', () => {
+    const body = '<p><a href="https://x.test/"><img src="a.png" alt=""></a> <a href="https://x.test/">Name</a></p>';
+    expect(toPlainText(body)).toBe('Name https://x.test/');
   });
 });

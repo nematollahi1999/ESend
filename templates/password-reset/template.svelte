@@ -7,7 +7,7 @@
   <Header />
   <Section>
     <Heading>Reset your password</Heading>
-    <Text>Hi <Var name="customer.firstName" />,</Text>
+    <Text variant="tight">Hi <Var name="customer.firstName" />,</Text>
     <Text>Someone asked to reset the password for your account. The link below works for <Var name="reset.expiresIn" />.</Text>
     <Button href={v('reset.url')} label="Choose a new password" width={240} />
     <Text class="mt-4 mb-4 text-sm leading-5 text-muted">
@@ -16,5 +16,5 @@
     </Text>
     <Text class="text-sm leading-5 text-muted">If you did not ask for this, you can ignore this email. Your password stays the same.</Text>
   </Section>
-  <Footer>You are receiving this because you have an account with Example Hosting.</Footer>
+  {#snippet footer()}<Footer />{/snippet}
 </Container>
