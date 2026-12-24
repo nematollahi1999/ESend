@@ -179,7 +179,7 @@
     <div class="move">
       <label>
         Move into
-        <select bind:value={place}>
+        <select bind:value={place} title={places[place]?.label}>
           {#each places as target, i (target.parent + target.branch)}<option value={i}>{target.label}</option>{/each}
         </select>
       </label>
