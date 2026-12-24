@@ -8,7 +8,9 @@
     ".": {
       "svelte": "./src/index.ts",
       "default": "./src/index.ts"
-    }
+    },
+    "./design": "./src/design/index.ts",
+    "./design/model": "./src/design/model.ts"
   },
   "dependencies": {
     "@mail/core": "workspace:*",

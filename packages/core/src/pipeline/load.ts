@@ -25,10 +25,16 @@ export interface LoadedTemplate {
   sample: unknown;
   /** `render` from the same module graph as the component. */
   render: typeof render;
+  /** What the component needs, when one component draws many templates. */
+  props?: Record<string, unknown>;
+  /** What is still wrong with a visual design. Any of these fails the build. */
+  problems?: string[];
 }
 
 export interface Loader {
   load(directory: string): Promise<LoadedTemplate>;
+  /** A visual design that is already in memory, as the editor has it. */
+  design(name: string, design: unknown, sample: unknown, options?: { marks?: boolean }): Promise<LoadedTemplate>;
   /** The default export of any TypeScript file in the repository. */
   module(path: string): Promise<unknown>;
   server: ViteDevServer;
@@ -47,17 +53,36 @@ export async function createLoader(root: string, options: { watch?: boolean } = 
     plugins: [svelte({ configFile: false, compilerOptions: { dev: false } })],
   });
 
+  const module = async (path: string) => (await server.ssrLoadModule(path)) as Record<string, unknown>;
+
+  // Designs are drawn by the blocks package. It is loaded by name through Vite,
+  // because it holds Svelte files and builds on this package.
+  const design: Loader['design'] = async (name, input, sample, drawing) => {
+    const [blocks, svelteServer] = await Promise.all([module('@mail/blocks/design'), module('svelte/server')]);
+    const designTemplate = blocks.designTemplate as (
+      input: unknown,
+      options?: { marks?: boolean },
+    ) => Pick<LoadedTemplate, 'component' | 'schema' | 'meta' | 'props' | 'problems'>;
+    return { ...designTemplate(input, drawing), name, sample, render: svelteServer.render as typeof render };
+  };
+
   return {
     server,
+    design,
     close: () => server.close(),
     module: async (path) => ((await server.ssrLoadModule(resolve(root, path))) as Record<string, unknown>).default,
     async load(directory) {
       const dir = resolve(root, directory);
       const file = (name: string) => join(dir, name);
-      for (const name of ['template.svelte', 'schema.ts', 'meta.ts', 'sample.json']) {
+      const visual = existsSync(file('design.json'));
+      if (visual && existsSync(file('template.svelte'))) {
+        throw new Error(`Template "${basename(dir)}" has both design.json and template.svelte. Keep one.`);
+      }
+      for (const name of visual ? ['sample.json'] : ['template.svelte', 'schema.ts', 'meta.ts', 'sample.json']) {
         if (!existsSync(file(name))) throw new Error(`Template "${basename(dir)}" has no ${name}.`);
       }
-      const module = async (path: string) => (await server.ssrLoadModule(path)) as Record<string, unknown>;
+      const json = (name: string) => JSON.parse(readFileSync(file(name), 'utf8')) as unknown;
+      if (visual) return design(basename(dir), json('design.json'), json('sample.json'));
       const [component, schema, meta, svelteServer] = await Promise.all([
         module(file('template.svelte')),
         module(file('schema.ts')),
@@ -69,7 +94,7 @@ export async function createLoader(root: string, options: { watch?: boolean } = 
         component: component.default as Component,
         schema: schema.default as z.ZodType,
         meta: meta.default as TemplateMeta,
-        sample: JSON.parse(readFileSync(file('sample.json'), 'utf8')) as unknown,
+        sample: json('sample.json'),
         render: svelteServer.render as typeof render,
       };
     },

@@ -48,6 +48,7 @@ export async function compile(template: LoadedTemplate, theme: Theme): Promise<C
   const text = toPlainText(body);
 
   const diagnostics = [
+    ...(template.problems ?? []).map((message) => error('design', message)),
     ...(/^\d+\.\d+\.\d+$/.test(version)
       ? []
       : [error('version', 'meta.ts needs a version such as \'1.0.0\'.')]),

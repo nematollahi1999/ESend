@@ -13,3 +13,4 @@ spikes/whmcs/results/*
 packages/cli/test/.tmp-*/
 packages/core/test/.tmp-*/
 tests/smarty/vendor/
+packages/blocks/test/.tmp-*/

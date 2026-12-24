@@ -1,0 +1,82 @@
+// What is still missing or wrong in a design. Each problem names its block, so the
+// editor can show it there. A design with problems does not build.
+import { BLOCKS, canHold, ROW_LAYOUTS } from './registry.ts';
+import type { BlockName, Design, DesignField, Link, Node, Segment } from './types.ts';
+
+export interface Problem {
+  /** The block's path, such as "1.0", or "subject" or "preview". */
+  path: string;
+  message: string;
+}
+
+export function checkDesign(design: Design): Problem[] {
+  const problems: Problem[] = [];
+  const fields = new Map<string, DesignField>(design.fields.map((f) => [f.name, f]));
+  const missing = (name: string) => `The field "${name}" does not exist. Add it under Data fields.`;
+
+  const text = (path: string, pieces: Segment[] = []) => {
+    for (const piece of pieces) {
+      if (!('field' in piece)) continue;
+      const found = fields.get(piece.field);
+      if (!found) problems.push({ path, message: missing(piece.field) });
+      else if (found.type === 'boolean' || found.type === 'list') {
+        const kind = found.type === 'list' ? 'a list' : 'true/false';
+        problems.push({ path, message: `"${piece.field}" is ${kind} and cannot be written into text.` });
+      }
+    }
+  };
+
+  const address = (path: string, value: Link | undefined, none: string) => {
+    if (!value) return problems.push({ path, message: none });
+    if (!('field' in value)) return;
+    const found = fields.get(value.field);
+    if (!found) problems.push({ path, message: missing(value.field) });
+    else if (found.type !== 'url') problems.push({ path, message: `"${value.field}" is not a link field.` });
+  };
+
+  const visit = (node: Node, path: string, chain: BlockName[]) => {
+    const props = node.props ?? {};
+    const say = (message: string) => problems.push({ path, message });
+    const parent = chain.at(-1);
+    if (parent && !canHold(chain, node.block)) {
+      const where = parent === 'Container' ? 'directly in the email' : `inside a ${BLOCKS[parent].label}`;
+      say(`A ${BLOCKS[node.block].label} cannot go ${where}.`);
+    }
+
+    text(path, props.text);
+    text(path, props.label);
+    if (node.block === 'Button') {
+      address(path, props.link, 'This button has no link yet.');
+      if (!props.label?.length) say('This button has no label yet.');
+    }
+    if (node.block === 'Image') address(path, props.src, 'This image has no address yet.');
+    if (node.block === 'If' && fields.get(props.field ?? '')?.type !== 'boolean') {
+      say(props.field && !fields.has(props.field) ? missing(props.field) : 'Choose the true/false field this condition uses.');
+    }
+    if (node.block === 'ItemList') {
+      const list = fields.get(props.items ?? '');
+      if (list?.type !== 'list') say('Choose which list this table shows.');
+      else {
+        for (const column of props.columns ?? []) {
+          if (!list.fields.some((f) => f.name === column.field)) {
+            say(`The list "${list.name}" has no field "${column.field}".`);
+          }
+        }
+        if (!props.columns?.length) say('Add a column to this list table.');
+      }
+    }
+    if (node.block === 'Row') {
+      const wanted = ROW_LAYOUTS[props.layout ?? 'half'].widths.length;
+      if (node.children?.length !== wanted) say(`These columns should be ${wanted} in number.`);
+    }
+
+    const inside = [...chain, node.block];
+    node.children?.forEach((child, i) => visit(child, path ? `${path}.${i}` : `${i}`, inside));
+    node.otherwise?.forEach((child, i) => visit(child, path ? `${path}.o${i}` : `o${i}`, inside));
+  };
+
+  text('subject', design.subject);
+  text('preview', design.preview);
+  visit(design.root, '', []);
+  return problems;
+}

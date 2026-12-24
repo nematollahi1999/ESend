@@ -8,9 +8,16 @@
   };
 
   // `class` replaces the default size and spacing.
-  let { children, level = 1, class: className }: { children?: Snippet; level?: 1 | 2 | 3; class?: string } = $props();
+  let {
+    children,
+    level = 1,
+    align = 'left',
+    class: className,
+  }: { children?: Snippet; level?: 1 | 2 | 3; align?: 'left' | 'center' | 'right'; class?: string } = $props();
+
+  const ALIGN = { left: '', center: 'text-center', right: 'text-right' };
 </script>
 
-<svelte:element this={`h${level}`} class={['m-0 font-sans font-bold text-ink', className ?? SIZES[level]]}>
+<svelte:element this={`h${level}`} class={['m-0 font-sans font-bold text-ink', className ?? SIZES[level], ALIGN[align]]}>
   {@render children?.()}
 </svelte:element>
