@@ -11,8 +11,6 @@ export interface Theme {
   /** A picture under the header. */
   divider?: { src: string; width: number; height: number };
   footer?: { lines: string[]; social: { label: string; icon: string; url: string }[] };
-  /** Where "open a ticket" goes. */
-  supportUrl?: string;
   colors: {
     brand: string;
     onBrand: string;
@@ -69,7 +67,6 @@ export const defaultTheme: Theme = {
       { label: 'YouTube', icon: `${CDN}/sth_utube2.svg`, url: 'https://www.youtube.com/@operavps' },
     ],
   },
-  supportUrl: 'https://dash.operavps.com/open-ticket/',
   colors: {
     brand: '#2bab89',
     onBrand: '#ffffff',

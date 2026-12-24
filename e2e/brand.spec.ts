@@ -8,6 +8,7 @@ import { stubImages } from './images.ts';
 
 const root = join(import.meta.dirname, '..');
 const NAMES = ['otp', 'invoice-created', 'reinstall'] as const;
+const BADGES = { otp: 'Two-Factor Auth', 'invoice-created': 'Invoice Created', reinstall: 'Service Reinstall' };
 const html: Partial<Record<(typeof NAMES)[number], string>> = {};
 let loader: Loader;
 
@@ -31,6 +32,9 @@ for (const name of NAMES) {
       await page.setViewportSize({ width, height: 900 });
       await page.setContent(html[name]!);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+      // The label at the top right stays on one line.
+      expect((await page.getByText(BADGES[name], { exact: true }).locator('..').boundingBox())!.height).toBeLessThan(28);
 
       const heading = page.getByRole('heading', { level: 1 });
       await expect(heading).toHaveCSS('font-size', '28px');

@@ -27,6 +27,11 @@
     variant === 'primary'
       ? { fill: theme.colors.brand, text: theme.colors.onBrand, border: theme.colors.brand }
       : { fill: theme.colors.surface, text: theme.colors.brand, border: theme.colors.brand };
+  // The shadow under a filled button, in the brand colour.
+  const glow = () => {
+    const value = Number.parseInt(theme.colors.brand.slice(1), 16);
+    return `box-shadow: 0 4px 20px rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, 0.3);`;
+  };
   const arc = () => Math.round((theme.radius / height) * 100);
 </script>
 
@@ -42,7 +47,7 @@
             'inline-block rounded-theme font-sans text-[14px] font-semibold tracking-[0.2px] no-underline',
             variant === 'primary' ? 'bg-brand px-[32px] py-[13px] text-on-brand' : 'border border-brand bg-surface px-[31px] py-[12px] text-brand',
           ]}
-          style={variant === 'primary' ? 'box-shadow: 0 4px 20px rgba(43, 171, 137, 0.3);' : undefined}>{label}</a>
+          style={variant === 'primary' ? glow() : undefined}>{label}</a>
         {@html notMsoEnd}
       </td>
     </tr>

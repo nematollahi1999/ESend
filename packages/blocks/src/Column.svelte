@@ -18,7 +18,8 @@
     return width;
   };
 
-  // Side by side even where the card is narrower than its full width.
+  // Side by side even where the card is narrower than its full width. The widths of one
+  // row should total COLUMNS_WIDTH or less, or the columns stack.
   const share = () => `sm:max-w-[${Math.min(100, Math.floor((pixels() / COLUMNS_WIDTH) * 10000) / 100)}%]`;
 </script>
 

@@ -11,7 +11,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="w-full">
   <tbody>
     <tr>
-      <td class="px-[35px] pt-[40px] pb-[30px] font-sans">
+      <td class="px-[35px] pt-[40px] pb-[30px] font-sans max-sm:px-[20px]">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="w-full">
           <tbody>
             <tr>
@@ -30,7 +30,7 @@
               </td>
               {#if badge}
                 <td align="right" valign="middle" class="pl-[12px]">
-                  <div class="inline-block rounded-[6px] border border-badge px-[12px] py-[4px] leading-none"><span class="font-label text-[11px] font-medium text-badge">{badge}</span></div>
+                  <div class="inline-block rounded-[6px] border border-badge px-[12px] py-[4px] leading-none whitespace-nowrap"><span class="font-label text-[11px] font-medium text-badge">{badge}</span></div>
                 </td>
               {/if}
             </tr>
@@ -40,7 +40,7 @@
     </tr>
     {#if theme.divider}
       <tr>
-        <td align="left" class="px-[35px] pb-[30px]"><img src={theme.divider.src} alt="" width={theme.divider.width} class="block border-0" style="width: 100%; max-width: {theme.divider.width}px; height: {theme.divider.height}px;" /></td>
+        <td align="left" class="px-[35px] pb-[30px] max-sm:px-[20px]"><img src={theme.divider.src} alt="" width={theme.divider.width} class="block border-0" style="width: 100%; max-width: {theme.divider.width}px; height: {theme.divider.height}px;" /></td>
       </tr>
     {/if}
   </tbody>

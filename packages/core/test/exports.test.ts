@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import Handlebars from 'handlebars';
 import { Liquid } from 'liquidjs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { STARTERS } from '@mail/blocks/design/model';
 import {
   compile, createLoader, defaultTheme, exportFilled, exportTemplate, fill,
   type Compiled, type Language, type Mapping,
@@ -21,6 +22,10 @@ const templates = {
   braces: fixture('braces'),
 };
 
+/** The starting points built from the newer blocks: rows, lists of links and conditional notes. */
+const designs = ['otp', 'invoice-created', 'reinstall'] as const;
+const names = [...Object.keys(templates), ...designs];
+
 // PRD section 9: the shared test data.
 const hard = `<b> & "double" 'single' {braces} {{two}} {% tag %} $5 $& \\ سلام`;
 const url = 'https://example.com/i?a=1&b=2';
@@ -31,7 +36,25 @@ const invoice = (items: number, paid: boolean) => ({
   paid,
 });
 
-const cases: Record<keyof typeof templates, Record<string, unknown>[]> = {
+/** The sample of a starting point, with the hard text in every text field. */
+const hardened = (name: (typeof designs)[number], flags: boolean) => {
+  const { design, sample } = STARTERS[name];
+  return Object.fromEntries(
+    design.fields.map((field) => [
+      field.name,
+      field.type === 'boolean'
+        ? flags
+        : field.type === 'url'
+          ? url
+          : field.type === 'list'
+            ? [{ description: hard, amount: hard }]
+            : `${hard} ${String((sample as Record<string, unknown>)[field.name])}`,
+    ]),
+  );
+};
+
+const cases: Record<string, Record<string, unknown>[]> = {
+  ...Object.fromEntries(designs.map((name) => [name, [hardened(name, true), hardened(name, false)]])),
   invoice: [invoice(2, false), invoice(0, true)],
   'password-reset': [{ customer: { firstName: hard }, reset: { url, expiresIn: hard } }],
   'every-block': [
@@ -49,8 +72,12 @@ const compiled = new Map<string, Compiled>();
 beforeAll(buildSmarty, BUILD_TIMEOUT);
 beforeAll(async () => {
   const loader = await createLoader(root);
-  for (const [name, directory] of Object.entries(templates)) {
-    const result = await compile(await loader.load(directory), defaultTheme);
+  const loaded = [
+    ...Object.entries(templates).map(([name, directory]) => [name, () => loader.load(directory)] as const),
+    ...designs.map((name) => [name, () => loader.design(name, STARTERS[name].design, STARTERS[name].sample)] as const),
+  ];
+  for (const [name, load] of loaded) {
+    const result = await compile(await load(), defaultTheme);
     expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
     compiled.set(name, result);
   }
@@ -94,9 +121,9 @@ function expectSame(actual: Rendered, name: string, data: Record<string, unknown
 }
 
 describe.each(['smarty', 'handlebars', 'liquid'] as const)('%s export', (language) => {
-  it.each(Object.keys(templates) as (keyof typeof templates)[])('gives the same email as fill: %s', (name) => {
+  it.each(names)('gives the same email as fill: %s', (name) => {
     const exported = exportTemplate(compiled.get(name)!, { language });
-    for (const data of cases[name]) expectSame(run(language, exported, data), name, data);
+    for (const data of cases[name]!) expectSame(run(language, exported, data), name, data);
   });
 
   it('works with a field mapping', () => {
