@@ -195,25 +195,10 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .banner { margin: 0; padding: 8px 16px; background: var(--danger-soft); }
 
 .columns { flex: 1; display: grid; grid-template-columns: 264px minmax(0, 1fr) 316px; min-height: 0; }
-.panel { overflow: auto; background: var(--surface); padding: 0 14px 40px; }
+/* Positioned, so that hidden labels inside scroll with the panel and do not stretch the page. */
+.panel { position: relative; overflow: auto; background: var(--surface); padding: 0 14px 40px; }
 .panel.left { border-right: 1px solid var(--line); }
 .panel.right { border-left: 1px solid var(--line); }
-.right-column { display: flex; flex-direction: column; min-height: 0; }
-.right-column > aside { flex: 1 1 0; min-height: 0; }
-.panel.merge { flex: 0 1 auto; max-height: 40%; padding-bottom: 14px; border-top: 2px solid var(--line-strong); }
-.merge input[type='search'] { width: 100%; }
-.merge-note:empty { display: none; }
-.merge-note { color: var(--accent-strong); font-weight: 600; }
-.merge details { margin-top: 8px; }
-.merge summary { cursor: pointer; font-size: 12px; font-weight: 700; }
-.merge summary .count { color: var(--muted); font-weight: 400; }
-.merge ul, .more-fields ul { margin: 4px 0 0; padding: 0; list-style: none; }
-.merge li button { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; min-height: 30px; margin: 2px 0; padding: 3px 8px; font-weight: 400; text-align: left; }
-.merge li code { margin-left: auto; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
-.merge .merge-label { font-size: 12px; }
-.unsure { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: 10px; font-weight: 700; }
-.more-fields { max-height: 180px; margin-top: 6px; overflow: auto; }
-.more-fields p { margin: 6px 0 0; }
 .panel h2 { margin: 16px 0 8px; font-size: 13px; font-weight: 700; }
 .panel h2.divided { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .panel h3 { margin: 10px 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -297,10 +282,27 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .field .label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
 .rich { min-height: 36px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; transition: border-color 150ms, box-shadow 150ms; }
 .chip { display: inline-block; margin: 0 1px; padding: 0 6px; border: 1px solid var(--accent-line); border-radius: 5px; background: var(--accent-soft); color: var(--accent-strong); font-size: 12px; font-weight: 600; line-height: 18px; user-select: all; }
-.insert { margin-top: 6px; font-size: 12px; }
-.insert summary { color: var(--accent); font-weight: 600; cursor: pointer; }
-.insert ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
-.insert button { min-height: 26px; padding: 0 8px; font-size: 12px; }
+.rich:empty::before { content: attr(data-placeholder); color: var(--muted); }
+
+/* A text or address box with its + button inside, at the top right. */
+.field-box { position: relative; }
+.field-box > .rich { padding-right: 36px; }
+.field-box > input { width: 100%; padding-right: 36px; }
+.field-box > .add-field { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; color: var(--accent); }
+.rich .remove { min-height: 18px; margin-left: 2px; padding: 0 5px; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 15px; line-height: 18px; }
+
+.picker { position: fixed; inset: auto; margin: 0; padding: 8px; overflow: auto; background: var(--surface); color: inherit; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg, 0 10px 30px rgb(16 24 40 / 0.18)); }
+.picker:popover-open { display: flex; flex-direction: column; }
+.picker input { flex: none; width: 100%; }
+.picker .options { flex: 1; min-height: 0; margin-top: 4px; overflow: auto; }
+.picker p { margin: 8px 0 2px; }
+.picker [role='option'] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-content: stretch; column-gap: 6px; width: 100%; min-height: 0; margin: 0; padding: 4px 8px; border: 0; background: none; box-shadow: none; font-weight: 400; text-align: left; }
+.picker [role='option']:hover, .picker [role='option'][aria-selected='true'] { background: var(--accent-soft); }
+.picker .option-label { grid-column: 1; font-size: 13px; }
+.picker [role='option'] code { grid-column: 1; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.picker .unsure { grid-column: 2; grid-row: 1 / span 2; }
+.picker .legend { flex: none; }
+.unsure { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: 10px; font-weight: 700; }
 .field-head, .list-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .field-head button, .list-row button { flex: none; width: 32px; padding: 0; color: var(--muted); }
 .field-head button[type='submit'] { width: auto; padding: 0 10px; color: inherit; }
@@ -338,8 +340,6 @@ legend .badge { margin-left: 4px; }
 @media (max-width: 900px) {
   .editor { height: auto; }
   .columns { grid-template-columns: minmax(0, 1fr); }
-  .right-column > aside { flex: none; }
-  .panel.merge { max-height: none; }
   .dashboard { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; height: auto; gap: 12px; }
   .sidebar nav { flex-direction: row; flex-wrap: wrap; }

@@ -2,6 +2,7 @@
 // editor can show it there. A design with problems does not build.
 import { BLOCKS, canHold, ROW_LAYOUTS } from './registry.ts';
 import type { BlockName, Design, DesignField, Link, Node, Segment } from './types.ts';
+import { wordsIn } from './words.ts';
 
 export interface Problem {
   /** The block's path, such as "1.0", or "subject" or "preview". */
@@ -43,8 +44,12 @@ export function checkDesign(design: Design): Problem[] {
       say(`A ${BLOCKS[node.block].label} cannot go ${where}.`);
     }
 
-    text(path, props.text);
-    text(path, props.label);
+    // Cells are kept while a table shows a list, and are not part of the email then.
+    const columnCount = props.columns?.length ?? 0;
+    const rows = props.source === 'list' ? [] : (props.rows ?? []).map((row) => ({ cells: row.cells.slice(0, columnCount) }));
+    for (const pieces of wordsIn({ ...props, rows })) text(path, pieces);
+    for (const cell of rows.flatMap((row) => row.cells)) if (cell.link) address(path, cell.link, '');
+    for (const { url } of props.links ?? []) if (typeof url !== 'string') address(path, url, '');
     if (node.block === 'Button') {
       address(path, props.link, 'This button has no link yet.');
       if (!props.label?.length) say('This button has no label yet.');
@@ -66,20 +71,14 @@ export function checkDesign(design: Design): Problem[] {
       } else {
         if (!columns.length) say('Add a column to this table.');
         if (!props.rows?.length) say('Add a row to this table.');
-        for (const cell of (props.rows ?? []).flatMap((row) => row.cells.slice(0, columns.length))) {
-          text(path, cell.value);
-          if (cell.link) address(path, cell.link, '');
-        }
       }
     }
     if (node.block === 'Notice') {
-      text(path, props.extra);
-      if (props.linkLabel) address(path, props.link, 'This notice has link words but no link yet.');
+      if (props.linkLabel?.length) address(path, props.link, 'This notice has link words but no link yet.');
     }
     if (node.block === 'Links') {
       if (!props.links?.length) say('Add a link to this list.');
-      text(path, props.note);
-      if (props.noteLabel) address(path, props.noteLink, 'The note has link words but no link yet.');
+      if (props.noteLabel?.length) address(path, props.noteLink, 'The note has link words but no link yet.');
       if (props.field && fields.get(props.field)?.type !== 'boolean') {
         say(fields.has(props.field) ? `"${props.field}" is not a true/false field.` : missing(props.field));
       }

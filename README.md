@@ -22,7 +22,7 @@ pnpm mail preview    # the builder, at http://localhost:3030
 Invoice created, Server reinstall, an invoice with a list of items, or Password reset), add
 blocks from the left, change them on the right, and press Save. Blocks can be dragged, or
 moved from the structure list with the keyboard (Alt and the arrow keys, Delete). Data
-fields are added under "Data fields" and put into text with "Insert field".
+fields are added under "Data fields" and put into a text or an address with the + button in it.
 
 The Table block has any number of columns, each with its own heading, alignment and text
 style. Its rows are typed by hand, or there is one for each entry of a list, such as the
@@ -90,10 +90,15 @@ panel, and replacing the parts of a table. Coded templates import `@mail/blocks`
 so a `blocks/` file does not reach them. These files are code that runs on your computer:
 review them like any other source.
 
-**Merge fields.** The data the workspace's app puts into an email when it sends it. The
-builder lists them on the right: click into a text, then a field. A link, a list table and a
-condition offer them too. A field is added to the template's data fields when it is first
-used, under the name the app uses.
+**Merge fields.** The data the workspace's app puts into an email when it sends it. In the
+builder, every text and address that goes into the email has a **+** button. It opens a list
+you can search: the template's own fields, then what the app sends. The chosen field appears
+as a tag where the cursor was. A list table and a condition offer the app's lists and
+true/false fields in their own drop-downs. A field is added to the template's data fields
+when it is first used, under the name the app uses.
+
+An address is either typed or one link field. It cannot mix the two, as in
+`https://example.com/invoices/` followed by a number: the app has to send the whole address.
 
 ```ts
 import { whmcsMergeFields } from '@mail/core/catalogs/whmcs';

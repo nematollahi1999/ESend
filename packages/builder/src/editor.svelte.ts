@@ -73,10 +73,6 @@ export class Editor {
   dragged = $state.raw<Dragged>();
   /** What the workspace's app can send. */
   readonly mergeFields: MergeGroup[];
-  /** The text box a merge field goes into: the last one that had the cursor. */
-  target = $state.raw<{ insert(field: string): void }>();
-  /** What became of the last merge field that did not simply land in a text. */
-  note = $state('');
   #saved = $state('');
   #lastGroup = '';
   #lastTime = 0;
@@ -225,49 +221,23 @@ export class Editor {
     return this.mergeFields.flatMap((group) => group.fields).find((f) => f.name === name);
   }
 
-  /** Puts a merge field among the data fields. False, and why, if its name is taken. */
-  declare(merge: MergeField): boolean {
+  /** Why an app's field cannot be added here, such as a name taken by another type. */
+  refusal(merge: MergeField): string | undefined {
     const result = withMergeField(this.design.fields, merge);
-    if ('error' in result) {
-      this.note = result.error;
-      return false;
-    }
-    this.note = '';
-    if (result.fields !== this.design.fields) {
-      this.change({ design: { ...this.design, fields: result.fields }, sample: setAt(this.sample, merge.name, merge.example) });
-    }
-    return true;
+    return 'error' in result ? result.error : undefined;
+  }
+
+  /** Puts an app's field among the data fields, with its example, unless it is there. */
+  declare(merge: MergeField) {
+    const result = withMergeField(this.design.fields, merge);
+    if ('error' in result || result.fields === this.design.fields) return;
+    this.change({ design: { ...this.design, fields: result.fields }, sample: setAt(this.sample, merge.name, merge.example) });
   }
 
   /** One column for each field of a list. */
   columnsOf(name: string): TableColumn[] {
     const list = this.design.fields.find((f) => f.name === name);
     return list?.type === 'list' ? list.fields.map((f) => ({ field: f.name, label: capitalise(f.name) })) : [];
-  }
-
-  /** A click on a field in the list of merge fields. */
-  useMerge(merge: MergeField) {
-    const { type, name } = merge;
-    if (type === 'text' || type === 'url') {
-      const target = this.target;
-      if (!target) return void (this.note = 'Click into a text first, where the field should go.');
-      this.together(() => this.declare(merge) && target.insert(name));
-      return;
-    }
-    // A list or a true/false field goes to the block that needs one, if it is selected.
-    const block = this.selected ? this.node?.block : undefined;
-    this.together(() => {
-      if (!this.declare(merge)) return;
-      if (type === 'boolean' && (block === 'If' || block === 'Links')) this.setProps(this.selected, { field: name });
-      else if (type === 'list' && block === 'Table') {
-        // A table that already shows this list keeps its columns as they were set.
-        const { source, items } = this.node!.props ?? {};
-        if (source !== 'list' || items !== name) this.setProps(this.selected, { source: 'list', items: name, columns: this.columnsOf(name) });
-      } else {
-        const use = type === 'list' ? 'Add a Table and choose it as the list.' : 'A Condition block can use it.';
-        this.note = `${name} is now under Data fields. ${use}`;
-      }
-    });
   }
 
   setLayout(path: string, layout: RowLayout) {

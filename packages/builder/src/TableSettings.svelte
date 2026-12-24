@@ -2,11 +2,13 @@
 <script lang="ts">
   import {
     capitalise,
-    looksLikeToken,
     MAX_COLUMNS,
     MAX_ROWS,
+    piecesOf,
     removeColumn,
+    spelled,
     TONE_NAMES,
+    wordsOf,
     type ItemField,
     type Props,
     type TableCell,
@@ -21,16 +23,12 @@
     part,
     settings,
     itemFields,
-    textFields,
-    linkFields,
     onchange,
   }: {
     part: 'columns' | 'rows';
     settings: Props;
     /** Fields of each entry of the chosen list. */
     itemFields: ItemField[];
-    textFields: string[];
-    linkFields: string[];
     onchange: (changes: Partial<Props>, group?: string) => void;
   } = $props();
 
@@ -70,11 +68,12 @@
     {#each columns as column, i (i)}
       <div class="repeat">
         <div class="field-head">
-          <input
-            aria-label={`Column ${i + 1} title`}
+          <RichInput
+            bare
+            label={`Column ${i + 1} title`}
             placeholder={fromList ? 'Heading' : 'Heading (optional)'}
-            value={column.label ?? ''}
-            oninput={(event) => !looksLikeToken(event.currentTarget.value) && setColumn(i, { label: event.currentTarget.value }, `column ${i}`)}
+            value={piecesOf(column.label)}
+            onchange={(next) => setColumn(i, { label: wordsOf(next) }, `column ${i}`)}
           />
           <button type="button" aria-label={`Remove column ${i + 1}`} onclick={() => onchange(removeColumn(settings, i))}><Icon name="close" size={14} /></button>
         </div>
@@ -110,8 +109,8 @@
         </div>
         {#each columns as column, c (c)}
           {const cell = $derived(row.cells[c])}
-          {const where = $derived(`Row ${r + 1}, ${column.label || `column ${c + 1}`}`)}
-          <RichInput label={where} value={cell?.value} fields={textFields} onchange={(value) => setCell(r, c, { value }, `cell ${r} ${c}`)} />
+          {const where = $derived(`Row ${r + 1}, ${spelled(column.label) || `column ${c + 1}`}`)}
+          <RichInput label={where} value={cell?.value} onchange={(value) => setCell(r, c, { value }, `cell ${r} ${c}`)} />
           <details class="more">
             <summary>Style and link <span class="visually-hidden">of {where}</span></summary>
             <label>
@@ -121,7 +120,7 @@
                 {#each tones as [tone, name] (tone)}<option value={tone}>{name}</option>{/each}
               </select>
             </label>
-            <LinkInput label={`${where} link (optional)`} value={cell?.link} fields={linkFields} onchange={(link) => setCell(r, c, { link })} />
+            <LinkInput label={`${where} link (optional)`} value={cell?.link} onchange={(link) => setCell(r, c, { link })} />
           </details>
         {/each}
       </div>

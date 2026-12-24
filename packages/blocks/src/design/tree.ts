@@ -6,6 +6,7 @@
 import type { MergeField } from '@mail/core/workspace';
 import { BLOCKS, canHold, HOLDS_BLOCKS, ROW_LAYOUTS } from './registry.ts';
 import type { BlockName, Design, DesignField, Link, Node, Props, RowLayout, Segment } from './types.ts';
+import { linksIn, wordsIn } from './words.ts';
 
 export type Branch = 'children' | 'otherwise';
 /** A place between blocks: before the block now at `index`. */
@@ -142,7 +143,6 @@ export function removeColumn(props: Props, index: number): Props {
   };
 }
 
-const cellsOf = (props: Props) => (props.rows ?? []).flatMap((row) => row.cells);
 
 /**
  * Where a new block goes: inside the selected block if it can, else after it or its
@@ -286,19 +286,13 @@ function eachNode(node: Node, run: (node: Node) => void) {
 /** Field names the design refers to. A field of a list item is written "list[].name". */
 export function fieldsInUse(design: Design): string[] {
   const used = new Set<string>();
-  const text = (pieces: Segment[] = []) => pieces.forEach((p) => 'field' in p && used.add(p.field));
-  const address = (value?: Link) => value && 'field' in value && used.add(value.field);
+  const text = (pieces: Segment[]) => pieces.forEach((p) => 'field' in p && used.add(p.field));
+  const address = (value: Link) => 'field' in value && used.add(value.field);
   text(design.subject);
   text(design.preview);
   eachNode(design.root, ({ block, props = {} }) => {
-    text(props.text);
-    text(props.label);
-    text(props.extra);
-    text(props.note);
-    address(props.link);
-    address(props.src);
-    address(props.noteLink);
-    cellsOf(props).forEach((cell) => (text(cell.value), address(cell.link)));
+    wordsIn(props).forEach(text);
+    linksIn(props).forEach(address);
     if ((block === 'If' || block === 'Links') && props.field) used.add(props.field);
     if (block === 'Table' && props.source === 'list' && props.items) {
       used.add(props.items);
@@ -323,21 +317,15 @@ export function renameField(design: Design, from: string, to: string): Design {
     return copy;
   }
 
-  const text = (pieces: Segment[] = []) => pieces.forEach((p) => 'field' in p && p.field === from && (p.field = to));
-  const address = (value?: Link) => value && 'field' in value && value.field === from && (value.field = to);
+  const text = (pieces: Segment[]) => pieces.forEach((p) => 'field' in p && p.field === from && (p.field = to));
+  const address = (value: Link) => 'field' in value && value.field === from && (value.field = to);
   copy.fields.forEach((f) => f.name === from && (f.name = to));
   text(copy.subject);
   text(copy.preview);
   eachNode(copy.root, ({ props }) => {
     if (!props) return;
-    text(props.text);
-    text(props.label);
-    text(props.extra);
-    text(props.note);
-    address(props.link);
-    address(props.src);
-    address(props.noteLink);
-    cellsOf(props).forEach((cell) => (text(cell.value), address(cell.link)));
+    wordsIn(props).forEach(text);
+    linksIn(props).forEach(address);
     if (props.field === from) props.field = to;
     if (props.items === from) props.items = to;
   });

@@ -10,7 +10,7 @@ const RESERVED = ['__proto__', 'constructor', 'prototype'];
 
 /** Text that the compiler would read as a token. */
 export const looksLikeToken = (text: string) => text.includes('[[v:') || text.includes('<!--tpl:');
-const NOT_A_TOKEN = 'Typed text cannot contain [[v: or <!--tpl:. Use "Insert field" instead.';
+const NOT_A_TOKEN = 'Typed text cannot contain [[v: or <!--tpl:. Use the + button to add a field.';
 
 const oneLine = (text: string) => text.replace(/[\r\n\u2028\u2029]+/g, ' ');
 
@@ -40,6 +40,9 @@ const segments = z
   })
   .refine((pieces) => !pieces.some((piece) => 'text' in piece && looksLikeToken(piece.text)), NOT_A_TOKEN);
 
+/** A string, or pieces when it holds data fields. */
+const words = z.union([plain, segments]);
+
 const address = (pattern: RegExp, message: string) =>
   z.string().max(2000).refine((url) => pattern.test(url) && !looksLikeToken(url), message);
 
@@ -57,7 +60,7 @@ function settingSchema(setting: Setting): z.ZodType {
     case 'rich':
       return segments;
     case 'plain':
-      return plain;
+      return words;
     case 'link':
       return link(LINK, 'A link must start with https://, mailto: or tel:.');
     case 'image':
@@ -67,7 +70,7 @@ function settingSchema(setting: Setting): z.ZodType {
       return fieldName;
     case 'columns':
       return z
-        .array(z.strictObject({ label: plain.optional(), align: align.optional(), tone: tone.optional(), field: itemName.optional() }))
+        .array(z.strictObject({ label: words.optional(), align: align.optional(), tone: tone.optional(), field: itemName.optional() }))
         .max(MAX_COLUMNS);
     case 'rows':
       return z
@@ -87,7 +90,12 @@ function settingSchema(setting: Setting): z.ZodType {
         .max(MAX_ROWS);
     case 'links':
       return z
-        .array(z.strictObject({ label: plain, url: address(LINK, 'A link must start with https://, mailto: or tel:.') }))
+        .array(
+          z.strictObject({
+            label: words,
+            url: z.union([address(LINK, 'A link must start with https://, mailto: or tel:.'), z.strictObject({ field: fieldName })]),
+          }),
+        )
         .max(20);
     case 'number':
       return z.int().min(setting.min).max(setting.max);

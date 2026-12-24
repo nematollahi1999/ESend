@@ -1,37 +1,20 @@
-<!-- A typed address, or one of the app's link fields. -->
+<!-- An address: typed in full, or one link field, shown as a tag. -->
 <script lang="ts">
   import { IMAGE_LINK, LINK, looksLikeToken, type Link } from '@mail/blocks/design/model';
-  import { getContext } from 'svelte';
-  import type { Editor } from './editor.svelte.ts';
+  import { tick } from 'svelte';
+  import FieldPicker from './FieldPicker.svelte';
 
   let {
     value,
-    fields,
     label,
     image = false,
+    bare = false,
     onchange,
-  }: {
-    value?: Link;
-    fields: string[];
-    label: string;
-    image?: boolean;
-    onchange: (value: Link | undefined) => void;
-  } = $props();
-
-  const editor = getContext<Editor>('editor');
-  const offered = $derived(editor.offered('url'));
+  }: { value?: Link; label: string; image?: boolean; bare?: boolean; onchange: (value?: Link) => void } = $props();
 
   let error = $state('');
-  const source = $derived(value && 'field' in value ? value.field : '');
-
-  /** A field the template has, or one of the app's, which is then declared too. */
-  function choose(field: string) {
-    error = '';
-    if (!field) return onchange(undefined);
-    const merge = fields.includes(field) ? undefined : editor.mergeField(field);
-    if (!merge) return onchange({ field });
-    editor.together(() => editor.declare(merge) && onchange({ field }));
-  }
+  let input = $state<HTMLInputElement>();
+  const field = $derived(value && 'field' in value ? value.field : '');
 
   function typed(url: string) {
     error = '';
@@ -42,34 +25,33 @@
     }
     onchange({ url });
   }
+
+  async function remove() {
+    onchange(undefined);
+    await tick();
+    input?.focus();
+  }
 </script>
 
 <div class="field">
-  <label>
-    {label}
-    <select
-      value={source}
-      onchange={(event) => choose(event.currentTarget.value)}
-    >
-      <option value="">A web address</option>
-      {#each fields as field (field)}<option value={field}>Field: {field}</option>{/each}
-      {#each offered as group (group.name)}
-        <optgroup label={group.name}>
-          {#each group.fields as field (field.name)}<option value={field.name}>{field.label} ({field.name})</option>{/each}
-        </optgroup>
-      {/each}
-    </select>
-  </label>
-  {#if !source}
-    <label>
-      <span class="visually-hidden">{label} address</span>
+  {#if !bare}<span class="label" aria-hidden="true">{label}</span>{/if}
+  <div class="field-box">
+    {#if field}
+      <div class="rich">
+        <span class="chip">{field}</span>
+        <button type="button" class="remove" aria-label={`Remove ${field} from ${label}`} onclick={remove}>×</button>
+      </div>
+    {:else}
       <input
+        bind:this={input}
         type="url"
+        aria-label={`${label} address`}
         placeholder="https://"
         value={value && 'url' in value ? value.url : ''}
         onchange={(event) => typed(event.currentTarget.value.trim())}
       />
-    </label>
-  {/if}
+    {/if}
+    <FieldPicker {label} types={['url']} onpick={(name) => ((error = ''), onchange({ field: name }))} />
+  </div>
   {#if error}<p role="alert" class="error">{error}</p>{/if}
 </div>

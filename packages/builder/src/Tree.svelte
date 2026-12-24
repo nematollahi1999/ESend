@@ -1,7 +1,7 @@
 <!-- Every block, as a list. This is how the email is arranged without a mouse. -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { BLOCKS, HOLDS_BLOCKS, joinPath, spotOf, type Branch, type Node, type Segment } from '@mail/blocks/design/model';
+  import { BLOCKS, HOLDS_BLOCKS, joinPath, spelled, spotOf, type Branch, type Node } from '@mail/blocks/design/model';
   import { where, type Where } from './drop.ts';
   import type { Editor } from './editor.svelte.ts';
   import Icon from './Icon.svelte';
@@ -12,9 +12,8 @@
   let over = $state<{ path: string; position: Where }>();
 
   const name = (node: Node) => BLOCKS[node.block].label;
-  const written = (pieces: Segment[] = []) => pieces.map((p) => ('text' in p ? p.text : `{${p.field}}`)).join('');
   const hint = ({ block, props = {} }: Node) => {
-    const value = written(props.text ?? props.label) || props.title || props.field || props.items || props.alt || '';
+    const value = spelled(props.text ?? props.label) || spelled(props.title) || props.field || props.items || spelled(props.alt);
     return block === 'Column' ? '' : value;
   };
 

@@ -6,14 +6,13 @@
 
   let { editor }: { editor: Editor } = $props();
 
-  const textFields = $derived(editor.design.fields.filter((f) => f.type === 'text' || f.type === 'url').map((f) => f.name));
   const set = <K extends keyof Design>(key: K, value: Design[K]) => editor.change({ design: { ...editor.design, [key]: value } }, key);
   let badVersion = $state(false);
 </script>
 
 <h2>Email</h2>
-<RichInput label="Subject" value={editor.design.subject} fields={textFields} onchange={(next) => set('subject', next)} />
-<RichInput label="Preview text" value={editor.design.preview} fields={textFields} onchange={(next) => set('preview', next)} />
+<RichInput label="Subject" value={editor.design.subject} onchange={(next) => set('subject', next)} />
+<RichInput label="Preview text" value={editor.design.preview} onchange={(next) => set('preview', next)} />
 <p class="hint">Inboxes show the preview text next to the subject.</p>
 <label>
   Template name in lists

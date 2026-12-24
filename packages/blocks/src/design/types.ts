@@ -3,6 +3,9 @@
 /** Text is a list of pieces, so that nobody types a token and typed text never becomes one. */
 export type Segment = { text: string } | { field: string };
 
+/** A short line, such as a title: a string, or pieces when it holds data fields. */
+export type Words = string | Segment[];
+
 /** A typed address, or a link field from the app's data. */
 export type Link = { url: string } | { field: string };
 
@@ -22,7 +25,7 @@ export type Tone = 'normal' | 'label' | 'bold' | 'mono' | 'mono-bold' | 'good' |
 
 export interface TableColumn {
   /** The words above the column. A table typed by hand with none has no heading row. */
-  label?: string;
+  label?: Words;
   align?: Align;
   tone?: Tone;
   /** When the rows come from a list: the field of each entry that this column shows. */
@@ -44,8 +47,9 @@ export interface TableRow {
 export type TableSource = 'typed' | 'list';
 
 export interface NamedLink {
-  label: string;
-  url: string;
+  label: Words;
+  /** A typed address, or a link field. */
+  url: string | { field: string };
 }
 
 export type BlockName =
@@ -70,7 +74,7 @@ export type BlockName =
 export type RowLayout = 'half' | 'wide-left' | 'wide-right' | 'thirds';
 
 export interface Props {
-  title?: string;
+  title?: Words;
   text?: Segment[];
   label?: Segment[];
   variant?: string;
@@ -78,7 +82,7 @@ export interface Props {
   level?: 1 | 2 | 3;
   link?: Link;
   src?: Link;
-  alt?: string;
+  alt?: Words;
   width?: number;
   height?: number;
   source?: TableSource;
@@ -87,16 +91,16 @@ export interface Props {
   layout?: RowLayout;
   /** A true/false field: a condition's, or the one that shows a link list's note. */
   field?: string;
-  badge?: string;
-  caption?: string;
+  badge?: Words;
+  caption?: Words;
   rows?: TableRow[];
-  extraTitle?: string;
+  extraTitle?: Words;
   extra?: Segment[];
-  linkLabel?: string;
+  linkLabel?: Words;
   links?: NamedLink[];
-  noteTitle?: string;
+  noteTitle?: Words;
   note?: Segment[];
-  noteLabel?: string;
+  noteLabel?: Words;
   noteLink?: Link;
 }
 

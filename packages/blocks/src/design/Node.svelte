@@ -9,7 +9,8 @@
   import Rich from './Rich.svelte';
   import { BLOCKS, ROW_LAYOUTS } from './registry.ts';
   import { joinPath, type Branch } from './tree.ts';
-  import type { Link, Node, Segment } from './types.ts';
+  import type { Link, NamedLink, Node, Words } from './types.ts';
+  import { piecesOf } from './words.ts';
 
   interface Context {
     marks: boolean;
@@ -29,9 +30,11 @@
 
   const settings = () => node.props ?? {};
   const address = (link: Link) => ('url' in link ? link.url : v(link.field));
-  const written = (pieces: Segment[] = []) => pieces.map((p) => ('text' in p ? p.text : v(p.field))).join('');
+  // Blocks take strings, in which a field is its token.
+  const written = (words?: Words) => piecesOf(words).map((p) => ('text' in p ? p.text : v(p.field))).join('');
+  const target = (url: NamedLink['url']) => (typeof url === 'string' ? url : v(url.field));
 
-  const columns = () => settings().columns ?? [];
+  const columns = () => (settings().columns ?? []).map((column) => ({ ...column, label: written(column.label) }));
   const headed = () => columns().some((column) => column.label);
 
   const columnWidth = (i: number) => ROW_LAYOUTS[settings().layout ?? 'half'].widths[i] ?? 199;
@@ -59,9 +62,9 @@
 
 {#snippet noteBody()}
   <block.LinkNote
-    title={settings().noteTitle || undefined}
-    href={settings().noteLink && settings().noteLabel ? address(settings().noteLink!) : undefined}
-    linkLabel={settings().noteLabel || undefined}><Rich pieces={settings().note} links={context.links} /></block.LinkNote>
+    title={written(settings().noteTitle) || undefined}
+    href={settings().noteLink && written(settings().noteLabel) ? address(settings().noteLink!) : undefined}
+    linkLabel={written(settings().noteLabel) || undefined}><Rich pieces={settings().note} links={context.links} /></block.LinkNote>
 {/snippet}
 
 {#snippet linkNote()}
@@ -72,7 +75,7 @@
 {#if !drawable()}
   {#if context.marks}<Placeholder label={`${BLOCKS[node.block].label}: not finished`} />{/if}
 {:else if node.block === 'Header'}
-  <block.Header title={settings().title || undefined} badge={settings().badge || undefined} />
+  <block.Header title={written(settings().title) || undefined} badge={written(settings().badge) || undefined} />
 {:else if node.block === 'Section'}
   <block.Section>{@render blocks('children', width)}</block.Section>
 {:else if node.block === 'Footer'}
@@ -108,15 +111,15 @@
     width={settings().width}
   />
 {:else if node.block === 'Image'}
-  <block.Image src={address(settings().src!)} alt={settings().alt ?? ''} width={Math.min(settings().width ?? width, width)} />
+  <block.Image src={address(settings().src!)} alt={written(settings().alt)} width={Math.min(settings().width ?? width, width)} />
 {:else if node.block === 'Divider'}
   <block.Divider />
 {:else if node.block === 'Spacer'}
   <block.Spacer height={settings().height} />
 {:else if node.block === 'Table' && settings().source === 'list'}
-  <ItemList title={settings().title || undefined} items={settings().items!} columns={columns().map((c) => ({ ...c, label: c.label ?? '' }))} />
+  <ItemList title={written(settings().title) || undefined} items={settings().items!} columns={columns()} />
 {:else if node.block === 'Table'}
-  <Details title={settings().title || undefined}>
+  <Details title={written(settings().title) || undefined}>
     {#if headed()}<TableHead columns={columns()} />{/if}
     {#each settings().rows ?? [] as row, r (r)}
       <tr>
@@ -133,19 +136,19 @@
     {/each}
   </Details>
 {:else if node.block === 'CodeBox'}
-  <block.CodeBox caption={settings().caption || undefined}><Rich pieces={settings().text} links={context.links} /></block.CodeBox>
+  <block.CodeBox caption={written(settings().caption) || undefined}><Rich pieces={settings().text} links={context.links} /></block.CodeBox>
 {:else if node.block === 'Notice'}
   <block.Notice
     variant={settings().variant as 'note' | 'tint' | 'help' | 'danger' | undefined}
-    title={settings().title || undefined}
-    extraTitle={settings().extraTitle || undefined}
-    href={settings().link && settings().linkLabel ? address(settings().link!) : undefined}
-    linkLabel={settings().linkLabel || undefined}
+    title={written(settings().title) || undefined}
+    extraTitle={written(settings().extraTitle) || undefined}
+    href={settings().link && written(settings().linkLabel) ? address(settings().link!) : undefined}
+    linkLabel={written(settings().linkLabel) || undefined}
     extra={settings().extra?.length ? extra : undefined}><Rich pieces={settings().text} links={context.links} /></block.Notice>
 {:else if node.block === 'Links'}
   <block.LinkList
-    links={(settings().links ?? []).map((link) => ({ label: link.label, href: link.url }))}
-    note={settings().noteTitle || settings().note?.length || settings().noteLabel ? linkNote : undefined}
+    links={(settings().links ?? []).map((link) => ({ label: written(link.label), href: target(link.url) }))}
+    note={written(settings().noteTitle) || settings().note?.length || written(settings().noteLabel) ? linkNote : undefined}
   />
 {/if}
 {#if context.marks}{@html `<!--/edit:${path}-->`}{/if}

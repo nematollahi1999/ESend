@@ -1,6 +1,6 @@
 <!-- Built from the block registry, so a block gains its panel by being described there. -->
 <script lang="ts">
-  import { BLOCKS, capitalise, destinations, LINK, looksLikeToken, type Props, type RowLayout, type Setting } from '@mail/blocks/design/model';
+  import { BLOCKS, destinations, piecesOf, wordsOf, type NamedLink, type Props, type RowLayout, type Setting, type Words } from '@mail/blocks/design/model';
   import type { Editor } from './editor.svelte.ts';
   import Icon from './Icon.svelte';
   import LinkInput from './LinkInput.svelte';
@@ -11,8 +11,6 @@
   let { editor }: { editor: Editor } = $props();
 
   const fields = $derived(editor.design.fields);
-  const textFields = $derived(fields.filter((f) => f.type === 'text' || f.type === 'url').map((f) => f.name));
-  const linkFields = $derived(fields.filter((f) => f.type === 'url').map((f) => f.name));
   const flags = $derived(fields.filter((f) => f.type === 'boolean').map((f) => f.name));
   const lists = $derived(fields.filter((f) => f.type === 'list'));
 
@@ -43,11 +41,19 @@
   // Columns of one list mean nothing for another.
   const chooseList = (name: string) => editor.setProps(path, { items: name || undefined, columns: editor.columnsOf(name) });
 
+  /** Why the app's field could not be taken. Forgotten when another block is selected. */
+  let refused = $derived<string>(editor.selected && '');
+
   /** Takes a list or a true/false field the template has, or declares the app's. */
   function pick(name: string, use: () => void) {
     const merge = fields.some((f) => f.name === name) ? undefined : editor.mergeField(name);
+    refused = merge ? (editor.refusal(merge) ?? '') : '';
     if (!merge) return use();
-    editor.together(() => editor.declare(merge) && use());
+    if (refused) return;
+    editor.together(() => {
+      editor.declare(merge);
+      use();
+    });
   }
 
   const offeredFlags = $derived(editor.offered('boolean'));
@@ -79,6 +85,9 @@
     editor.addFieldFor(path, 'show_this', (name) => ({ field: { name, type: 'boolean' }, example: true, props: { field: name } }));
 
   const links = $derived(settings.links ?? []);
+  // A link in a list always has an address, so a removed field leaves a stand-in.
+  const asLink = (url: NamedLink['url']) => (typeof url === 'string' ? { url } : url);
+  const urlOf = (link?: { url: string } | { field: string }) => (!link ? 'https://example.com/' : 'url' in link ? link.url : link);
   const setNamed = (i: number, change: object, group = '') =>
     set('links', links.map((l, j) => (j === i ? { ...l, ...change } : l)), group);
 
@@ -102,13 +111,14 @@
   </header>
   {#each problems as problem (problem.message)}<p class="notice error"><Icon name="alert" /> {problem.message}</p>{/each}
 
+  {#if refused}<p role="alert" class="error">{refused}</p>{/if}
+
   {#key `${path} ${node.block}`}
     {#each shown as setting (setting.key)}
       {#if setting.kind === 'rich'}
         <RichInput
           label={setting.label}
           value={settings[setting.key as 'text' | 'label' | 'extra' | 'note']}
-          fields={textFields}
           onchange={(next) => set(setting.key, next, setting.key)}
         />
       {:else if setting.kind === 'link' || setting.kind === 'image'}
@@ -116,20 +126,15 @@
           label={setting.label}
           image={setting.kind === 'image'}
           value={settings[setting.key as 'link' | 'src' | 'noteLink']}
-          fields={linkFields}
           onchange={(next) => set(setting.key, next)}
         />
       {:else if setting.kind === 'plain'}
-        <label>
-          {setting.label}
-          <input
-            value={(value(setting) as string | undefined) ?? ''}
-            oninput={(event) => {
-              const next = event.currentTarget.value;
-              if (!looksLikeToken(next)) set(setting.key, next, setting.key);
-            }}
-          />
-        </label>
+        <RichInput
+          label={setting.label}
+          hint={setting.hint}
+          value={piecesOf(value(setting) as Words | undefined)}
+          onchange={(next) => set(setting.key, wordsOf(next), setting.key)}
+        />
       {:else if setting.kind === 'choice'}
         <label>
           {setting.label}
@@ -158,8 +163,6 @@
           part={setting.kind}
           {settings}
           {itemFields}
-          {textFields}
-          {linkFields}
           onchange={(changes, group) => editor.setProps(path, changes, group)}
         />
       {:else if setting.kind === 'links'}
@@ -168,20 +171,10 @@
           {#each links as link, i (i)}
             <div class="repeat">
               <div class="field-head">
-                <input aria-label={`Link ${i + 1} words`} value={link.label} oninput={(event) => !looksLikeToken(event.currentTarget.value) && setNamed(i, { label: event.currentTarget.value }, `link ${i}`)} />
+                <RichInput bare label={`Link ${i + 1} words`} value={piecesOf(link.label)} onchange={(next) => setNamed(i, { label: wordsOf(next) }, `link ${i}`)} />
                 <button type="button" aria-label={`Remove link ${i + 1}`} onclick={() => set('links', links.filter((_, j) => j !== i))}><Icon name="close" size={14} /></button>
               </div>
-              <input
-                type="url"
-                aria-label={`Link ${i + 1} address`}
-                value={link.url}
-                onchange={(event) => {
-                  const url = event.currentTarget.value.trim();
-                  // An address that cannot be saved is put back.
-                  if (LINK.test(url) && !looksLikeToken(url)) setNamed(i, { url });
-                  else event.currentTarget.value = link.url;
-                }}
-              />
+              <LinkInput bare label={`Link ${i + 1}`} value={asLink(link.url)} onchange={(next) => setNamed(i, { url: urlOf(next) })} />
             </div>
           {/each}
           <button type="button" disabled={links.length >= 20} onclick={() => set('links', [...links, { label: 'A link', url: 'https://example.com/' }])}>
@@ -241,7 +234,7 @@
           {#if lists.length}<p class="hint">The table has one row for each entry of the list. Change the list under Data fields.</p>{/if}
         {/if}
       {/if}
-      {#if setting.hint}<p class="hint">{setting.hint}</p>{/if}
+      {#if setting.hint && setting.kind !== 'plain'}<p class="hint">{setting.hint}</p>{/if}
     {/each}
   {/key}
 

@@ -8,7 +8,6 @@
   import EmailPanel from './EmailPanel.svelte';
   import ExportDialog from './ExportDialog.svelte';
   import Icon from './Icon.svelte';
-  import MergeFields from './MergeFields.svelte';
   import Settings from './Settings.svelte';
   import Tree from './Tree.svelte';
 
@@ -158,7 +157,6 @@
       {/if}
     </main>
 
-    <div class="right-column">
     <aside class="panel right" aria-label="Settings">
       <div class="tabs" role="group" aria-label="Settings for">
         {#each TABS as [id, label] (id)}
@@ -173,8 +171,6 @@
         <DataPanel {editor} />
       {/if}
     </aside>
-    <section class="panel right merge" aria-label="Merge fields"><MergeFields {editor} /></section>
-    </div>
   </div>
 </div>
 

@@ -52,6 +52,17 @@ const status = (page: Page) => page.getByRole('status');
 const saved = (name: string) => JSON.parse(readFileSync(join(templatesDir, name, 'design.json'), 'utf8'));
 const blocksIn = (name: string, section = 1) => saved(name).root.children[section].children.map((n: { block: string }) => n.block);
 
+const addField = (page: Page, input: string) => page.getByRole('button', { name: `Add a field to ${input}`, exact: true });
+const search = (page: Page) => page.getByRole('combobox', { name: 'Search fields' });
+const listed = (page: Page) => page.getByRole('listbox', { name: 'Fields' });
+const option = (page: Page, field: string) => listed(page).getByRole('option').filter({ has: page.getByText(field, { exact: true }) });
+
+/** Opens an input's + button and chooses a field. */
+async function pick(page: Page, input: string, field: string) {
+  await addField(page, input).click();
+  await option(page, field).click();
+}
+
 const newTemplate = (page: Page) => page.getByRole('button', { name: 'New template' }).first();
 
 test('builds an email with the mouse, saves it, reloads it and exports it', async ({ page }) => {
@@ -84,8 +95,7 @@ test('builds an email with the mouse, saves it, reloads it and exports it', asyn
   await palette(page, 'Text').click();
   const text = settings(page).getByRole('textbox', { name: 'Text' });
   await text.fill('Your order ');
-  await settings(page).getByText('Insert field').click();
-  await settings(page).getByRole('button', { name: 'order.number' }).click();
+  await pick(page, 'Text', 'order.number');
   await page.keyboard.type(' is on its way.');
   await expect(text).toContainText('Your order order.number is on its way.');
   await expect(email(page)).toContainText('Your order A-1001 is on its way.');
@@ -147,7 +157,7 @@ test('starts from the invoice, with columns, a condition and a list table', asyn
 
   await row(page, /^Table items/).click();
   await shot(page, 'list-table');
-  await settings(page).getByLabel('Column 2 title').fill('Price');
+  await settings(page).getByRole('textbox', { name: 'Column 2 title' }).fill('Price');
   await expect(email(page)).toContainText('Price');
 
   await row(page, /^Columns/).click();
@@ -193,8 +203,10 @@ test('does the same with the keyboard only', async ({ page }) => {
   await tabTo(page, text);
   await page.keyboard.press('Control+a');
   await page.keyboard.type('Dear ');
-  await press(settings(page).locator('summary'));
-  await press(settings(page).getByRole('button', { name: 'customer.firstName' }));
+  await press(addField(page, 'Text'));
+  await expect(search(page)).toBeFocused();
+  await page.keyboard.type('first');
+  await page.keyboard.press('Enter');
   await page.keyboard.type(', thank you.');
   await expect(email(page)).toContainText('Dear Sara, thank you.');
 
@@ -381,8 +393,8 @@ test('adds columns to a table, aligns them and styles a cell', async ({ page }) 
   await row(page, /^Text Hi/).click();
   await palette(page, 'Table').click();
   await settings(page).getByRole('button', { name: 'Add column' }).click();
-  await settings(page).getByLabel('Column 1 title').fill('Plan');
-  await settings(page).getByLabel('Column 3 title').fill('Price');
+  await settings(page).getByRole('textbox', { name: 'Column 1 title' }).fill('Plan');
+  await settings(page).getByRole('textbox', { name: 'Column 3 title' }).fill('Price');
   await settings(page).getByLabel('Column 3 alignment').selectOption('right');
   await settings(page).getByRole('textbox', { name: 'Row 1, Price' }).fill('$9.00');
   await settings(page).getByRole('button', { name: 'Add row' }).click();
@@ -425,10 +437,8 @@ test('keeps each workspace to its own templates and look', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Templates' }).getByRole('listitem')).toHaveCount(1);
 });
 
-const merge = (page: Page) => page.getByRole('region', { name: 'Merge fields' });
-const mergeGroup = (page: Page, name: string) => merge(page).locator('summary', { hasText: name });
-const mergeButton = (page: Page, field: string) => merge(page).locator('li button', { has: page.getByText(field, { exact: true }) });
 const declared = (name: string) => saved(name).fields.map((f: { name: string }) => f.name);
+const box = (page: Page, name: string) => settings(page).getByRole('textbox', { name, exact: true });
 
 async function save(page: Page) {
   await page.getByRole('button', { name: 'Save' }).click();
@@ -441,21 +451,26 @@ async function cursorAfter(page: Page, count: number) {
   for (let i = 0; i < count; i++) await page.keyboard.press('ArrowRight');
 }
 
-test('puts a merge field where the cursor is, as one step to undo', async ({ page }) => {
+test('puts a field from the + button where the cursor is, as one step to undo', async ({ page }) => {
   await create(page, 'merge-text');
   await row(page, /^Text Hi/).click();
   await palette(page, 'Text').click();
-  const text = settings(page).getByRole('textbox', { name: 'Text' });
+  const text = box(page, 'Text');
   await text.fill('Due  in full.');
   await cursorAfter(page, 4);
-  await mergeGroup(page, 'Invoice').click();
-  await mergeButton(page, 'invoice_date_due').click();
+  await addField(page, 'Text').click();
+  await expect(search(page)).toBeFocused();
+  await search(page).fill('due date');
+  await expect(listed(page).getByRole('option').filter({ hasNotText: /due date/i })).toHaveCount(0);
+  await expect(option(page, 'invoice_date_due')).toBeVisible();
+  await shot(page, 'picker');
+  await option(page, 'invoice_date_due').click();
+  await expect(search(page)).toHaveCount(0);
   await expect(text).toHaveText('Due invoice_date_due in full.');
   await expect(email(page)).toContainText('Due 5 January 2027 in full.');
   // The cursor is behind the field, so typing goes on from there.
   await page.keyboard.type('!');
   await expect(text).toHaveText('Due invoice_date_due! in full.');
-  await shot(page, 'merge-fields');
 
   // One step takes away the "!", the next the field and its declaration, and no typing.
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -466,93 +481,137 @@ test('puts a merge field where the cursor is, as one step to undo', async ({ pag
   await page.getByRole('button', { name: 'Redo' }).click();
   await expect(settings(page).getByRole('button', { name: 'Delete field invoice_date_due' })).toBeVisible();
 
-  // The search box takes the cursor away; the field still goes where it was.
+  // With the keyboard: arrows choose, Escape closes and goes back to the button.
   await row(page, /^Text Due/).click();
-  await text.click();
-  await cursorAfter(page, 0);
-  await merge(page).getByRole('searchbox').fill('first name');
-  await mergeButton(page, 'client_first_name').click();
-  await expect(text).toHaveText('client_first_nameDue invoice_date_due in full.');
+  await addField(page, 'Text').press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(search(page)).toHaveCount(0);
+  await expect(addField(page, 'Text')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await search(page).fill('name');
+  await page.keyboard.press('ArrowDown');
+  await expect(listed(page).getByRole('option', { selected: true })).toContainText('client_first_name');
+  await page.keyboard.press('ArrowUp');
+  await expect(listed(page).getByRole('option', { selected: true })).toContainText('customer.firstName');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(text).toHaveText('Due invoice_date_due in full.client_first_name');
+  await expect(text).toBeFocused();
 
-  // And the menu under the text offers them too.
-  await settings(page).getByText('Insert field').click();
-  await settings(page).getByRole('button', { name: 'invoice_num', exact: true }).click();
-  await expect(text).toContainText('invoice_num');
+  // A field already in the template is found by the app's name for it, too.
+  await addField(page, 'Text').click();
+  await search(page).fill('due date');
+  await expect(page.getByRole('group', { name: 'In this template' }).getByRole('option')).toContainText('invoice_date_due');
+  await search(page).fill('nothing like this');
+  await expect(page.getByRole('dialog')).toContainText('No field matches');
+  await page.keyboard.press('Escape');
 
   await save(page);
-  expect(declared('merge-text')).toEqual(['customer.firstName', 'invoice_date_due', 'client_first_name', 'invoice_num']);
+  expect(declared('merge-text')).toEqual(['customer.firstName', 'invoice_date_due', 'client_first_name']);
   await page.reload();
-  await expect(email(page)).toContainText('Sara1042Due 5 January 2027 in full.');
+  await expect(email(page)).toContainText('Due 5 January 2027 in full.Sara');
 });
 
-test('says why a merge field did not go in', async ({ page }) => {
-  await create(page, 'merge-refused');
+test('takes fields in titles, column headings and links, and keeps them in use', async ({ page }) => {
+  await create(page, 'merge-lines');
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'Table').click();
+  await box(page, 'Title').fill('Invoice ');
+  await pick(page, 'Title', 'invoice_num');
+  await box(page, 'Column 1 title').fill('Due ');
+  await pick(page, 'Column 1 title', 'invoice_date_due');
+  await expect(email(page)).toContainText('Invoice 1042');
+  await expect(email(page)).toContainText('Due 5 January 2027');
+
+  await palette(page, 'Button').click();
+  await pick(page, 'Link', 'invoice_url');
+  await expect(settings(page).getByLabel('Link address')).toHaveCount(0);
+  await expect(page.getByText('This button has no link yet.')).toHaveCount(0);
+  await shot(page, 'field-link');
+  await settings(page).getByRole('button', { name: 'Remove invoice_url from Link' }).click();
+  await expect(settings(page).getByLabel('Link address')).toBeFocused();
+  await pick(page, 'Link', 'invoice_url');
+
+  // A field used only in a title cannot be deleted, and follows a new name.
   await page.getByRole('button', { name: 'Data fields' }).click();
-  await settings(page).getByLabel('Field name').fill('invoice_num');
-  await settings(page).getByLabel('Type').selectOption({ label: 'True/false' });
-  await settings(page).getByRole('button', { name: 'Add field' }).click();
-
-  // The text that had the cursor is no longer shown, so nothing may go into it.
-  await row(page, /^Text Hi/).click();
-  const text = settings(page).getByRole('textbox', { name: 'Text' });
-  await text.click();
-  await row(page, /^Heading/).click();
-  await mergeGroup(page, 'Client').click();
-  await mergeButton(page, 'client_last_name').click();
-  await expect(merge(page)).toContainText('Click into a text first');
-
-  await row(page, /^Text Hi/).click();
-  await text.click();
-  const before = await text.textContent();
-  await mergeGroup(page, 'Invoice').click();
-  await mergeButton(page, 'invoice_num').click();
-  await expect(merge(page)).toContainText('"invoice_num" is already');
-  await expect(text).toHaveText(before!);
+  await expect(settings(page).getByRole('button', { name: 'Delete field invoice_num' })).toBeDisabled();
+  await settings(page).getByLabel('Name of invoice_num').fill('number');
+  await settings(page).getByLabel('Name of invoice_num').blur();
+  await expect(email(page)).toContainText('Invoice 1042');
 
   await save(page);
-  expect(declared('merge-refused')).toEqual(['customer.firstName', 'invoice_num']);
-
-  await merge(page).getByRole('searchbox').fill('nothing like this');
-  await expect(merge(page)).toContainText('No field matches');
+  const [table, button] = saved('merge-lines').root.children[1].children.slice(2);
+  expect(table.props.title).toEqual([{ text: 'Invoice ' }, { field: 'number' }]);
+  expect(button.props.link).toEqual({ field: 'invoice_url' });
 });
 
-test('offers the app’s fields for a link, a list and a condition', async ({ page }) => {
+test('opens a design saved with plain words and leaves them plain', async ({ page }) => {
+  await create(page, 'old-words');
+  const path = join(templatesDir, 'old-words/design.json');
+  const design = saved('old-words');
+  design.root.children[1].children.push({ block: 'Table', props: { title: 'Asgar', columns: [{ label: 'Plan' }], rows: [{ cells: [{ value: [{ text: 'x' }] }] }] } });
+  writeFileSync(path, JSON.stringify(design));
+  await page.reload();
+  await row(page, /^Table/).click();
+  await expect(box(page, 'Title')).toHaveText('Asgar');
+  await expect(box(page, 'Column 1 title')).toHaveText('Plan');
+  await box(page, 'Title').fill('Asgar again');
+  await save(page);
+  const props = saved('old-words').root.children[1].children[2].props;
+  expect(props.title).toBe('Asgar again');
+  expect(props.columns[0].label).toBe('Plan');
+});
+
+test('offers the app’s lists and true/false fields where they are needed', async ({ page }) => {
   await create(page, 'merge-blocks');
   await row(page, /^Text Hi/).click();
-  await palette(page, 'Button').click();
-  const link = settings(page).getByRole('combobox', { name: 'Link' });
-  await link.selectOption('invoice_url');
-  await expect(link).toHaveValue('invoice_url');
-  await expect(page.getByText('This button has no link yet.')).toHaveCount(0);
-
   await palette(page, 'Table').click();
   await settings(page).getByRole('combobox', { name: 'Rows' }).selectOption({ label: 'One for each entry of a list' });
   await settings(page).getByLabel('Or a list your app sends').selectOption('invoice_items');
   await expect(settings(page).getByRole('combobox', { name: /^List/ })).toHaveValue('invoice_items');
-  await expect(settings(page).getByLabel('Column 1 title')).toHaveValue('Description');
+  await expect(box(page, 'Column 1 title')).toHaveText('Description');
   await expect(email(page)).toContainText('Additional IP address');
-
-  // A second click on the list the table already shows keeps the columns as they were set.
-  await settings(page).getByLabel('Column 2 alignment').selectOption('right');
-  await mergeGroup(page, 'Invoice').click();
-  await mergeButton(page, 'invoice_items').click();
-  await expect(settings(page).getByLabel('Column 2 alignment')).toHaveValue('right');
 
   await palette(page, 'Condition').click();
   await settings(page).getByLabel('Or one your app sends').selectOption('is_root_user');
   await expect(settings(page).getByLabel('True/false field')).toHaveValue('is_root_user');
 
-  // From the list on the right, into the table that is selected.
+  await save(page);
+  expect(declared('merge-blocks')).toEqual(['customer.firstName', 'invoice_items', 'is_root_user']);
+});
+
+// A field already in use under the same name, but of another kind.
+test('says why a field of the app cannot be added', async ({ page }) => {
+  await create(page, 'merge-refused');
+  await page.getByRole('button', { name: 'Data fields' }).click();
+  await settings(page).getByLabel('Field name').fill('invoice_items.first');
+  await settings(page).getByRole('button', { name: 'Add field' }).click();
+  await row(page, /^Text Hi/).click();
   await palette(page, 'Table').click();
   await settings(page).getByRole('combobox', { name: 'Rows' }).selectOption({ label: 'One for each entry of a list' });
-  await settings(page).getByRole('combobox', { name: /^List/ }).selectOption('');
-  await mergeButton(page, 'invoice_items').click();
-  await expect(settings(page).getByRole('combobox', { name: /^List/ })).toHaveValue('invoice_items');
-
+  await settings(page).getByLabel('Or a list your app sends').selectOption('invoice_items');
+  await expect(settings(page).getByRole('alert')).toContainText('already a group of fields');
   await save(page);
-  expect(declared('merge-blocks')).toEqual(['customer.firstName', 'invoice_url', 'invoice_items', 'is_root_user']);
-  await page.reload();
-  await expect(email(page)).toContainText('Additional IP address');
+  expect(declared('merge-refused')).toEqual(['customer.firstName', 'invoice_items.first']);
+});
+
+test('never grows the page, however long a side panel gets', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 600 });
+  await create(page, 'tall');
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'Table').click();
+  for (let i = 0; i < 6; i++) await settings(page).getByRole('button', { name: 'Add row' }).click();
+  await expect(settings(page).getByLabel('Row 7, column 1', { exact: true })).toBeAttached();
+  const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  expect(await overflow()).toBe(0);
+
+  // The last input's list opens upwards, inside the window.
+  await addField(page, 'Row 7, column 1').click();
+  const list = (await page.getByRole('dialog', { name: 'Fields for Row 7, column 1' }).boundingBox())!;
+  expect(list.y).toBeGreaterThanOrEqual(0);
+  expect(list.y + list.height).toBeLessThanOrEqual(600);
+  expect(await overflow()).toBe(0);
+  await shot(page, 'picker-low');
 });
 
 test('made no script errors', () => {
