@@ -13,11 +13,15 @@ export interface Options {
 
 export const templatesDir = (options: Options) => resolve(options.root, options.templatesDir ?? 'templates');
 
+/** A folder is visual when the builder owns it: design.json and no template.svelte. */
+export const isVisual = (folder: string) =>
+  existsSync(join(folder, 'design.json')) && !existsSync(join(folder, 'template.svelte'));
+
 export function listTemplates(options: Options): string[] {
   const dir = templatesDir(options);
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(dir, entry.name, 'template.svelte')))
+    .filter((entry) => entry.isDirectory() && ['template.svelte', 'design.json'].some((file) => existsSync(join(dir, entry.name, file))))
     .map((entry) => entry.name)
     .toSorted();
 }

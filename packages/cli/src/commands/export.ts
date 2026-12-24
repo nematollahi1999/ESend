@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { ExportError, exportFilled, exportTemplate, FillError, parseWorkspace, type Language, type Loader } from '@mail/core';
 import { buildTemplate, report, selectTemplates, withLoader, type Options } from '../project.ts';
 
-const TARGETS = ['handlebars', 'liquid', 'html'];
+export const TARGETS = ['handlebars', 'liquid', 'html'];
 
 export interface ExportOptions {
   target: string;
@@ -14,7 +14,6 @@ export interface ExportOptions {
 
 /** Writes one template for one target to dist/exports/. Returns the exit code. */
 export async function exportCommand(options: Options, name: string, wanted: ExportOptions): Promise<number> {
-  const log = options.log ?? console.log;
   const { target, workspace, data } = wanted;
   if (target === 'whmcs') {
     throw new Error('The WHMCS export is not available yet. It waits for the Phase 0 answers: see spikes/whmcs/CHECKLIST.md.');
@@ -24,45 +23,50 @@ export async function exportCommand(options: Options, name: string, wanted: Expo
   if (target !== 'html' && data) throw new Error('--data only applies to --target html.');
   const [selected] = selectTemplates(options, [name]);
 
-  return withLoader(options.root, async (loader) => {
-    const mappings = workspace ? await loadWorkspace(loader, options, workspace) : undefined;
-    const directory = join(resolve(options.root, options.outDir ?? 'dist'), 'exports', workspace ?? 'default', selected!, target);
-    // Never leave an old export behind for one that now fails.
-    rmSync(directory, { recursive: true, force: true });
+  return withLoader(options.root, async (loader) => (await writeExport(loader, options, selected!, wanted)).code);
+}
 
-    const result = await buildTemplate(loader, options, selected!);
-    report(log, selected!, result.diagnostics);
-    if (!result.ok) {
-      log(`✗ ${selected} was not exported because it does not build`);
-      return 1;
+/** The work of `export`, for a caller that already has a loader and a checked name. */
+export async function writeExport(loader: Loader, options: Options, selected: string, wanted: ExportOptions) {
+  const log = options.log ?? console.log;
+  const { target, workspace, data } = wanted;
+  const mappings = workspace ? await loadWorkspace(loader, options, workspace) : undefined;
+  const directory = join(resolve(options.root, options.outDir ?? 'dist'), 'exports', workspace ?? 'default', selected, target);
+  // Never leave an old export behind for one that now fails.
+  rmSync(directory, { recursive: true, force: true });
+
+  const result = await buildTemplate(loader, options, selected);
+  report(log, selected, result.diagnostics);
+  if (!result.ok) {
+    log(`✗ ${selected} was not exported because it does not build`);
+    return { code: 1, directory };
+  }
+  try {
+    const exported =
+      target === 'html'
+        ? exportFilled(result.compiled, data ? readData(resolve(options.root, data)) : result.template.sample)
+        : exportTemplate(result.compiled, {
+            language: target as Language,
+            // With a workspace, a template it has no mapping for is missing every field.
+            mapping: mappings && (mappings[selected]?.[target as 'handlebars' | 'liquid'] ?? {}),
+          });
+    for (const warning of 'warnings' in exported ? (exported.warnings as string[]) : []) {
+      log(`  warning ${selected}: ${warning}`);
     }
-    try {
-      const exported =
-        target === 'html'
-          ? exportFilled(result.compiled, data ? readData(resolve(options.root, data)) : result.template.sample)
-          : exportTemplate(result.compiled, {
-              language: target as Language,
-              // With a workspace, a template it has no mapping for is missing every field.
-              mapping: mappings && (mappings[selected!]?.[target as 'handlebars' | 'liquid'] ?? {}),
-            });
-      for (const warning of 'warnings' in exported ? (exported.warnings as string[]) : []) {
-        log(`  warning ${selected}: ${warning}`);
-      }
-      mkdirSync(directory, { recursive: true });
-      writeFileSync(join(directory, 'email.html'), exported.html);
-      writeFileSync(join(directory, 'email.txt'), `${exported.text}\n`);
-      writeFileSync(join(directory, 'subject.txt'), exported.subject);
-      writeFileSync(join(directory, 'preview.txt'), exported.preview);
-      log(`✓ ${selected} → ${directory}`);
-      return 0;
-    } catch (problem) {
-      // Both of these name fields only, never the data.
-      if (!(problem instanceof ExportError) && !(problem instanceof FillError)) throw problem;
-      log(`  error   ${selected}: ${problem.message}`);
-      log(`✗ ${selected} was not exported`);
-      return 1;
-    }
-  });
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, 'email.html'), exported.html);
+    writeFileSync(join(directory, 'email.txt'), `${exported.text}\n`);
+    writeFileSync(join(directory, 'subject.txt'), exported.subject);
+    writeFileSync(join(directory, 'preview.txt'), exported.preview);
+    log(`✓ ${selected} → ${directory}`);
+    return { code: 0, directory };
+  } catch (problem) {
+    // Both of these name fields only, never the data.
+    if (!(problem instanceof ExportError) && !(problem instanceof FillError)) throw problem;
+    log(`  error   ${selected}: ${problem.message}`);
+    log(`✗ ${selected} was not exported`);
+    return { code: 1, directory };
+  }
 }
 
 /** The parser's own message quotes the file, which may hold customer data. */

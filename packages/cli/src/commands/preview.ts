@@ -1,6 +1,7 @@
 import { createServer, type ServerResponse } from 'node:http';
 import { fill, createLoader } from '@mail/core';
 import { escapeHtml } from '@mail/core/html';
+import { builderApi } from '../builder-api.ts';
 import { buildTemplate, listTemplates, type Options } from '../project.ts';
 
 export interface Preview {
@@ -8,7 +9,10 @@ export interface Preview {
   close(): Promise<void>;
 }
 
-/** A local page that rebuilds and reloads when a file changes. */
+/**
+ * The local server: the visual builder at /, and at /preview a page that rebuilds
+ * and reloads when a file changes.
+ */
 export async function preview(options: Options, port = 3030): Promise<Preview> {
   const loader = await createLoader(options.root, { watch: true });
   const listeners = new Set<ServerResponse>();
@@ -35,6 +39,8 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
     return { email, diagnostics };
   }
 
+  const builder = builderApi(loader, options);
+
   const server = createServer(async (request, response) => {
     // Only answer to local names, so that another website cannot read the page.
     if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(request.headers.host ?? '')) {
@@ -42,6 +48,7 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
       return;
     }
     const url = new URL(request.url ?? '/', 'http://localhost');
+    if (await builder(request, response, url)) return;
     const templates = listTemplates(options);
     const name = url.searchParams.get('t') ?? templates[0] ?? '';
 
@@ -53,7 +60,7 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
       return;
     }
     const known = templates.includes(name);
-    if (!['/', '/email'].includes(url.pathname) || !known) {
+    if (request.method !== 'GET' || !['/preview', '/email'].includes(url.pathname) || !known) {
       response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
       return;
     }
@@ -103,7 +110,7 @@ function page(
   diagnostics: { severity: string; message: string }[],
 ): string {
   const links = templates
-    .map((t) => `<a href="/?t=${encodeURIComponent(t)}"${t === name ? ' aria-current="page"' : ''}>${escapeHtml(t)}</a>`)
+    .map((t) => `<a href="/preview?t=${encodeURIComponent(t)}"${t === name ? ' aria-current="page"' : ''}>${escapeHtml(t)}</a>`)
     .join(' ');
   const frame = (label: string, width: number) =>
     `<figure><figcaption>${label}, ${width}px</figcaption><iframe sandbox title="${label} preview" width="${width}" height="800" src="/email?t=${encodeURIComponent(name)}"></iframe></figure>`;
@@ -130,7 +137,7 @@ function page(
 </style>
 </head>
 <body>
-<nav>${links}</nav>
+<nav><a href="/">← Builder</a> ${links}</nav>
 <h1>${escapeHtml(name)}</h1>
 <p>Subject: ${escapeHtml(email?.subject ?? '')}<br>Preview text: ${escapeHtml(email?.preview ?? '')}<br>Size: ${size}</p>
 <h2>Diagnostics</h2>

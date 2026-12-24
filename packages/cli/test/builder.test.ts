@@ -1,0 +1,180 @@
+// The local server behind the visual builder.
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { build, preview, type Preview } from '@mail/cli';
+
+const root = join(import.meta.dirname, '../../..');
+const temporary = mkdtempSync(join(root, 'packages/cli/test/.tmp-'));
+const templatesDir = join(temporary, 'templates');
+const options = { root, templatesDir, outDir: join(temporary, 'dist'), log: () => {} };
+let server: Preview;
+let origin = '';
+
+beforeAll(async () => {
+  server = await preview(options, 0);
+  origin = server.url.replace(/\/$/, '');
+});
+afterAll(async () => {
+  await server.close();
+  rmSync(temporary, { recursive: true, force: true });
+});
+
+/** `http.request`, because fetch() will not send a made-up Origin or Host. */
+function send(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+  const text = typeof body === 'string' ? body : body === undefined ? undefined : JSON.stringify(body);
+  return new Promise<{ status: number; body: any; text: string; type: string }>((resolve, reject) => {
+    const sent = request(
+      origin + path,
+      { method, headers: { origin, 'content-type': 'application/json', ...headers } },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () => {
+          const received = Buffer.concat(chunks).toString('utf8');
+          const type = response.headers['content-type'] ?? '';
+          resolve({
+            status: response.statusCode!,
+            body: type.startsWith('application/json') ? JSON.parse(received) : undefined,
+            text: received,
+            type,
+          });
+        });
+      },
+    );
+    sent.on('error', reject);
+    sent.end(text);
+  });
+}
+const file = (name: string, which = 'design.json') => join(templatesDir, name, which);
+const read = (name: string) => JSON.parse(readFileSync(file(name), 'utf8'));
+const loadDesign = async (name: string) => (await send('GET', `/api/designs/${name}`)).body;
+
+describe('the builder page', () => {
+  it('is served with its script, and nothing may frame it', async () => {
+    const page = await fetch(server.url);
+    expect(await page.text()).toContain('id="app"');
+    expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    const script = await send('GET', '/app.js');
+    expect(script.status).toBe(200);
+    expect(script.type).toContain('javascript');
+    expect((await send('GET', '/app.css')).status).toBe(200);
+  });
+});
+
+describe('templates', () => {
+  it('creates one from a starting point and lists it', async () => {
+    const created = await send('POST', '/api/designs', { name: 'welcome', starter: 'blank' });
+    expect(created.status).toBe(201);
+    expect(existsSync(file('welcome'))).toBe(true);
+    expect(existsSync(file('welcome', 'sample.json'))).toBe(true);
+    const list = (await send('GET', '/api/templates')).body;
+    expect(list.templates).toEqual([{ name: 'welcome', visual: true }]);
+    expect(list.starters.map((s: { id: string }) => s.id)).toContain('invoice');
+  });
+
+  it('never overwrites a template that exists', async () => {
+    const before = readFileSync(file('welcome'), 'utf8');
+    expect((await send('POST', '/api/designs', { name: 'welcome', starter: 'invoice' })).status).toBe(409);
+    expect(readFileSync(file('welcome'), 'utf8')).toBe(before);
+  });
+
+  it.each(['../escape', 'Has Space', '', '.hidden', 'a/b'])('refuses the name "%s"', async (name) => {
+    expect((await send('POST', '/api/designs', { name, starter: 'blank' })).status).toBe(400);
+  });
+
+  it('saves a change', async () => {
+    const { design, sample } = await loadDesign('welcome');
+    design.title = 'Welcome';
+    sample.customer.firstName = 'Nasrin';
+    expect((await send('PUT', '/api/designs/welcome', { design, sample })).status).toBe(200);
+    expect(read('welcome').title).toBe('Welcome');
+    expect(JSON.parse(readFileSync(file('welcome', 'sample.json'), 'utf8')).customer.firstName).toBe('Nasrin');
+  });
+
+  it('keeps the old file when a change is not a design', async () => {
+    const { design, sample } = await loadDesign('welcome');
+    design.subject = [{ text: '[[v:secret]]' }];
+    const refused = await send('PUT', '/api/designs/welcome', { design, sample });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toContain('[[v:');
+    expect(read('welcome').subject).toEqual([{ text: 'Your subject' }]);
+  });
+
+  it('leaves coded templates alone', async () => {
+    const { design, sample } = await loadDesign('welcome');
+    expect((await send('PUT', '/api/designs/invoice', { design, sample })).status).toBe(404);
+    expect((await send('GET', '/api/designs/nope')).status).toBe(404);
+  });
+});
+
+describe('requests from somewhere else', () => {
+  it.each([
+    ['another website', { origin: 'https://evil.example' }, 403],
+    ['no origin', { origin: '' }, 403],
+    ['a form post', { 'content-type': 'text/plain' }, 415],
+    ['another host name', { host: 'evil.example' }, 403],
+  ])('refuses %s', async (_, headers, status) => {
+    const before = readFileSync(file('welcome'), 'utf8');
+    const { design, sample } = await loadDesign('welcome');
+    design.title = 'Taken over';
+    expect((await send('PUT', '/api/designs/welcome', { design, sample }, headers)).status).toBe(status);
+    expect(readFileSync(file('welcome'), 'utf8')).toBe(before);
+  });
+
+  it('refuses a body that is too large or not JSON', async () => {
+    expect((await send('POST', '/api/render', `{"a":"${'x'.repeat(1_100_000)}"}`)).status).toBe(413);
+    expect((await send('POST', '/api/render', '{oops')).status).toBe(400);
+  });
+});
+
+describe('the live preview', () => {
+  it('gives the filled email with block markers', async () => {
+    const { design, sample } = await loadDesign('welcome');
+    const rendered = await send('POST', '/api/render', { name: 'welcome', design, sample });
+    expect(rendered.status).toBe(200);
+    expect(rendered.body.html).toContain('Hi Nasrin,');
+    expect(rendered.body.html).toContain('<!--edit:1.0-->');
+    expect(rendered.body.subject).toBe('Your subject');
+    expect(rendered.body.problems).toEqual([]);
+    expect(rendered.body.diagnostics.filter((d: { severity: string }) => d.severity === 'error')).toEqual([]);
+  });
+
+  it('says which block is not finished, and still draws the rest', async () => {
+    const { design, sample } = await loadDesign('welcome');
+    design.root.children[1].children.push({ block: 'Button', props: { label: [{ text: 'Go' }] } });
+    const rendered = await send('POST', '/api/render', { name: 'welcome', design, sample });
+    expect(rendered.body.problems).toEqual([{ path: '1.2', message: 'This button has no link yet.' }]);
+    expect(rendered.body.html).toContain('Your heading');
+  });
+
+  it('still shows the email when sample data is missing', async () => {
+    const { design } = await loadDesign('welcome');
+    const rendered = await send('POST', '/api/render', { name: 'welcome', design, sample: {} });
+    expect(rendered.status).toBe(200);
+    expect(rendered.body.problems.map((p: { message: string }) => p.message).join()).toContain('customer');
+  });
+});
+
+describe('using a visual template', () => {
+  it('builds from the command line like any other', async () => {
+    expect(await build(options, ['welcome'])).toBe(0);
+    expect(readFileSync(join(options.outDir, 'welcome/email.html'), 'utf8')).not.toContain('<!--edit:');
+  });
+
+  it('exports from the builder', async () => {
+    const exported = await send('POST', '/api/designs/welcome/export', { target: 'handlebars' });
+    expect(exported.status).toBe(200);
+    expect(exported.body.files['email.html']).toContain('{{customer.firstName}}');
+    expect(exported.body.directory).toContain(join('welcome', 'handlebars'));
+  });
+
+  it('says why when it cannot be exported', async () => {
+    writeFileSync(file('welcome'), JSON.stringify({ ...read('welcome'), fields: [] }));
+    const exported = await send('POST', '/api/designs/welcome/export', { target: 'handlebars' });
+    expect(exported.status).toBe(422);
+    expect(exported.body.error).toContain('customer.firstName');
+    expect((await send('POST', '/api/designs/welcome/export', { target: 'whmcs' })).status).toBe(400);
+  });
+});

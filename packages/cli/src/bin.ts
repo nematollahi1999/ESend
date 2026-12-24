@@ -6,7 +6,7 @@ import { build, check, exportCommand, preview, testSend } from './index.ts';
 const HELP = `Usage: pnpm mail <command>
 
   build [template]                  Write compiled files to dist/
-  preview [--port 3030]             Local page with live reload
+  preview [--port 3030]             Visual builder and live preview in the browser
   check [template]                  Check schemas, sample data, CSS and size
   export <template> --target <t>    handlebars, liquid or html, written to dist/exports/
       [--workspace <name>]          Use the field names in workspaces/<name>/workspace.ts
@@ -44,7 +44,7 @@ async function main(): Promise<number> {
     }
     case 'preview': {
       const server = await preview({ root }, Number(values.port ?? 3030));
-      console.log(`Preview at ${server.url} — press Ctrl+C to stop.`);
+      console.log(`Builder at ${server.url} — press Ctrl+C to stop.`);
       return 0;
     }
     case 'test-send': {

@@ -117,7 +117,7 @@ describe('preview', () => {
   it('shows both widths, text and diagnostics, and reloads on change', async () => {
     const server = await preview(options, 0);
     try {
-      const page = await (await fetch(server.url)).text();
+      const page = await (await fetch(`${server.url}preview`)).text();
       expect(page).toContain('width="700"');
       expect(page).toContain('width="375"');
       expect(page).toContain('Plain text');

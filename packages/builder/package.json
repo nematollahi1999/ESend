@@ -1,0 +1,15 @@
+{
+  "name": "@mail/builder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./bundle": "./src/bundle.ts"
+  },
+  "dependencies": {
+    "@mail/blocks": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.0",
+    "vite": "^8.4.5"
+  }
+}
