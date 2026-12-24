@@ -1,0 +1,185 @@
+<!-- Built from the block registry, so a block gains its panel by being described there. -->
+<script lang="ts">
+  import { BLOCKS, capitalise, destinations, looksLikeToken, type RowLayout, type Setting } from '@mail/blocks/design/model';
+  import type { Editor } from './editor.svelte.ts';
+  import LinkInput from './LinkInput.svelte';
+  import RichInput from './RichInput.svelte';
+  import { getAt, setAt } from './sample.ts';
+
+  let { editor }: { editor: Editor } = $props();
+
+  const fields = $derived(editor.design.fields);
+  const textFields = $derived(fields.filter((f) => f.type === 'text' || f.type === 'url').map((f) => f.name));
+  const linkFields = $derived(fields.filter((f) => f.type === 'url').map((f) => f.name));
+  const flags = $derived(fields.filter((f) => f.type === 'boolean').map((f) => f.name));
+  const lists = $derived(fields.filter((f) => f.type === 'list'));
+
+  const path = $derived(editor.selected);
+  const node = $derived(editor.node);
+  const info = $derived(node && BLOCKS[node.block]);
+  const settings = $derived(node?.props ?? {});
+  const places = $derived(node && node.block !== 'Column' ? destinations(editor.design.root, path) : []);
+  let place = $state(0);
+
+  const columns = $derived(settings.columns ?? []);
+  const itemFields = $derived(lists.find((f) => f.name === settings.items)?.fields ?? []);
+  const problems = $derived(editor.rendered?.problems.filter((p) => p.path === path) ?? []);
+
+  const value = (setting: Setting) =>
+    (settings as Record<string, unknown>)[setting.key] ?? ('initial' in setting ? setting.initial : undefined);
+  // The key comes from the registry, which only names keys of Props.
+  const set = (key: string, next: unknown, group = '') => editor.setProps(path, { [key]: next }, group);
+
+  function choose(setting: Setting & { kind: 'choice' }, raw: string) {
+    const option = setting.options.find((o) => String(o.value) === raw)!;
+    if (node!.block === 'Row') editor.setLayout(path, option.value as RowLayout);
+    else set(setting.key, option.value);
+  }
+
+  function chooseList(name: string) {
+    const list = lists.find((f) => f.name === name);
+    // Columns of one list mean nothing for another.
+    const fresh = list?.fields.map((f) => ({ field: f.name, label: capitalise(f.name) })) ?? [];
+    editor.setProps(path, { items: name || undefined, columns: fresh });
+  }
+
+  const setColumn = (i: number, change: object, group = '') =>
+    set('columns', columns.map((c, j) => (j === i ? { ...c, ...change } : c)), group);
+
+  // A condition hides one of its parts, depending on the sample data.
+  const truth = $derived(node?.block === 'If' && settings.field ? getAt(editor.sample, settings.field) === true : undefined);
+</script>
+
+{#if !node || !info}
+  <p class="hint">Click a block in the email or in the structure list to change it.</p>
+{:else}
+  <h2>{info.label}</h2>
+  <p class="hint">{info.description}</p>
+  {#each problems as problem (problem.message)}<p class="error">{problem.message}</p>{/each}
+
+  {#key `${path} ${node.block}`}
+    {#each info.settings as setting (setting.key)}
+      {#if setting.kind === 'rich'}
+        <RichInput
+          label={setting.label}
+          value={settings[setting.key as 'text' | 'label']}
+          fields={textFields}
+          onchange={(next) => set(setting.key, next, setting.key)}
+        />
+      {:else if setting.kind === 'link' || setting.kind === 'image'}
+        <LinkInput
+          label={setting.label}
+          image={setting.kind === 'image'}
+          value={settings[setting.key as 'link' | 'src']}
+          fields={linkFields}
+          onchange={(next) => set(setting.key, next)}
+        />
+      {:else if setting.kind === 'plain'}
+        <label>
+          {setting.label}
+          <input
+            value={(value(setting) as string | undefined) ?? ''}
+            oninput={(event) => {
+              const next = event.currentTarget.value;
+              if (!looksLikeToken(next)) set(setting.key, next, setting.key);
+            }}
+          />
+        </label>
+      {:else if setting.kind === 'choice'}
+        <label>
+          {setting.label}
+          <select value={String(value(setting))} onchange={(event) => choose(setting, event.currentTarget.value)}>
+            {#each setting.options as option (option.value)}<option value={String(option.value)}>{option.label}</option>{/each}
+          </select>
+        </label>
+      {:else if setting.kind === 'number'}
+        <label>
+          {setting.label}
+          <input
+            type="number"
+            min={setting.min}
+            max={setting.max}
+            value={value(setting) as number}
+            onchange={(event) => {
+              const typed = Math.round(event.currentTarget.valueAsNumber);
+              const next = Number.isNaN(typed) ? setting.initial : Math.min(setting.max, Math.max(setting.min, typed));
+              event.currentTarget.value = String(next);
+              set(setting.key, next);
+            }}
+          />
+        </label>
+      {:else if setting.kind === 'condition'}
+        <label>
+          {setting.label}
+          <select value={settings.field ?? ''} onchange={(event) => set('field', event.currentTarget.value || undefined)}>
+            <option value="">Choose…</option>
+            {#each flags as flag (flag)}<option value={flag}>{flag}</option>{/each}
+          </select>
+        </label>
+        {#if !flags.length}<p class="hint">Add a true/false field under Data fields first.</p>{/if}
+      {:else if setting.kind === 'list'}
+        <label>
+          {setting.label}
+          <select value={settings.items ?? ''} onchange={(event) => chooseList(event.currentTarget.value)}>
+            <option value="">Choose…</option>
+            {#each lists as list (list.name)}<option value={list.name}>{list.name}</option>{/each}
+          </select>
+        </label>
+        {#if !lists.length}<p class="hint">Add a list field under Data fields first.</p>{/if}
+      {:else if setting.kind === 'columns' && settings.items}
+        <fieldset>
+          <legend>{setting.label}</legend>
+          {#each columns as column, i (i)}
+            <div class="column-row">
+              <select aria-label={`Column ${i + 1} field`} value={column.field} onchange={(event) => setColumn(i, { field: event.currentTarget.value })}>
+                {#each itemFields as field (field.name)}<option value={field.name}>{field.name}</option>{/each}
+              </select>
+              <input aria-label={`Column ${i + 1} title`} value={column.label} oninput={(event) => !looksLikeToken(event.currentTarget.value) && setColumn(i, { label: event.currentTarget.value }, `column ${i}`)} />
+              <select aria-label={`Column ${i + 1} alignment`} value={column.align ?? 'left'} onchange={(event) => setColumn(i, { align: event.currentTarget.value })}>
+                <option value="left">Left</option>
+                <option value="center">Centre</option>
+                <option value="right">Right</option>
+              </select>
+              <button type="button" aria-label={`Remove column ${i + 1}`} onclick={() => set('columns', columns.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          {/each}
+          <button
+            type="button"
+            disabled={columns.length >= 8 || !itemFields.length}
+            onclick={() => set('columns', [...columns, { field: itemFields[0]!.name, label: capitalise(itemFields[0]!.name) }])}
+          >
+            Add column
+          </button>
+        </fieldset>
+      {/if}
+      {#if setting.hint}<p class="hint">{setting.hint}</p>{/if}
+    {/each}
+  {/key}
+
+  {#if truth !== undefined}
+    <p class="hint">
+      The preview shows the "{truth ? 'When true' : 'Otherwise'}" part, because the sample value of {settings.field} is {truth ? 'true' : 'false'}.
+    </p>
+    <button type="button" onclick={() => editor.change({ sample: setAt(editor.sample, settings.field!, !truth) })}>
+      Show the other part
+    </button>
+  {/if}
+
+  {#if places.length}
+    <div class="move">
+      <label>
+        Move into
+        <select bind:value={place}>
+          {#each places as target, i (target.parent + target.branch)}<option value={i}>{target.label}</option>{/each}
+        </select>
+      </label>
+      <button
+        type="button"
+        onclick={() => {
+          const target = places[place] ?? places[0]!;
+          editor.moveTo(path, target.parent, target.branch);
+          place = 0;
+        }}>Move</button>
+    </div>
+  {/if}
+{/if}

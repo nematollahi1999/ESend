@@ -1,0 +1,225 @@
+// The template being edited. Every change makes a new design, which is what undo keeps.
+import {
+  addBlock,
+  duplicate,
+  fieldsInUse,
+  insertAt,
+  moveNode,
+  newNode,
+  nodeAt,
+  remove,
+  setLayout,
+  shift,
+  type BlockName,
+  type Branch,
+  type Design,
+  type Node,
+  type Problem,
+  type Props,
+  type RowLayout,
+} from '@mail/blocks/design/model';
+import { api } from './api.ts';
+import { dropSpot, type Where } from './drop.ts';
+import type { Sample } from './sample.ts';
+
+export interface Rendered {
+  html: string;
+  subject: string;
+  preview: string;
+  size: number;
+  /** Which blocks this preview was made from. */
+  shape?: string;
+  problems: Problem[];
+  diagnostics: { severity: 'error' | 'warning'; message: string }[];
+}
+
+interface Snapshot {
+  design: Design;
+  sample: Sample;
+  selected: string;
+}
+
+/** Which blocks sit where. Paths into two emails mean the same only if these match. */
+const shapeOf = (node: Node): string =>
+  `${node.block}(${(node.children ?? []).map(shapeOf).join()}|${(node.otherwise ?? []).map(shapeOf).join()})`;
+
+export type Dragged = { block: BlockName } | { path: string };
+
+export class Editor {
+  readonly name: string;
+  design = $state.raw() as Design;
+  sample = $state.raw<Sample>({});
+  selected = $state('');
+  past = $state.raw<Snapshot[]>([]);
+  future = $state.raw<Snapshot[]>([]);
+  rendered = $state.raw<Rendered>();
+  /** Why the last preview could not be made. The one before it stays on screen. */
+  renderError = $state('');
+  saveError = $state('');
+  saving = $state(false);
+  dragged = $state.raw<Dragged>();
+  #saved = $state('');
+  #lastGroup = '';
+  #lastTime = 0;
+  #asked = 0;
+
+  dirty = $derived.by(() => this.#snapshot() !== this.#saved);
+  used = $derived.by(() => new Set(fieldsInUse(this.design)));
+  node = $derived.by(() => (this.selected ? nodeAt(this.design.root, this.selected) : undefined));
+  /** False for the moment in which the preview still shows the blocks as they were. */
+  previewIsCurrent = $derived.by(() => !!this.rendered && this.rendered.shape === shapeOf(this.design.root));
+
+  constructor(name: string, design: Design, sample: Sample) {
+    this.name = name;
+    this.design = design;
+    this.sample = sample;
+    this.#saved = this.#snapshot();
+  }
+
+  static async open(name: string) {
+    const { design, sample } = await api<{ design: Design; sample: Sample }>('GET', `/api/designs/${name}`);
+    return new Editor(name, design, sample);
+  }
+
+  #snapshot() {
+    return JSON.stringify([this.design, this.sample]);
+  }
+
+  #current(): Snapshot {
+    return { design: this.design, sample: this.sample, selected: this.selected };
+  }
+
+  #restore({ design, sample, selected }: Snapshot) {
+    this.design = design;
+    this.sample = sample;
+    this.selected = nodeAt(design.root, selected) ? selected : '';
+  }
+
+  /** Changes that share a `group` and follow each other quickly, such as typing, undo together. */
+  change(next: { design?: Design; sample?: Sample; selected?: string }, group = '') {
+    const now = Date.now();
+    if (!group || group !== this.#lastGroup || now - this.#lastTime > 1000) {
+      this.past = [...this.past.slice(-99), this.#current()];
+    }
+    this.#lastGroup = group;
+    this.#lastTime = now;
+    this.future = [];
+    this.#restore({ ...this.#current(), ...next });
+  }
+
+  undo() {
+    const previous = this.past.at(-1);
+    if (!previous) return;
+    this.future = [...this.future, this.#current()];
+    this.past = this.past.slice(0, -1);
+    this.#lastGroup = '';
+    this.#restore(previous);
+  }
+
+  redo() {
+    const next = this.future.at(-1);
+    if (!next) return;
+    this.past = [...this.past, this.#current()];
+    this.future = this.future.slice(0, -1);
+    this.#lastGroup = '';
+    this.#restore(next);
+  }
+
+  #tree(root: Node, selected = this.selected, group = '') {
+    this.change({ design: { ...this.design, root }, selected }, group);
+  }
+
+  add(block: BlockName) {
+    const { root, path } = addBlock(this.design.root, this.selected, block, this.design.fields);
+    this.#tree(root, path);
+  }
+
+  /** Changes some of a block's settings. A setting given as undefined is removed. */
+  setProps(path: string, changes: Partial<Record<keyof Props, unknown>>, group = '') {
+    const root = structuredClone(this.design.root);
+    const node = nodeAt(root, path)!;
+    const entries = Object.entries({ ...node.props, ...changes }).filter(([, value]) => value !== undefined);
+    node.props = Object.fromEntries(entries) as Props;
+    this.#tree(root, this.selected, group && `${path} ${group}`);
+  }
+
+  setLayout(path: string, layout: RowLayout) {
+    this.#tree(setLayout(this.design.root, path, layout));
+  }
+
+  shift(path: string, by: -1 | 1) {
+    const moved = shift(this.design.root, path, by);
+    if (moved.root !== this.design.root) this.#tree(moved.root, moved.path);
+  }
+
+  duplicate(path: string) {
+    const copy = duplicate(this.design.root, path);
+    this.#tree(copy.root, copy.path);
+  }
+
+  remove(path: string) {
+    this.#tree(remove(this.design.root, path), '');
+  }
+
+  moveTo(path: string, parent: string, branch: Branch) {
+    const index = nodeAt(this.design.root, parent)?.[branch]?.length ?? 0;
+    const moved = moveNode(this.design.root, path, { parent, branch, index });
+    if (moved) this.#tree(moved.root, moved.path);
+  }
+
+  /** The block being dragged, whether it is new or already in the email. */
+  draggedNode(): Node | undefined {
+    const dragged = this.dragged;
+    if (!dragged) return undefined;
+    return 'block' in dragged ? newNode(dragged.block, this.design.fields) : nodeAt(this.design.root, dragged.path);
+  }
+
+  /** Where the dragged block would go, or undefined if it cannot go there. */
+  spotFor(hovered: string, position: Where) {
+    const node = this.draggedNode();
+    const dragged = this.dragged;
+    if (!node || !dragged) return undefined;
+    if ('path' in dragged && (hovered === dragged.path || hovered.startsWith(`${dragged.path}.`))) return undefined;
+    return dropSpot(this.design.root, hovered, position, node);
+  }
+
+  drop(hovered: string, position: Where) {
+    const spot = this.spotFor(hovered, position);
+    const node = this.draggedNode();
+    const dragged = this.dragged;
+    this.dragged = undefined;
+    if (!spot || !node || !dragged) return;
+    const result = 'block' in dragged ? insertAt(this.design.root, spot, node) : moveNode(this.design.root, dragged.path, spot);
+    if (result) this.#tree(result.root, result.path);
+  }
+
+  /** Asks for a new preview. An answer that arrives late is thrown away. */
+  async render() {
+    const asked = ++this.#asked;
+    const { name, design, sample } = this;
+    try {
+      const rendered = await api<Rendered>('POST', '/api/render', { name, design, sample });
+      if (asked !== this.#asked) return;
+      this.rendered = { ...rendered, shape: shapeOf(design.root) };
+      this.renderError = '';
+    } catch (problem) {
+      if (asked === this.#asked) this.renderError = (problem as Error).message;
+    }
+  }
+
+  async save(): Promise<boolean> {
+    this.saving = true;
+    const snapshot = this.#snapshot();
+    try {
+      await api('PUT', `/api/designs/${this.name}`, { design: this.design, sample: this.sample });
+      this.#saved = snapshot;
+      this.saveError = '';
+      return true;
+    } catch (problem) {
+      this.saveError = (problem as Error).message;
+      return false;
+    } finally {
+      this.saving = false;
+    }
+  }
+}

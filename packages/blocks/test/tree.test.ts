@@ -75,6 +75,16 @@ describe('moving blocks', () => {
     expect(destinations(added.root, '1.2').map((d) => d.parent)).toEqual([]);
   });
 
+  it('names the places so that a person can tell them apart', () => {
+    const invoice = structuredClone(STARTERS.invoice.design.root) as Node;
+    expect(destinations(invoice, '1.0').map((d) => d.label)).toEqual([
+      'Section › Condition on paid, when true',
+      'Section › Condition on paid, otherwise',
+      'Section › Columns › Column 1',
+      'Section › Columns › Column 2',
+    ]);
+  });
+
   it('keeps the blocks when a row loses a column', () => {
     const row = addBlock(blank(), '1', 'Row');
     const filled = addBlock(row.root, `${row.path}.1`, 'Divider').root;

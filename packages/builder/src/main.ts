@@ -1,1 +1,6 @@
-document.getElementById('app')!.textContent = 'Email builder';
+/// <reference types="vite/client" />
+import { mount } from 'svelte';
+import App from './App.svelte';
+import './app.css';
+
+mount(App, { target: document.getElementById('app')! });

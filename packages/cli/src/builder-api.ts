@@ -169,7 +169,7 @@ export function builderApi(loader: Loader, options: Options) {
     const read = (file: string) => readFileSync(join(result.directory, file), 'utf8');
     return {
       directory: result.directory,
-      notes: lines.filter((line) => line.includes('warning')),
+      notes: lines.flatMap((line) => /^\s*warning \S+: (.*)$/.exec(line)?.[1] ?? []),
       files: Object.fromEntries(['email.html', 'email.txt', 'subject.txt', 'preview.txt'].map((file) => [file, read(file)])),
     };
   }

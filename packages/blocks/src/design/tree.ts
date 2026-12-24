@@ -205,22 +205,28 @@ export function destinations(root: Node, path: string): { parent: string; branch
   const found: { parent: string; branch: Branch; label: string }[] = [];
   const current = spotOf(path);
 
-  const visit = (at: Node, atPath: string, label: string) => {
+  // A number only where there is more than one of the same kind to tell apart.
+  const name = (child: Node, among: Node[]) => {
+    const alike = among.filter((other) => other.block === child.block);
+    const label = child.block === 'If' && child.props?.field ? `Condition on ${child.props.field}` : BLOCKS[child.block].label;
+    return alike.length > 1 ? `${label} ${alike.indexOf(child) + 1}` : label;
+  };
+
+  const visit = (at: Node, atPath: string, trail: string[]) => {
     if (atPath === path) return;
     const branches: Branch[] = at.block === 'If' ? ['children', 'otherwise'] : ['children'];
     for (const branch of branches) {
-      const here = branch === 'otherwise' ? `${label}, otherwise` : label;
+      const part = at.block !== 'If' ? '' : branch === 'children' ? ', when true' : ', otherwise';
+      const here = trail.length ? [...trail.slice(0, -1), `${trail.at(-1)}${part}`] : trail;
       const same = current.parent === atPath && current.branch === branch;
       if (!same && HOLDS_BLOCKS.includes(at.block) && canPlace(root, atPath, node)) {
-        found.push({ parent: atPath, branch, label: here });
+        found.push({ parent: atPath, branch, label: here.join(' › ') || 'Email' });
       }
-      (at[branch] ?? []).forEach((child, i) => {
-        const name = `${BLOCKS[child.block].label} ${i + 1}`;
-        visit(child, joinPath(atPath, branch, i), atPath ? `${here} › ${name}` : name);
-      });
+      const children = at[branch] ?? [];
+      children.forEach((child, i) => visit(child, joinPath(atPath, branch, i), [...here, name(child, children)]));
     }
   };
-  visit(root, '', 'Email');
+  visit(root, '', []);
   return found;
 }
 

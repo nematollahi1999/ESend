@@ -1,0 +1,201 @@
+// The visual builder in a real browser: once with the mouse and once with only the keyboard.
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { preview, type Preview } from '@mail/cli';
+
+const root = join(import.meta.dirname, '..');
+const temporary = mkdtempSync(join(root, 'e2e/.tmp-'));
+const templatesDir = join(temporary, 'templates');
+let server: Preview;
+const trouble: string[] = [];
+
+test.describe.configure({ mode: 'serial' });
+test.beforeAll(async () => {
+  server = await preview({ root, templatesDir, outDir: join(temporary, 'dist'), log: () => {} }, 0);
+});
+test.afterAll(async () => {
+  await server.close();
+  rmSync(temporary, { recursive: true, force: true });
+});
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // A script error or a blocked resource must not pass unnoticed.
+  page.on('pageerror', (error) => trouble.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && trouble.push(message.text()));
+});
+
+const shot = (page: Page, name: string) => page.screenshot({ path: join(root, 'screenshots', `builder-${name}.png`) });
+const email = (page: Page) => page.frameLocator('iframe[title="Email preview"]').locator('body');
+const structure = (page: Page) => page.locator('.tree');
+const row = (page: Page, name: RegExp) => structure(page).getByRole('button', { name });
+const palette = (page: Page, name: string) => page.locator('.palette').getByRole('button', { name, exact: true });
+const settings = (page: Page) => page.getByRole('complementary', { name: 'Settings' });
+const status = (page: Page) => page.getByRole('status');
+const saved = (name: string) => JSON.parse(readFileSync(join(templatesDir, name, 'design.json'), 'utf8'));
+const blocksIn = (name: string, section = 1) => saved(name).root.children[section].children.map((n: { block: string }) => n.block);
+
+test('builds an email with the mouse, saves it, reloads it and exports it', async ({ page }) => {
+  await page.goto(server.url);
+  await page.getByLabel('Name').fill('order-shipped');
+  await page.getByRole('radio', { name: 'Blank' }).check();
+  await shot(page, 'home');
+  await page.getByRole('button', { name: 'Create template' }).click();
+  await expect(email(page)).toContainText('Hi Sara,');
+
+  // A new block is shown at once, and what it still needs is said.
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'Button').click();
+  await expect(page.getByRole('list', { name: 'Things to fix' })).toContainText('This button has no link yet.');
+  await settings(page).getByLabel('Link address').fill('https://example.com/orders/7');
+  await settings(page).getByLabel('Link address').blur();
+  await expect(page.getByRole('list', { name: 'Things to fix' })).toHaveCount(0);
+  await settings(page).getByRole('textbox', { name: 'Label' }).fill('Track my order');
+  await expect(email(page)).toContainText('Track my order');
+
+  // A new data field, inserted from the list in the middle of a sentence.
+  await page.getByRole('button', { name: 'Data fields' }).click();
+  await settings(page).getByLabel('Field name').fill('order.number');
+  await settings(page).getByRole('button', { name: 'Add field' }).click();
+  await settings(page).getByLabel('Example value of order.number').fill('A-1001');
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'Text').click();
+  const text = settings(page).getByRole('textbox', { name: 'Text' });
+  await text.fill('Your order ');
+  await settings(page).getByText('Insert field').click();
+  await settings(page).getByRole('button', { name: 'order.number' }).click();
+  await page.keyboard.type(' is on its way.');
+  await expect(text).toContainText('Your order order.number is on its way.');
+  await expect(email(page)).toContainText('Your order A-1001 is on its way.');
+
+  // Reordering with the buttons in the structure list, and undo.
+  await row(page, /^Button/).click();
+  await structure(page).getByRole('button', { name: 'Move Button up' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Redo' }).click();
+
+  // Clicking the email selects the block, and dragging moves it.
+  await page.locator('[data-box="1.0"]').click();
+  await expect(settings(page).getByRole('heading', { name: 'Heading' })).toBeVisible();
+  await palette(page, 'Divider').dragTo(page.locator('[data-box="1.0"]'), { targetPosition: { x: 20, y: 2 } });
+  await expect(row(page, /^Divider/)).toHaveAttribute('aria-current', 'true');
+  await row(page, /^Divider/).dragTo(row(page, /^Heading/), { targetPosition: { x: 20, y: 24 } });
+
+  await expect(status(page)).toHaveText('Unsaved changes');
+  // The divider is drawn, and its click area is on it, before looking.
+  await expect(email(page).locator('td.border-t, td[style*="border-top"]')).not.toHaveCount(0);
+  await expect(page.locator('[data-box="1.1"]')).toHaveClass(/selected/);
+  await shot(page, 'editor');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(status(page)).toHaveText('Saved');
+  expect(blocksIn('order-shipped')).toEqual(['Heading', 'Divider', 'Text', 'Button', 'Text']);
+
+  await page.reload();
+  await expect(email(page)).toContainText('Your order A-1001 is on its way.');
+  await expect(email(page)).toContainText('Track my order');
+  await expect(row(page, /^Divider/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Mobile' }).click();
+  await expect(page.locator('iframe[title="Email preview"]')).toHaveJSProperty('offsetWidth', 375);
+  await shot(page, 'mobile');
+
+  await page.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('button', { name: 'Save and export' }).click();
+  await expect(page.getByRole('textbox', { name: 'email.html' })).toHaveValue(/\{\{order\.number\}\}/);
+  await shot(page, 'export');
+});
+
+test('starts from the invoice, with columns, a condition and a list table', async ({ page }) => {
+  await page.goto(server.url);
+  await page.getByLabel('Name').fill('invoice-visual');
+  await page.getByRole('radio', { name: 'Invoice' }).check();
+  await page.getByRole('button', { name: 'Create template' }).click();
+  await expect(email(page)).toContainText('Please pay it by 5 January 2027.');
+
+  await row(page, /^Condition/).click();
+  await settings(page).getByRole('button', { name: 'Show the other part' }).click();
+  await expect(email(page)).toContainText('This invoice is paid. Thank you.');
+
+  await row(page, /^List table/).click();
+  await shot(page, 'list-table');
+  await settings(page).getByLabel('Column 2 title').fill('Price');
+  await expect(email(page)).toContainText('Price');
+
+  await row(page, /^Columns/).click();
+  await settings(page).getByLabel('Layout').selectOption({ label: 'Three columns' });
+  await expect(structure(page).getByRole('button', { name: /^Column$/ })).toHaveCount(3);
+  await expect(email(page)).toContainText('Empty column');
+  await expect(page.locator('[data-box]').first()).toBeAttached();
+
+  await page.getByRole('button', { name: 'Data fields' }).click();
+  await expect(settings(page).getByRole('button', { name: 'Delete field invoice.number' })).toBeDisabled();
+  await shot(page, 'data');
+
+  // Leaving with unsaved changes asks first.
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('link', { name: '← Templates' }).click();
+  await expect(row(page, /^Columns/)).toBeVisible();
+});
+
+/** Presses Tab until the wanted element has the focus, as a person without a mouse would. */
+async function tabTo(page: Page, wanted: Locator, back = false) {
+  for (let i = 0; i < 200; i++) {
+    if (await wanted.evaluate((element) => element === document.activeElement).catch(() => false)) return;
+    await page.keyboard.press(back ? 'Shift+Tab' : 'Tab');
+  }
+  throw new Error(`Could not reach ${wanted} with the Tab key.`);
+}
+
+test('does the same with the keyboard only', async ({ page }) => {
+  const press = async (wanted: Locator, key = 'Enter', back = false) => {
+    await tabTo(page, wanted, back);
+    await page.keyboard.press(key);
+  };
+  await page.goto(server.url);
+  await tabTo(page, page.getByLabel('Name'));
+  await page.keyboard.type('keyboard-only');
+  await press(page.getByRole('button', { name: 'Create template' }));
+  await expect(email(page)).toContainText('Hi Sara,');
+
+  await press(row(page, /^Text Hi/));
+  await press(palette(page, 'Text'), 'Enter', true);
+  const text = settings(page).getByRole('textbox', { name: 'Text' });
+  await tabTo(page, text);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Dear ');
+  await press(settings(page).locator('summary'));
+  await press(settings(page).getByRole('button', { name: 'customer.firstName' }));
+  await page.keyboard.type(', thank you.');
+  await expect(email(page)).toContainText('Dear Sara, thank you.');
+
+  // Move the new block to the top of its section, then a choice from a list.
+  const added = row(page, /^Text Dear/);
+  await tabTo(page, added, true);
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect(added).toBeFocused();
+  await press(structure(page).getByRole('button', { name: 'Move Text up' }));
+  await tabTo(page, settings(page).getByLabel('Style'));
+  await page.keyboard.press('ArrowDown');
+
+  await press(palette(page, 'Divider'), 'Enter', true);
+  await press(row(page, /^Divider/));
+  await page.keyboard.press('Delete');
+  await expect(row(page, /^Divider/)).toHaveCount(0);
+
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toHaveText('Saved');
+  expect(blocksIn('keyboard-only')).toEqual(['Text', 'Heading', 'Text']);
+  expect(saved('keyboard-only').root.children[1].children[0].props.variant).toBe('strong');
+
+  await page.reload();
+  await expect(email(page)).toContainText('Dear Sara, thank you.');
+  await press(page.getByRole('button', { name: 'Export' }));
+  await press(page.getByRole('button', { name: 'Save and export' }));
+  await expect(page.getByRole('textbox', { name: 'email.html' })).toHaveValue(/\{\{customer\.firstName\}\}/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('made no script errors', () => {
+  expect(trouble).toEqual([]);
+});

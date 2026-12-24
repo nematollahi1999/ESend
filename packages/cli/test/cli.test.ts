@@ -19,7 +19,8 @@ const capture = () => {
 describe('build', () => {
   it('writes the compiled files', async () => {
     const output = capture();
-    expect(await build({ root, outDir: out, log: output.log }, ['invoice'])).toBe(0);
+    const code = await build({ root, outDir: out, log: output.log }, ['invoice']);
+    expect(code, output.text()).toBe(0);
     expect(readFileSync(join(out, 'invoice/email.html'), 'utf8')).toContain('[[v:invoice.number]]');
     expect(readFileSync(join(out, 'invoice/email.txt'), 'utf8')).toContain('<!--tpl:each items item-->');
     const compiled = JSON.parse(readFileSync(join(out, 'invoice/compiled.json'), 'utf8')) as Record<string, unknown>;

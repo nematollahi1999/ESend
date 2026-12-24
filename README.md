@@ -2,7 +2,8 @@
 
 Design an email once, in Svelte and Tailwind, and use it from any app. The requirements
 are in [PRD.md](PRD.md). Built so far: the compiler, blocks, two templates, the command
-line, and exports to Handlebars, Liquid and plain HTML. The WHMCS export is not available
+line, exports to Handlebars, Liquid and plain HTML, and a visual builder that runs on
+your own computer. The WHMCS export is not available
 yet: it waits for the answers in [spikes/whmcs/CHECKLIST.md](spikes/whmcs/CHECKLIST.md).
 
 ## Setup
@@ -12,15 +13,31 @@ Needs Node.js 26 and pnpm 12.
 ```sh
 nvm install          # reads .nvmrc
 pnpm install
-pnpm mail preview    # http://localhost:3030
+pnpm mail preview    # the builder, at http://localhost:3030
 ```
+
+## Visual builder
+
+`pnpm mail preview` opens it. Create a template from Blank, Invoice or Password reset, add
+blocks from the left, change them on the right, and press Save. Blocks can be dragged, or
+moved from the structure list with the keyboard (Alt and the arrow keys, Delete). Data
+fields are added under "Data fields" and put into text with "Insert field".
+
+A visual template is a folder in `templates/` with `design.json` and `sample.json`. It uses
+the same blocks and compiler as a coded one, so `build`, `check`, `export` and `test-send`
+work on both. Commit these folders like any other source.
+
+It has no sign-in, database or history, answers only to this computer, and is not the web
+app of PRD Phase 6. It does not yet do: converting a design to code, loops other than the
+list table, bold or links inside a sentence, image upload, theme editing, or renaming and
+deleting templates (rename or delete the folder). Coded templates are preview only.
 
 ## Commands
 
 | Command | Does |
 |---|---|
 | `pnpm mail build [template]` | Writes `email.html`, `email.txt` and `compiled.json` to `dist/<template>/` |
-| `pnpm mail preview [--port 3030]` | Desktop and mobile widths, plain text and diagnostics, with live reload |
+| `pnpm mail preview [--port 3030]` | The visual builder, and at `/preview` coded templates with live reload |
 | `pnpm mail check [template]` | Checks schemas, sample data, CSS and size |
 | `pnpm mail test-send <template> --to <address>` | Sends it, filled with sample data |
 | `pnpm mail export <template> --target <handlebars\|liquid\|html>` | Writes it to `dist/exports/` |
@@ -109,7 +126,7 @@ and `{#each}`:
 
 ```sh
 pnpm test          # unit, snapshot and export tests
-pnpm test:visual   # screenshots at 375 px and 700 px (first: pnpm exec playwright install chromium)
+pnpm test:visual   # browser tests of the emails and the builder (first: pnpm exec playwright install chromium)
 pnpm lint
 pnpm typecheck
 ```
@@ -117,7 +134,8 @@ pnpm typecheck
 If a change to compiled output is intended, update the saved copies with `pnpm test -u`
 and read the difference before committing.
 
-The preview reloads templates and blocks. After changing `packages/core`, restart it.
+The preview reloads templates and blocks. After changing `packages/core`, the builder
+(`packages/builder`) or the command line, restart it.
 
 `@mail` is a placeholder name. To rename it, replace `@mail/` across the repository and
 run `pnpm install`.
