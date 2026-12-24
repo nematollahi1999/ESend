@@ -82,3 +82,12 @@ describe('every-block details', () => {
     expect(compiled().text).toContain('متن فارسی');
   });
 });
+
+describe('invoice data', () => {
+  it('refuses a missing due date, which would leave "Please pay it by ."', () => {
+    const { compiled, template } = built.get('invoice')!;
+    const sample = template.sample as { invoice: Record<string, string> };
+    const { dueDate: _, ...invoice } = sample.invoice;
+    expect(() => fill(compiled, { ...sample, invoice })).toThrow(/"invoice\.dueDate" is missing/);
+  });
+});

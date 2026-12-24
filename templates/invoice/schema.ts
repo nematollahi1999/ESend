@@ -6,7 +6,7 @@ export default defineSchema(
     invoice: z.object({
       number: z.string(),
       total: z.string(),
-      dueDate: z.string().optional(),
+      dueDate: z.string(),
       url: field.url(),
     }),
     items: z.array(z.object({ description: z.string(), amount: z.string() })),
