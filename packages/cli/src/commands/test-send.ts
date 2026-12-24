@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fill } from '@mail/core';
 import { createTransport } from 'nodemailer';
-import { buildTemplate, report, selectTemplates, withLoader, type Options } from '../project.ts';
+import { buildTemplate, report, selectTemplate, withLoader, type Options } from '../project.ts';
 
 // The recipient address is never printed, and neither are SMTP server replies,
 // which often repeat it.
@@ -13,13 +13,13 @@ export async function testSend(
   name: string,
   to: string,
   env: NodeJS.ProcessEnv = loadEnv(options.root),
+  workspace?: string,
 ): Promise<number> {
   const log = options.log ?? console.log;
   if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+$/.test(to)) throw new Error('--to must be a single email address.');
-  const [selected] = selectTemplates(options, [name]);
 
   return withLoader(options.root, async (loader) => {
-    const result = await buildTemplate(loader, options, selected!);
+    const result = await buildTemplate(loader, await selectTemplate(loader, options, name, workspace));
     report(log, name, result.diagnostics);
     if (!result.ok) {
       log(`✗ ${name} was not sent because it does not build`);

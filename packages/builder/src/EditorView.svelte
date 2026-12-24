@@ -62,7 +62,7 @@
 <div class="editor">
   <header class="toolbar">
     <div class="group">
-      <a class="button ghost" href="#/"><Icon name="back" /> Templates</a>
+      <a class="button ghost" href={`#/${editor.workspace}`}><Icon name="back" /> Templates</a>
       <span class="rule" aria-hidden="true"></span>
       <h1>{editor.name}</h1>
       <span class={['status', editor.dirty && 'unsaved']} role="status">{editor.saving ? 'Saving…' : editor.dirty ? 'Unsaved changes' : 'Saved'}</span>

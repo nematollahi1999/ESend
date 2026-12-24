@@ -21,7 +21,7 @@ import {
   type RowLayout,
   type Spot,
 } from '@mail/blocks/design/model';
-import { api } from './api.ts';
+import { api, scoped } from './api.ts';
 import { dropSpot, type Where } from './drop.ts';
 import { setAt, type Sample } from './sample.ts';
 
@@ -50,6 +50,7 @@ export type Dragged = { block: BlockName } | { path: string };
 export type Tab = 'block' | 'email' | 'data';
 
 export class Editor {
+  readonly workspace: string;
   readonly name: string;
   design = $state.raw() as Design;
   sample = $state.raw<Sample>({});
@@ -77,16 +78,22 @@ export class Editor {
   /** False for the moment in which the preview still shows the blocks as they were. */
   previewIsCurrent = $derived.by(() => !!this.rendered && this.rendered.shape === shapeOf(this.design.root));
 
-  constructor(name: string, design: Design, sample: Sample) {
+  constructor(workspace: string, name: string, design: Design, sample: Sample) {
+    this.workspace = workspace;
     this.name = name;
     this.design = design;
     this.sample = sample;
     this.#saved = this.#snapshot();
   }
 
-  static async open(name: string) {
-    const { design, sample } = await api<{ design: Design; sample: Sample }>('GET', `/api/designs/${name}`);
-    return new Editor(name, design, sample);
+  static async open(workspace: string, name: string) {
+    const { design, sample } = await api<{ design: Design; sample: Sample }>('GET', scoped(`/api/designs/${name}`, workspace));
+    return new Editor(workspace, name, design, sample);
+  }
+
+  /** An address of the server's, for the workspace of this template. */
+  address(path: string) {
+    return scoped(path, this.workspace);
   }
 
   #snapshot() {
@@ -258,7 +265,7 @@ export class Editor {
     const asked = ++this.#asked;
     const { name, design, sample } = this;
     try {
-      const rendered = await api<Rendered>('POST', '/api/render', { name, design, sample });
+      const rendered = await api<Rendered>('POST', this.address('/api/render'), { name, design, sample });
       if (asked !== this.#asked) return;
       this.rendered = { ...rendered, shape: shapeOf(design.root) };
       this.renderError = '';
@@ -271,7 +278,7 @@ export class Editor {
     this.saving = true;
     const snapshot = this.#snapshot();
     try {
-      await api('PUT', `/api/designs/${this.name}`, { design: this.design, sample: this.sample });
+      await api('PUT', this.address(`/api/designs/${this.name}`), { design: this.design, sample: this.sample });
       this.#saved = snapshot;
       this.saveError = '';
       return true;

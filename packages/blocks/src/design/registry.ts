@@ -258,6 +258,27 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
 
 export const BLOCK_NAMES = Object.keys(BLOCKS) as BlockName[];
 
+/**
+ * Blocks a workspace can replace, with a file of the same name in its blocks/ folder.
+ * The parts of a table are not among them yet: its look follows the theme.
+ */
+export const REPLACEABLE = [
+  'Container',
+  'Header',
+  'Section',
+  'Footer',
+  'Heading',
+  'Text',
+  'Button',
+  'CodeBox',
+  'Notice',
+  'LinkList',
+  'LinkNote',
+  'Image',
+  'Divider',
+  'Spacer',
+];
+
 export const HOLDS_BLOCKS: BlockName[] = ['Container', 'Section', 'Row', 'Column', 'If'];
 
 const CONTENT: BlockName[] = [

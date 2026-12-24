@@ -2,7 +2,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { fill, createLoader } from '@mail/core';
 import { escapeHtml } from '@mail/core/html';
 import { builderApi } from '../builder-api.ts';
-import { buildTemplate, listTemplates, type Options } from '../project.ts';
+import { buildTemplate, openWorkspace, templatesOf, workspaceIds, type Entry, type Options } from '../project.ts';
 
 export interface Preview {
   url: string;
@@ -25,8 +25,8 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
     }, 100);
   });
 
-  async function show(name: string) {
-    const result = await buildTemplate(loader, options, name);
+  async function show(entry: Entry) {
+    const result = await buildTemplate(loader, entry);
     let email = result.compiled;
     const diagnostics = [...result.diagnostics];
     if (result.compiled && result.template) {
@@ -49,8 +49,6 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
     }
     const url = new URL(request.url ?? '/', 'http://localhost');
     if (await builder.handle(request, response, url)) return;
-    const templates = listTemplates(options);
-    const name = url.searchParams.get('t') ?? templates[0] ?? '';
 
     if (url.pathname === '/events') {
       response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
@@ -59,13 +57,17 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
       request.on('close', () => listeners.delete(response));
       return;
     }
-    const known = templates.includes(name);
-    if (request.method !== 'GET' || !['/preview', '/email'].includes(url.pathname) || !known) {
-      response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
-      return;
-    }
+    const missing = () => response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+    if (request.method !== 'GET' || !['/preview', '/email'].includes(url.pathname)) return void missing();
     try {
-      const { email, diagnostics } = await show(name);
+      const ids = workspaceIds(options);
+      const workspace = url.searchParams.get('workspace') ?? ids[0] ?? '';
+      if (!ids.includes(workspace)) return void missing();
+      const entries = templatesOf(options, await openWorkspace(loader, options, workspace));
+      const name = url.searchParams.get('t') ?? entries[0]?.name;
+      const entry = entries.find((e) => e.name === name);
+      if (!entry) return void missing();
+      const { email, diagnostics } = await show(entry);
       if (url.pathname === '/email') {
         response.writeHead(200, {
           'content-type': 'text/html; charset=utf-8',
@@ -76,7 +78,7 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
         return;
       }
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      response.end(page(templates, name, email, diagnostics));
+      response.end(page(workspace, entries.map((e) => e.name), entry.name, email, diagnostics));
     } catch (problem) {
       response.writeHead(500, { 'content-type': 'text/plain' }).end((problem as Error).message);
     }
@@ -106,16 +108,18 @@ export async function preview(options: Options, port = 3030): Promise<Preview> {
 }
 
 function page(
+  workspace: string,
   templates: string[],
   name: string,
   email: { subject: string; preview: string; text: string; html: string } | undefined,
   diagnostics: { severity: string; message: string }[],
 ): string {
+  const query = (t: string) => `t=${encodeURIComponent(t)}&workspace=${encodeURIComponent(workspace)}`;
   const links = templates
-    .map((t) => `<a href="/preview?t=${encodeURIComponent(t)}"${t === name ? ' aria-current="page"' : ''}>${escapeHtml(t)}</a>`)
+    .map((t) => `<a href="/preview?${escapeHtml(query(t))}"${t === name ? ' aria-current="page"' : ''}>${escapeHtml(t)}</a>`)
     .join(' ');
   const frame = (label: string, width: number) =>
-    `<figure><figcaption>${label}, ${width}px</figcaption><iframe sandbox title="${label} preview" width="${width}" height="800" src="/email?t=${encodeURIComponent(name)}"></iframe></figure>`;
+    `<figure><figcaption>${label}, ${width}px</figcaption><iframe sandbox title="${label} preview" width="${width}" height="800" src="/email?${escapeHtml(query(name))}"></iframe></figure>`;
   const list = diagnostics.length
     ? `<ul class="card">${diagnostics.map((d) => `<li class="${d.severity}"><strong>${d.severity}</strong> ${escapeHtml(d.message)}</li>`).join('')}</ul>`
     : '<p class="card">No errors or warnings.</p>';
@@ -150,7 +154,7 @@ function page(
 </style>
 </head>
 <body>
-<nav aria-label="Templates"><a href="/">← Builder</a> ${links}</nav>
+<nav aria-label="Templates"><a href="/#/${encodeURIComponent(workspace)}">← Builder</a> ${links}</nav>
 <main>
 <h1>${escapeHtml(name)}</h1>
 <p class="card">Subject: ${escapeHtml(email?.subject ?? '')}<br>Preview text: ${escapeHtml(email?.preview ?? '')}<br>Size: ${size}</p>

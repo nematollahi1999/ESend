@@ -4,36 +4,40 @@
   import EditorView from './EditorView.svelte';
   import Home from './Home.svelte';
 
-  // The address is #/<template> while a template is open.
-  const fromHash = () => location.hash.replace(/^#\/?/, '');
+  // The address is #/<workspace>, or #/<workspace>/<template> while one is open.
+  const fromHash = () => {
+    const [workspace = '', name = ''] = location.hash.replace(/^#\/?/, '').split('/');
+    return { workspace, name };
+  };
+  const hashOf = ({ workspace, name }: ReturnType<typeof fromHash>) => `/${workspace}${name ? `/${name}` : ''}`;
 
-  let name = $state(fromHash());
+  let route = $state.raw(fromHash());
   let editor = $state.raw<Editor>();
   let error = $state('');
 
   $effect(() => {
-    const wanted = name;
+    const wanted = route;
     error = '';
-    if (!wanted) {
+    if (!wanted.name) {
       editor = undefined;
       return;
     }
-    Editor.open(wanted).then(
-      (opened) => wanted === name && (editor = opened),
+    Editor.open(wanted.workspace, wanted.name).then(
+      (opened) => wanted === route && (editor = opened),
       (problem: Error) => (error = problem.message),
     );
   });
 
   function hashchange() {
     const next = fromHash();
-    if (next === name) return;
+    if (next.workspace === route.workspace && next.name === route.name) return;
     commitTyping();
     if (editor?.dirty && !confirm('You have unsaved changes. Leave without saving?')) {
-      location.hash = `/${name}`;
+      location.hash = hashOf(route);
       return;
     }
     editor = undefined;
-    name = next;
+    route = next;
   }
 </script>
 
@@ -42,15 +46,15 @@
   onbeforeunload={(event) => (commitTyping(), editor?.dirty && event.preventDefault())}
 />
 
-{#if !name}
-  <Home />
+{#if !route.name}
+  {#key route.workspace}<Home workspace={route.workspace} />{/key}
 {:else if error}
   <main class="state page">
     <p role="alert" class="error">{error}</p>
-    <a class="button" href="#/">Back to templates</a>
+    <a class="button" href={`#/${route.workspace}`}>Back to templates</a>
   </main>
 {:else if editor}
   <EditorView {editor} />
 {:else}
-  <main class="state page"><p>Opening {name}…</p></main>
+  <main class="state page"><p>Opening {route.name}…</p></main>
 {/if}

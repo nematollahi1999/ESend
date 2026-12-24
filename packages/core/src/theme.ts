@@ -49,52 +49,40 @@ export interface Theme {
 /** Svelte context key. A string, because Node and Vite each load their own copy of this file. */
 export const THEME_KEY = 'mail:theme';
 
-const CDN = 'https://cdn.portino.app';
-
-/** The OperaVPS look. See-through colours are written as they appear on what is behind them. */
+/**
+ * The plain look a workspace starts with. A workspace changes what it needs in its
+ * workspace.ts: see `workspaceTheme`.
+ */
 export const defaultTheme: Theme = {
-  brandName: 'OPERAVPS',
-  logo: { src: `${CDN}/logo-dark.svg`, width: 40, alt: 'OperaVPS' },
-  brandAccent: 'VPS',
-  homeUrl: 'https://operavps.com',
-  backdrop: `${CDN}/gradient.svg`,
-  divider: { src: `${CDN}/divider.svg`, width: 500, height: 2 },
-  footer: {
-    lines: ['47 Wharf Rd, N1 7GS, London, United Kingdom', 'Copyright© 2015-2026 OperaVPS, Ltd'],
-    social: [
-      { label: 'X', icon: `${CDN}/ex_twitter2.svg`, url: 'https://x.com/operavps' },
-      { label: 'LinkedIn', icon: `${CDN}/somehow_linkedin2.svg`, url: 'https://www.linkedin.com/company/operavps/' },
-      { label: 'YouTube', icon: `${CDN}/sth_utube2.svg`, url: 'https://www.youtube.com/@operavps' },
-    ],
-  },
+  brandName: 'Your brand',
   colors: {
-    brand: '#2bab89',
+    brand: '#2563eb',
     onBrand: '#ffffff',
-    ink: '#1e1f21',
-    copy: '#586069',
-    muted: '#959da5',
+    ink: '#111827',
+    copy: '#4b5563',
+    muted: '#6b7280',
     surface: '#ffffff',
-    page: '#f6f9fc',
-    panel: '#f4f6f8',
-    subtle: '#f8fafc',
-    line: '#e1e4e8',
-    rowLine: '#f2f2f2',
-    headLine: '#f0f2f5',
-    dashLine: '#cbd5e0',
-    cardEdge: '#c2e3dd',
-    tint: '#f7fcfa',
-    support: '#f9fcfb',
-    name: '#2e433e',
-    badge: '#2196f3',
-    warning: '#ffb800',
-    danger: '#db2c2c',
-    dangerInk: '#9b2c2c',
-    dangerSurface: '#fffafa',
-    dangerLine: '#fee2e2',
+    page: '#f3f4f6',
+    panel: '#f3f4f6',
+    subtle: '#f9fafb',
+    line: '#e5e7eb',
+    rowLine: '#f3f4f6',
+    headLine: '#f3f4f6',
+    dashLine: '#d1d5db',
+    cardEdge: '#e5e7eb',
+    tint: '#f8faff',
+    support: '#f9fafb',
+    name: '#111827',
+    badge: '#2563eb',
+    warning: '#b45309',
+    danger: '#dc2626',
+    dangerInk: '#991b1b',
+    dangerSurface: '#fef2f2',
+    dangerLine: '#fecaca',
   },
-  fontFamily: "'DM Sans', Arial, sans-serif",
-  monoFontFamily: "'Geist', monospace",
-  labelFontFamily: "'Geist', sans-serif",
+  fontFamily: 'Arial, Helvetica, sans-serif',
+  monoFontFamily: "'Courier New', monospace",
+  labelFontFamily: 'Arial, Helvetica, sans-serif',
   radius: 8,
 };
 

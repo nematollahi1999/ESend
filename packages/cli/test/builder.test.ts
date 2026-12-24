@@ -7,12 +7,18 @@ import { build, preview, type Preview } from '@mail/cli';
 
 const root = join(import.meta.dirname, '../../..');
 const temporary = mkdtempSync(join(root, 'packages/cli/test/.tmp-'));
-const templatesDir = join(temporary, 'templates');
-const options = { root, templatesDir, outDir: join(temporary, 'dist'), log: () => {} };
+const workspacesDir = join(temporary, 'workspaces');
+const templatesDir = join(workspacesDir, 'demo/templates');
+const workspaceFile = join(workspacesDir, 'demo/workspace.ts');
+const workspace = (colour: string) =>
+  `import { defineWorkspace } from '@mail/core/workspace';\nexport default defineWorkspace({ name: 'Demo', theme: { colors: { brand: '${colour}' } } });\n`;
+const options = { root, workspacesDir, templatesDir: join(temporary, 'shared'), outDir: join(temporary, 'dist'), log: () => {} };
 let server: Preview;
 let origin = '';
 
 beforeAll(async () => {
+  mkdirSync(templatesDir, { recursive: true });
+  writeFileSync(workspaceFile, workspace('#aa00aa'));
   server = await preview(options, 0);
   origin = server.url.replace(/\/$/, '');
 });
@@ -71,7 +77,7 @@ describe('templates', () => {
     expect(existsSync(file('welcome', 'sample.json'))).toBe(true);
     const list = (await send('GET', '/api/templates')).body;
     expect(list.templates).toEqual([
-      { name: 'welcome', visual: true, subject: 'Your subject', updated: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) },
+      { name: 'welcome', visual: true, shared: false, subject: 'Your subject', updated: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) },
     ]);
     expect(list.starters.map((s: { id: string }) => s.id)).toContain('invoice');
   });
@@ -79,7 +85,7 @@ describe('templates', () => {
   it('describes each one, and a broken one does not hide the rest', async () => {
     const coded = join(templatesDir, 'invoice');
     const broken = join(templatesDir, 'zz-broken');
-    cpSync(join(root, 'templates/invoice'), coded, { recursive: true });
+    cpSync(join(root, 'workspaces/jump/templates/invoice'), coded, { recursive: true });
     mkdirSync(broken);
     writeFileSync(join(broken, 'design.json'), '{oops');
     try {
@@ -125,7 +131,7 @@ describe('templates', () => {
 
   it('leaves coded templates alone', async () => {
     const copy = join(templatesDir, 'invoice');
-    cpSync(join(root, 'templates/invoice'), copy, { recursive: true });
+    cpSync(join(root, 'workspaces/jump/templates/invoice'), copy, { recursive: true });
     try {
       const before = readdirSync(copy).map((f) => readFileSync(join(copy, f), 'utf8'));
       const { design, sample } = await loadDesign('welcome');
@@ -189,10 +195,31 @@ describe('the live preview', () => {
   });
 });
 
+describe('workspaces', () => {
+  it('says which workspace it is showing', async () => {
+    const list = (await send('GET', '/api/templates?workspace=demo')).body;
+    expect(list.workspace).toEqual({ id: 'demo', name: 'Demo' });
+    expect(list.workspaces).toEqual([{ id: 'demo', name: 'Demo' }]);
+  });
+
+  it.each(['nope', '../demo', ''])('refuses the workspace "%s"', async (id) => {
+    expect((await send('GET', `/api/templates?workspace=${encodeURIComponent(id)}`)).status).toBe(404);
+    expect((await send('POST', `/api/designs?workspace=${encodeURIComponent(id)}`, { name: 'x', starter: 'blank' })).status).toBe(404);
+  });
+
+  it('draws with the theme of the workspace, as it is now', async () => {
+    const { design, sample } = await loadDesign('welcome');
+    const colour = async () => (await send('POST', '/api/render', { name: 'welcome', design, sample })).body.html as string;
+    expect(await colour()).toContain('#aa00aa');
+    writeFileSync(workspaceFile, workspace('#00aaaa'));
+    await expect.poll(colour, { timeout: 10_000 }).toContain('#00aaaa');
+  });
+});
+
 describe('using a visual template', () => {
   it('builds from the command line like any other', async () => {
     expect(await build(options, ['welcome'])).toBe(0);
-    expect(readFileSync(join(options.outDir, 'welcome/email.html'), 'utf8')).not.toContain('<!--edit:');
+    expect(readFileSync(join(options.outDir, 'demo/welcome/email.html'), 'utf8')).not.toContain('<!--edit:');
   });
 
   it('exports from the builder', async () => {

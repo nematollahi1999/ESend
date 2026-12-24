@@ -117,6 +117,8 @@ legend { padding: 0 4px; font-size: 13px; font-weight: 600; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; color: #fff; font-size: 15px; font-weight: 650; }
 .mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--accent); }
 .sidebar nav { display: flex; flex-direction: column; gap: 2px; }
+.switch { margin: 0; padding: 0 6px; color: #94a3b8; font-size: 12px; }
+.switch select { display: block; width: 100%; margin-top: 6px; border-color: var(--navy-hover); background: var(--navy-hover); color: #fff; font-size: 14px; }
 .sidebar button { justify-content: flex-start; min-height: 36px; border-color: transparent; background: transparent; box-shadow: none; color: var(--navy-ink); }
 .sidebar button:hover:not(:disabled) { background: var(--navy-hover); border-color: transparent; }
 .sidebar button[aria-pressed='true'] { background: var(--navy-hover); color: #fff; box-shadow: inset 3px 0 0 #2dd4bf; }

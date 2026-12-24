@@ -2,9 +2,10 @@
 // in the emails they replace.
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { compile, createLoader, defaultTheme, fill, type Loader } from '@mail/core';
-import { STARTERS } from '../packages/blocks/src/design/model.ts';
+import { compile, createLoader, fill, type Loader } from '@mail/core';
 import { stubImages } from './images.ts';
+import { starters } from '../workspaces/jump/starters.ts';
+import { theme as jumpTheme } from '../workspaces/jump/theme.ts';
 
 const root = join(import.meta.dirname, '..');
 const NAMES = ['otp', 'invoice-created', 'reinstall'] as const;
@@ -16,11 +17,11 @@ test.beforeAll(async () => {
   test.setTimeout(120_000);
   loader = await createLoader(root);
   for (const name of NAMES) {
-    const { design, sample } = STARTERS[name];
+    const { design, sample } = starters[name];
     const template = await loader.design(name, design, sample);
     // The reinstall email also shows its warning, so that every box is measured.
     const data = name === 'reinstall' ? { ...template.sample as object, is_admin_user: true } : template.sample;
-    html[name] = fill(await compile(template, defaultTheme), data).html;
+    html[name] = fill(await compile(template, jumpTheme), data).html;
   }
   await loader.close();
 });

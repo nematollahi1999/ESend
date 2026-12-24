@@ -2,9 +2,11 @@
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultTheme, fill, type Loader } from '@mail/core';
+import { compile, createLoader, fill, type Loader } from '@mail/core';
 import { checkDesign, parseDesign, STARTERS, type Design } from '@mail/blocks/design/model';
 import { normalizeHtml, normalizeText } from '../../core/test/normalize.ts';
+import { starters } from '../../../workspaces/jump/starters.ts';
+import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const temporary = mkdtempSync(join(import.meta.dirname, '.tmp-'));
@@ -24,16 +26,19 @@ async function build(design: unknown, sample: unknown) {
   writeFileSync(join(directory, 'design.json'), JSON.stringify(design));
   writeFileSync(join(directory, 'sample.json'), JSON.stringify(sample));
   const template = await loader.load(directory);
-  return { template, compiled: await compile(template, defaultTheme) };
+  return { template, compiled: await compile(template, jumpTheme) };
 }
 const errors = (d: { severity: string; message: string }[]) => d.filter((x) => x.severity === 'error').map((x) => x.message);
 const blank = () => structuredClone(STARTERS.blank) as { design: Design; sample: Record<string, unknown> };
 
 describe('the invoice built from blocks', () => {
   it.each([true, false])('gives the same email as the coded invoice (paid: %s)', async (paid) => {
-    const coded = await loader.load(join(root, 'templates/invoice'));
-    const expected = await compile(coded, defaultTheme);
-    const { compiled } = await build(STARTERS.invoice.design, STARTERS.invoice.sample);
+    const coded = await loader.load(join(root, 'workspaces/jump/templates/invoice'));
+    const expected = await compile(coded, jumpTheme);
+    // The coded invoice is Jump's, so its subject names the brand. The starting point names none.
+    const { design } = STARTERS.invoice;
+    const branded = { ...design, subject: [...design.subject, { text: ' from OperaVPS' }] };
+    const { compiled } = await build(branded, STARTERS.invoice.sample);
     expect(errors(compiled.diagnostics)).toEqual([]);
 
     const data = { ...(coded.sample as object), paid };
@@ -47,8 +52,9 @@ describe('the invoice built from blocks', () => {
 });
 
 describe('starting points', () => {
-  it.each(Object.keys(STARTERS) as (keyof typeof STARTERS)[])('%s builds and accepts its own sample data', async (name) => {
-    const { template, compiled } = await build(STARTERS[name].design, STARTERS[name].sample);
+  const all = { ...STARTERS, ...starters };
+  it.each(Object.keys(all) as (keyof typeof all)[])('%s builds and accepts its own sample data', async (name) => {
+    const { template, compiled } = await build(all[name].design, all[name].sample);
     expect(errors(compiled.diagnostics)).toEqual([]);
     expect(template.schema.safeParse(template.sample).success).toBe(true);
     expect(() => fill(compiled, template.sample)).not.toThrow();
@@ -109,7 +115,7 @@ describe('what a design may hold', () => {
 
   it('refuses a folder that is both coded and visual', async () => {
     const directory = join(temporary, 'both');
-    cpSync(join(root, 'templates/invoice'), directory, { recursive: true });
+    cpSync(join(root, 'workspaces/jump/templates/invoice'), directory, { recursive: true });
     writeFileSync(join(directory, 'design.json'), JSON.stringify(blank().design));
     await expect(loader.load(directory)).rejects.toThrow(/both/);
   });

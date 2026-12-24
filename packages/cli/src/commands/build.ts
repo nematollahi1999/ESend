@@ -1,18 +1,17 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { buildTemplate, report, selectTemplates, withLoader, type Options } from '../project.ts';
+import { buildTemplate, entryLabel, outputPath, report, selectTemplates, withLoader, type Options } from '../project.ts';
 
-/** Writes each compiled template to dist/<name>/. Returns the exit code. */
-export async function build(options: Options, names: string[]): Promise<number> {
+/** Writes each compiled template to dist/<workspace>/<name>/. Returns the exit code. */
+export async function build(options: Options, names: string[], workspace?: string): Promise<number> {
   const log = options.log ?? console.log;
   const out = resolve(options.root, options.outDir ?? 'dist');
-  const selected = selectTemplates(options, names);
-
   return withLoader(options.root, async (loader) => {
     let failed = 0;
-    for (const name of selected) {
-      const result = await buildTemplate(loader, options, name);
-      const directory = join(out, name);
+    for (const entry of await selectTemplates(loader, options, names, workspace)) {
+      const name = entryLabel(entry);
+      const result = await buildTemplate(loader, entry);
+      const directory = join(out, ...outputPath(entry));
       report(log, name, result.diagnostics);
       // Never leave an old build behind for a template that now fails.
       rmSync(directory, { recursive: true, force: true });

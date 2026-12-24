@@ -1,6 +1,6 @@
 <!-- The dashboard: every template, and the way to make a new one. -->
 <script lang="ts">
-  import { api } from './api.ts';
+  import { api, scoped } from './api.ts';
   import Icon, { type IconName } from './Icon.svelte';
   import NewTemplate from './NewTemplate.svelte';
   import TemplateCard from './TemplateCard.svelte';
@@ -8,15 +8,23 @@
 
   type Kind = 'all' | 'visual' | 'code';
 
+  let { workspace }: { workspace: string } = $props();
+
   let list = $state.raw<TemplateList>();
   let kind = $state<Kind>('all');
   let query = $state('');
   let creating = $state(false);
   let error = $state('');
 
-  api<TemplateList>('GET', '/api/templates').then(
+  // The page is drawn again for another workspace, so this is asked once.
+  // svelte-ignore state_referenced_locally
+  api<TemplateList>('GET', scoped('/api/templates', workspace)).then(
     (found) => (list = found),
-    (problem: Error) => (error = problem.message),
+    (problem: Error) => {
+      // An address from before there were workspaces, or of one that is gone.
+      if (problem.message === 'There is no such workspace.') location.hash = '/';
+      else error = problem.message;
+    },
   );
 
   const FILTERS: { id: Kind; label: string; icon: IconName }[] = [
@@ -36,6 +44,14 @@
 <div class="dashboard">
   <aside class="sidebar">
     <p class="brand"><span class="mark"><Icon name="mail" size={18} /></span> Email builder</p>
+    {#if list}
+      <label class="switch">
+        Workspace
+        <select value={list.workspace.id} onchange={(event) => (location.hash = `/${event.currentTarget.value}`)}>
+          {#each list.workspaces as choice (choice.id)}<option value={choice.id}>{choice.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
     <nav aria-label="Filter templates">
       {#each FILTERS as filter (filter.id)}
         <button type="button" aria-pressed={kind === filter.id} onclick={() => (kind = filter.id)}>
@@ -45,7 +61,10 @@
         </button>
       {/each}
     </nav>
-    <p class="sidebar-note">Runs only on this computer. Templates are saved in the <code>templates</code> folder.</p>
+    <p class="sidebar-note">
+      Runs only on this computer.
+      {#if list}Templates are saved in <code>workspaces/{list.workspace.id}/templates</code>.{/if}
+    </p>
   </aside>
 
   <main class="content">
@@ -93,10 +112,10 @@
       </div>
     {:else}
       <ul class="grid" aria-label="Templates">
-        {#each shown as template (template.name)}<TemplateCard {template} />{/each}
+        {#each shown as template (template.name)}<TemplateCard {template} workspace={list.workspace.id} />{/each}
       </ul>
     {/if}
   </main>
 </div>
 
-{#if creating && list}<NewTemplate starters={list.starters} onclose={() => (creating = false)} />{/if}
+{#if creating && list}<NewTemplate workspace={list.workspace.id} starters={list.starters} onclose={() => (creating = false)} />{/if}

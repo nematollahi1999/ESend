@@ -2,14 +2,31 @@
 export interface Summary {
   name: string;
   visual: boolean;
+  /** It is in templates/, and other workspaces can use it too. */
+  shared: boolean;
   /** Fields are written {like.this}. Null if the template cannot be read. */
   subject: string | null;
   updated: string;
 }
 
+export interface Workspace {
+  id: string;
+  name: string;
+}
+
+export interface StartingPoint {
+  id: string;
+  label: string;
+  about?: string;
+  design: object;
+  sample: object;
+}
+
 export interface TemplateList {
+  workspace: Workspace;
+  workspaces: Workspace[];
   templates: Summary[];
-  starters: { id: string; label: string }[];
+  starters: StartingPoint[];
 }
 
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });

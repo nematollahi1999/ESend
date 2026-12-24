@@ -121,7 +121,7 @@ describe('a table typed by hand', () => {
     const style = (word: string) => $('td').filter((_, td) => $(td).text().trim() === word).last().attr('style') ?? '';
     expect(style('$5')).toContain('text-align: center');
     expect(style('$50')).toContain('text-align: right');
-    expect(style('$50')).toContain('Geist');
+    expect(style('$50')).toContain('monospace');
     expect(style('Free')).toContain(defaultTheme.colors.brand);
     expect(style('CPU')).toContain(defaultTheme.colors.muted);
     expect(style('CPU')).toContain('width: 35%');

@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ExportError, exportFilled, exportTemplate, FillError, parseWorkspace, type Language, type Loader } from '@mail/core';
-import { buildTemplate, report, selectTemplates, withLoader, type Options } from '../project.ts';
+import { ExportError, exportFilled, exportTemplate, FillError, type Language, type Loader } from '@mail/core';
+import { buildTemplate, outputPath, report, selectTemplate, withLoader, type Entry, type Options } from '../project.ts';
 
 export const TARGETS = ['handlebars', 'liquid', 'html'];
 
@@ -19,23 +19,29 @@ export async function exportCommand(options: Options, name: string, wanted: Expo
     throw new Error('The WHMCS export is not available yet. It waits for the Phase 0 answers: see spikes/whmcs/CHECKLIST.md.');
   }
   if (!TARGETS.includes(target)) throw new Error(`--target must be one of ${TARGETS.join(', ')}.`);
-  if (target === 'html' && workspace) throw new Error('--workspace maps field names, so it has no use with --target html.');
   if (target !== 'html' && data) throw new Error('--data only applies to --target html.');
-  const [selected] = selectTemplates(options, [name]);
 
-  return withLoader(options.root, async (loader) => (await writeExport(loader, options, selected!, wanted)).code);
+  return withLoader(options.root, async (loader) => {
+    const entry = await selectTemplate(loader, options, name, workspace);
+    return (await writeExport(loader, options, entry, wanted)).code;
+  });
 }
 
-/** The work of `export`, for a caller that already has a loader and a checked name. */
-export async function writeExport(loader: Loader, options: Options, selected: string, wanted: ExportOptions) {
+/** The work of `export`, for a caller that already has a loader and has found the template. */
+export async function writeExport(loader: Loader, options: Options, entry: Entry, wanted: Pick<ExportOptions, 'target' | 'data'>) {
   const log = options.log ?? console.log;
-  const { target, workspace, data } = wanted;
-  const mappings = workspace ? await loadWorkspace(loader, options, workspace) : undefined;
-  const directory = join(resolve(options.root, options.outDir ?? 'dist'), 'exports', workspace ?? 'default', selected, target);
+  const { target, data } = wanted;
+  const { name: selected, app } = entry;
+  const path = app ? outputPath(entry) : ['default', selected];
+  const directory = join(resolve(options.root, options.outDir ?? 'dist'), 'exports', ...path, target);
+  // An app's own templates are written with its field names. A shared one is not, so
+  // for an app that uses it, every field has to be mapped.
+  const mapped = app?.settings.mappings[selected]?.[target as 'handlebars' | 'liquid'];
+  const mapping = mapped ?? (app && entry.shared ? {} : undefined);
   // Never leave an old export behind for one that now fails.
   rmSync(directory, { recursive: true, force: true });
 
-  const result = await buildTemplate(loader, options, selected);
+  const result = await buildTemplate(loader, entry);
   report(log, selected, result.diagnostics);
   if (!result.ok) {
     log(`✗ ${selected} was not exported because it does not build`);
@@ -45,11 +51,7 @@ export async function writeExport(loader: Loader, options: Options, selected: st
     const exported =
       target === 'html'
         ? exportFilled(result.compiled, data ? readData(resolve(options.root, data)) : result.template.sample)
-        : exportTemplate(result.compiled, {
-            language: target as Language,
-            // With a workspace, a template it has no mapping for is missing every field.
-            mapping: mappings && (mappings[selected]?.[target as 'handlebars' | 'liquid'] ?? {}),
-          });
+        : exportTemplate(result.compiled, { language: target as Language, mapping });
     for (const warning of 'warnings' in exported ? (exported.warnings as string[]) : []) {
       log(`  warning ${selected}: ${warning}`);
     }
@@ -78,15 +80,4 @@ function readData(path: string): unknown {
     // eslint-disable-next-line preserve-caught-error -- the cause would carry the data.
     throw new Error('The --data file is not valid JSON.');
   }
-}
-
-async function loadWorkspace(loader: Loader, options: Options, name: string) {
-  const root = resolve(options.root, options.workspacesDir ?? 'workspaces');
-  const known = existsSync(root)
-    ? readdirSync(root, { withFileTypes: true })
-        .filter((e) => e.isDirectory() && existsSync(join(root, e.name, 'workspace.ts')))
-        .map((e) => e.name)
-    : [];
-  if (!known.includes(name)) throw new Error(`No workspace called ${name}. There are: ${known.join(', ') || 'none'}.`);
-  return parseWorkspace(await loader.module(join(root, name, 'workspace.ts')), name).mappings;
 }

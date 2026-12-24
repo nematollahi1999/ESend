@@ -7,7 +7,7 @@ import { checkDesign, parseDesign, STARTERS, upgradeDesign, type StarterName } f
 import { bundle, type Bundle } from '@mail/builder/bundle';
 import { compile, defaultTheme, fill, type Loader } from '@mail/core';
 import { writeExport, TARGETS } from './commands/export.ts';
-import { isVisual, listTemplates, templatesDir, type Options } from './project.ts';
+import { isVisual, openWorkspace, ownFolder, templatesOf, workspaceIds, type App, type Entry, type Options } from './project.ts';
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const BODY_LIMIT = 1_000_000;
@@ -107,59 +107,94 @@ export function builderApi(loader: Loader, options: Options) {
   let page: Promise<Bundle> | undefined;
   const built = () => (page ??= bundle().catch((problem) => ((page = undefined), Promise.reject(problem as Error))));
 
-  const folder = (name: string) => join(templatesDir(options), name);
-  const existing = (name: string) => {
-    if (!listTemplates(options).includes(name)) throw new Refused(404, 'There is no such template.');
-    return name;
+  /** The workspace a request is about. Without one it is the first. */
+  async function workspaceOf(url: URL): Promise<App> {
+    const ids = workspaceIds(options);
+    const id = url.searchParams.get('workspace') ?? ids[0];
+    if (id === undefined) throw new Refused(404, 'There are no workspaces. Add workspaces/<name>/workspace.ts.');
+    if (!ids.includes(id)) throw new Refused(404, 'There is no such workspace.');
+    return openWorkspace(loader, options, id);
+  }
+
+  const find = (app: App, name: string): Entry => {
+    const entry = templatesOf(options, app).find((e) => e.name === name);
+    if (!entry) throw new Refused(404, 'There is no such template.');
+    return entry;
   };
-  const visual = (name: string) => {
-    if (!isVisual(folder(existing(name)))) throw new Refused(404, 'That template is written in code.');
-    return folder(name);
+  const visual = (app: App, name: string) => {
+    const { folder } = find(app, name);
+    if (!isVisual(folder)) throw new Refused(404, 'That template is written in code.');
+    return folder;
   };
 
   /** What the dashboard shows of a template. One that cannot be read is still listed. */
-  async function summary(name: string) {
-    const directory = folder(name);
-    const drawn = isVisual(directory);
-    const changed = readdirSync(directory).map((file) => statSync(join(directory, file)).mtimeMs);
+  async function summary({ name, folder, shared }: Entry) {
+    const drawn = isVisual(folder);
+    const changed = readdirSync(folder).map((file) => statSync(join(folder, file)).mtimeMs);
     let subject: string | null = null;
     try {
       if (drawn) {
-        const design = parseDesign(JSON.parse(readFileSync(join(directory, 'design.json'), 'utf8')));
+        const design = parseDesign(JSON.parse(readFileSync(join(folder, 'design.json'), 'utf8')));
         subject = design.subject.map((p) => ('text' in p ? p.text : `{${p.field}}`)).join('');
       } else {
-        const meta = (await loader.module(join(directory, 'meta.ts'))) as { subject: string };
+        const meta = (await loader.module(join(folder, 'meta.ts'))) as { subject: string };
         subject = meta.subject.replace(/\[\[v:([\w.]+)\]\]/g, '{$1}');
       }
     } catch {
       // Opening the template says what is wrong with it.
     }
-    return { name, visual: drawn, subject, updated: new Date(Math.max(...changed)).toISOString() };
+    return { name, visual: drawn, shared, subject, updated: new Date(Math.max(...changed)).toISOString() };
   }
 
-  function create({ name, starter }: Record<string, unknown>) {
+  /** A blank email first, then the workspace's own starting points, then the rest. */
+  const startersOf = (app: App) => {
+    const { blank, ...rest } = STARTERS;
+    return { blank, ...rest, ...app.settings.starters };
+  };
+  const listStarters = (app: App) => {
+    const own = Object.keys(app.settings.starters);
+    const all = startersOf(app) as Record<string, { label: string; about?: string; design: object; sample: object }>;
+    const ids = [...new Set(['blank', ...own, ...Object.keys(STARTERS)])];
+    return ids.map((id) => ({ id, ...all[id]! }));
+  };
+
+  /** A workspace whose file has a mistake is still listed, under its folder's name. */
+  const listWorkspaces = () =>
+    Promise.all(
+      workspaceIds(options).map(async (id) => ({
+        id,
+        name: await openWorkspace(loader, options, id).then((app) => app.name, () => id),
+      })),
+    );
+
+  function create(app: App, { name, starter }: Record<string, unknown>) {
     if (typeof name !== 'string' || !NAME.test(name)) {
       throw new Refused(400, 'Use lower-case letters, digits and hyphens for the name, such as order-shipped.');
     }
-    if (typeof starter !== 'string' || !Object.hasOwn(STARTERS, starter)) throw new Refused(400, 'Choose a starting point.');
-    const { design, sample } = STARTERS[starter as StarterName];
-    mkdirSync(templatesDir(options), { recursive: true });
+    const starters = startersOf(app);
+    if (typeof starter !== 'string' || !Object.hasOwn(starters, starter)) throw new Refused(400, 'Choose a starting point.');
+    const { design, sample } = starters[starter as StarterName];
+    const checked = parsed(design);
+    const taken = () => new Refused(409, `A template called ${name} already exists.`);
+    if (templatesOf(options, app).some((e) => e.name === name)) throw taken();
+    const folder = join(ownFolder(options, app.id), name);
+    mkdirSync(ownFolder(options, app.id), { recursive: true });
     try {
-      mkdirSync(folder(name));
+      mkdirSync(folder);
     } catch (problem) {
       if ((problem as NodeJS.ErrnoException).code !== 'EEXIST') throw problem;
-      throw new Refused(409, `A template called ${name} already exists.`);
+      throw taken();
     }
-    save(join(folder(name), 'design.json'), design);
-    save(join(folder(name), 'sample.json'), sample);
+    save(join(folder, 'design.json'), checked);
+    save(join(folder, 'sample.json'), sample);
     return { name };
   }
 
-  async function render({ name, design, sample }: Record<string, unknown>) {
+  async function render(app: App | undefined, { name, design, sample }: Record<string, unknown>) {
     const data = object(sample, 'sample');
     const checked = parsed(design);
-    const template = await loader.design(String(name), checked, data, { marks: true });
-    const compiled = await compile(template, defaultTheme);
+    const template = await loader.design(String(name), checked, data, { marks: true, components: app?.components });
+    const compiled = await compile(template, app?.theme ?? defaultTheme);
     const problems = checkDesign(checked);
     let email: { html: string; text: string; subject: string; preview: string } = compiled;
     try {
@@ -179,12 +214,12 @@ export function builderApi(loader: Loader, options: Options) {
     };
   }
 
-  async function exportTo(name: string, { target }: Record<string, unknown>) {
+  async function exportTo(app: App, name: string, { target }: Record<string, unknown>) {
     if (typeof target !== 'string' || !TARGETS.includes(target)) {
       throw new Refused(400, `The target must be one of ${TARGETS.join(', ')}.`);
     }
     const lines: string[] = [];
-    const result = await writeExport(loader, { ...options, log: (line) => lines.push(line) }, existing(name), { target });
+    const result = await writeExport(loader, { ...options, log: (line) => lines.push(line) }, find(app, name), { target });
     if (result.code) throw new Refused(422, lines.join('\n'));
     const read = (file: string) => readFileSync(join(result.directory, file), 'utf8');
     return {
@@ -197,7 +232,7 @@ export function builderApi(loader: Loader, options: Options) {
   /** The first render takes seconds while the compiler loads, so the server does one at once. */
   const warm = async () => {
     const { design, sample } = STARTERS.blank;
-    await render({ name: 'warm-up', design, sample }).catch(() => {});
+    await render(undefined, { name: 'warm-up', design, sample }).catch(() => {});
   };
 
   /** Answers the builder's own addresses. Returns false for anything else. */
@@ -213,25 +248,30 @@ export function builderApi(loader: Loader, options: Options) {
       } else if (method === 'GET' && pathname === '/app.css') {
         send(response, 200, 'text/css; charset=utf-8', (await built()).css);
       } else if (method === 'GET' && pathname === '/api/templates') {
+        const app = await workspaceOf(url);
         json(response, 200, {
-          templates: await Promise.all(listTemplates(options).map(summary)),
-          starters: Object.entries(STARTERS).map(([id, { label }]) => ({ id, label })),
+          workspace: { id: app.id, name: app.name },
+          workspaces: await listWorkspaces(),
+          templates: await Promise.all(templatesOf(options, app).map(summary)),
+          starters: listStarters(app),
         });
       } else if (method === 'POST' && pathname === '/api/designs') {
-        json(response, 201, create(await body(request)));
+        const wanted = await body(request);
+        json(response, 201, create(await workspaceOf(url), wanted));
       } else if (method === 'POST' && pathname === '/api/render') {
-        json(response, 200, await render(await body(request)));
+        const wanted = await body(request);
+        json(response, 200, await render(await workspaceOf(url), wanted));
       } else if (method === 'POST' && design?.[2]) {
         const wanted = await body(request);
-        json(response, 200, await exportTo(design[1]!, wanted));
+        json(response, 200, await exportTo(await workspaceOf(url), design[1]!, wanted));
       } else if (method === 'GET' && design && !design[2]) {
-        const directory = visual(design[1]!);
+        const directory = visual(await workspaceOf(url), design[1]!);
         const read = (file: string) => JSON.parse(readFileSync(join(directory, file), 'utf8')) as unknown;
         const sample = existsSync(join(directory, 'sample.json')) ? read('sample.json') : {};
         json(response, 200, { design: upgradeDesign(read('design.json')), sample });
       } else if (method === 'PUT' && design && !design[2]) {
         const wanted = await body(request);
-        const directory = visual(design[1]!);
+        const directory = visual(await workspaceOf(url), design[1]!);
         const next = parsed(wanted.design);
         const sample = object(wanted.sample, 'sample');
         save(join(directory, 'design.json'), next);

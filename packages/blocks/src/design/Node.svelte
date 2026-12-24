@@ -1,25 +1,7 @@
 <script lang="ts">
-  import {
-    Button,
-    Cell,
-    CodeBox,
-    Column,
-    Details,
-    Divider,
-    Footer,
-    Header,
-    Heading,
-    Image,
-    ItemList,
-    LinkList,
-    LinkNote,
-    Notice,
-    Row,
-    Section,
-    Spacer,
-    TableHead,
-    Text,
-  } from '../index.ts';
+  import type { Component } from 'svelte';
+  import * as built from '../index.ts';
+  import { Cell, Column, Details, ItemList, Row, TableHead } from '../index.ts';
   import { isNarrow } from '../table.ts';
   import { If, v } from '@mail/core/tokens';
   import Self from './Node.svelte';
@@ -31,6 +13,8 @@
 
   interface Context {
     marks: boolean;
+    /** The workspace's own blocks. */
+    components: Record<string, Component>;
     /** Paths of blocks that are not finished. */
     broken: Set<string>;
     /** Names of link fields. */
@@ -38,6 +22,10 @@
   }
 
   let { node, path, width, context }: { node: Node; path: string; width: number; context: Context } = $props();
+
+  // A workspace's own blocks stand in for the built-in ones of the same name. `parse`
+  // has checked the names, and each takes the same properties as the one it replaces.
+  const block = $derived({ ...built, ...context.components } as typeof built);
 
   const settings = () => node.props ?? {};
   const address = (link: Link) => ('url' in link ? link.url : v(link.field));
@@ -70,10 +58,10 @@
 {#snippet extra()}<Rich pieces={settings().extra} links={context.links} />{/snippet}
 
 {#snippet noteBody()}
-  <LinkNote
+  <block.LinkNote
     title={settings().noteTitle || undefined}
     href={settings().noteLink && settings().noteLabel ? address(settings().noteLink!) : undefined}
-    linkLabel={settings().noteLabel || undefined}><Rich pieces={settings().note} links={context.links} /></LinkNote>
+    linkLabel={settings().noteLabel || undefined}><Rich pieces={settings().note} links={context.links} /></block.LinkNote>
 {/snippet}
 
 {#snippet linkNote()}
@@ -84,14 +72,14 @@
 {#if !drawable()}
   {#if context.marks}<Placeholder label={`${BLOCKS[node.block].label}: not finished`} />{/if}
 {:else if node.block === 'Header'}
-  <Header title={settings().title || undefined} badge={settings().badge || undefined} />
+  <block.Header title={settings().title || undefined} badge={settings().badge || undefined} />
 {:else if node.block === 'Section'}
-  <Section>{@render blocks('children', width)}</Section>
+  <block.Section>{@render blocks('children', width)}</block.Section>
 {:else if node.block === 'Footer'}
   {#if settings().text?.length}
-    <Footer><Rich pieces={settings().text} links={context.links} /></Footer>
+    <block.Footer><Rich pieces={settings().text} links={context.links} /></block.Footer>
   {:else}
-    <Footer />
+    <block.Footer />
   {/if}
 {:else if node.block === 'Row'}
   <Row>
@@ -108,11 +96,11 @@
     {@render blocks('children', width)}
   </If>
 {:else if node.block === 'Heading'}
-  <Heading level={settings().level} align={settings().align}><Rich pieces={settings().text} links={context.links} accent /></Heading>
+  <block.Heading level={settings().level} align={settings().align}><Rich pieces={settings().text} links={context.links} accent /></block.Heading>
 {:else if node.block === 'Text'}
-  <Text variant={settings().variant as 'body' | 'tight' | 'strong' | 'total' | 'small' | undefined} align={settings().align}><Rich pieces={settings().text} links={context.links} /></Text>
+  <block.Text variant={settings().variant as 'body' | 'tight' | 'strong' | 'total' | 'small' | undefined} align={settings().align}><Rich pieces={settings().text} links={context.links} /></block.Text>
 {:else if node.block === 'Button'}
-  <Button
+  <block.Button
     href={settings().link ? address(settings().link!) : 'https://example.invalid/'}
     label={written(settings().label)}
     variant={settings().variant as 'primary' | 'secondary' | undefined}
@@ -120,11 +108,11 @@
     width={settings().width}
   />
 {:else if node.block === 'Image'}
-  <Image src={address(settings().src!)} alt={settings().alt ?? ''} width={Math.min(settings().width ?? width, width)} />
+  <block.Image src={address(settings().src!)} alt={settings().alt ?? ''} width={Math.min(settings().width ?? width, width)} />
 {:else if node.block === 'Divider'}
-  <Divider />
+  <block.Divider />
 {:else if node.block === 'Spacer'}
-  <Spacer height={settings().height} />
+  <block.Spacer height={settings().height} />
 {:else if node.block === 'Table' && settings().source === 'list'}
   <ItemList title={settings().title || undefined} items={settings().items!} columns={columns().map((c) => ({ ...c, label: c.label ?? '' }))} />
 {:else if node.block === 'Table'}
@@ -145,17 +133,17 @@
     {/each}
   </Details>
 {:else if node.block === 'CodeBox'}
-  <CodeBox caption={settings().caption || undefined}><Rich pieces={settings().text} links={context.links} /></CodeBox>
+  <block.CodeBox caption={settings().caption || undefined}><Rich pieces={settings().text} links={context.links} /></block.CodeBox>
 {:else if node.block === 'Notice'}
-  <Notice
+  <block.Notice
     variant={settings().variant as 'note' | 'tint' | 'help' | 'danger' | undefined}
     title={settings().title || undefined}
     extraTitle={settings().extraTitle || undefined}
     href={settings().link && settings().linkLabel ? address(settings().link!) : undefined}
     linkLabel={settings().linkLabel || undefined}
-    extra={settings().extra?.length ? extra : undefined}><Rich pieces={settings().text} links={context.links} /></Notice>
+    extra={settings().extra?.length ? extra : undefined}><Rich pieces={settings().text} links={context.links} /></block.Notice>
 {:else if node.block === 'Links'}
-  <LinkList
+  <block.LinkList
     links={(settings().links ?? []).map((link) => ({ label: link.label, href: link.url }))}
     note={settings().noteTitle || settings().note?.length || settings().noteLabel ? linkNote : undefined}
   />

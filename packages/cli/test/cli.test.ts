@@ -21,9 +21,9 @@ describe('build', () => {
     const output = capture();
     const code = await build({ root, outDir: out, log: output.log }, ['invoice']);
     expect(code, output.text()).toBe(0);
-    expect(readFileSync(join(out, 'invoice/email.html'), 'utf8')).toContain('[[v:invoice.number]]');
-    expect(readFileSync(join(out, 'invoice/email.txt'), 'utf8')).toContain('<!--tpl:each items item-->');
-    const compiled = JSON.parse(readFileSync(join(out, 'invoice/compiled.json'), 'utf8')) as Record<string, unknown>;
+    expect(readFileSync(join(out, 'jump/invoice/email.html'), 'utf8')).toContain('[[v:invoice.number]]');
+    expect(readFileSync(join(out, 'jump/invoice/email.txt'), 'utf8')).toContain('<!--tpl:each items item-->');
+    const compiled = JSON.parse(readFileSync(join(out, 'jump/invoice/compiled.json'), 'utf8')) as Record<string, unknown>;
     expect(Object.keys(compiled)).toEqual(expect.arrayContaining(['html', 'text', 'subject', 'preview', 'schema', 'diagnostics']));
   });
 
@@ -44,7 +44,7 @@ describe('check', () => {
   it('passes the invoice and reports its size', async () => {
     const output = capture();
     expect(await check({ root, log: output.log }, [])).toBe(0);
-    expect(output.text()).toMatch(/✓ invoice \(\d+\.\d KB with sample data\)/);
+    expect(output.text()).toMatch(/✓ jump\/invoice \(\d+\.\d KB with sample data\)/);
   });
 
   it('fails on unsupported CSS', async () => {
@@ -109,10 +109,12 @@ describe('test-send', () => {
 describe('preview', () => {
   // A copy to edit, inside the repository so that its imports still resolve.
   const copies = mkdtempSync(join(root, 'packages/cli/test/.tmp-'));
-  cpSync(join(root, 'templates/invoice'), join(copies, 'invoice'), { recursive: true });
-  const sample = join(copies, 'invoice/sample.json');
+  const app = join(copies, 'demo');
+  cpSync(join(root, 'workspaces/jump/templates/invoice'), join(app, 'templates/invoice'), { recursive: true });
+  writeFileSync(join(app, 'workspace.ts'), "import { defineWorkspace } from '@mail/core/workspace';\nexport default defineWorkspace({ name: 'Demo' });\n");
+  const sample = join(app, 'templates/invoice/sample.json');
   const original = readFileSync(sample, 'utf8');
-  const options = { root, templatesDir: copies };
+  const options = { root, workspacesDir: copies };
   afterAll(() => rmSync(copies, { recursive: true, force: true }));
 
   it('shows both widths, text and diagnostics, and reloads on change', async () => {
@@ -134,7 +136,7 @@ describe('preview', () => {
       expect(await (await fetch(`${server.url}email?t=invoice`)).text()).toContain('Hi Nasrin,');
 
       // A code change, not only a data change: Vite must forget the old module.
-      const template = join(copies, 'invoice/template.svelte');
+      const template = join(app, 'templates/invoice/template.svelte');
       writeFileSync(template, readFileSync(template, 'utf8').replace('label="View invoice"', 'label="Open invoice"'));
       await expect
         .poll(async () => (await fetch(`${server.url}email?t=invoice`)).text(), { timeout: 10_000 })
@@ -162,20 +164,24 @@ describe('preview', () => {
 });
 
 describe('export', () => {
-  const workspacesDir = 'packages/cli/test/fixtures/workspaces';
-  const run = async (name: string, options: Parameters<typeof exportCommand>[2]) => {
+  const directories = {
+    templatesDir: 'packages/cli/test/fixtures/templates',
+    workspacesDir: 'packages/cli/test/fixtures/workspaces',
+  };
+  const run = async (name: string, options: Parameters<typeof exportCommand>[2], where: object = directories) => {
     const output = capture();
-    const code = await exportCommand({ root, outDir: out, workspacesDir, log: output.log }, name, options);
+    const code = await exportCommand({ root, outDir: out, ...where, log: output.log }, name, options);
     return { code, text: output.text() };
   };
   const written = (path: string) => readFileSync(join(out, 'exports', path), 'utf8');
 
+  // An app's own template needs no mapping: it is written with the app's field names.
   it('writes the four parts with the language’s own syntax', async () => {
-    expect((await run('invoice', { target: 'handlebars' })).code).toBe(0);
-    expect(written('default/invoice/handlebars/email.html')).toContain('{{customer.firstName}}');
-    expect(written('default/invoice/handlebars/email.txt')).toContain('{{#each items as |item|}}');
-    expect(written('default/invoice/handlebars/subject.txt')).toContain('{{{invoice.number}}}');
-    expect(written('default/invoice/handlebars/preview.txt')).toContain('{{{invoice.total}}}');
+    expect((await run('invoice', { target: 'handlebars' }, {})).code).toBe(0);
+    expect(written('jump/invoice/handlebars/email.html')).toContain('{{customer.firstName}}');
+    expect(written('jump/invoice/handlebars/email.txt')).toContain('{{#each items as |item|}}');
+    expect(written('jump/invoice/handlebars/subject.txt')).toContain('{{{invoice.number}}}');
+    expect(written('jump/invoice/handlebars/preview.txt')).toContain('{{{invoice.total}}}');
   });
 
   it('uses the field mapping of a workspace', async () => {
@@ -216,6 +222,12 @@ describe('export', () => {
     expect(String(failure?.cause ?? '')).not.toContain('SECRETNAME');
   });
 
+  it('gives a shared template the look of the workspace it is exported for', async () => {
+    expect((await run('password-reset', { target: 'html', workspace: 'shop' })).code).toBe(0);
+    expect(written('shop/password-reset/html/email.html')).toContain('Shop');
+    expect(written('shop/password-reset/html/email.html')).not.toContain('OPERA');
+  });
+
   it('does not offer WHMCS before Phase 0 is answered', async () => {
     await expect(run('invoice', { target: 'whmcs' })).rejects.toThrow('spikes/whmcs/CHECKLIST.md');
   });
@@ -225,7 +237,6 @@ describe('export', () => {
     ['an unknown workspace', { target: 'liquid', workspace: 'nope' }, /No workspace called/],
     ['a workspace path', { target: 'liquid', workspace: '../shop' }, /No workspace called/],
     ['an invalid workspace file', { target: 'liquid', workspace: 'invalid' }, /is not valid/],
-    ['a workspace for plain HTML', { target: 'html', workspace: 'shop' }, /--workspace/],
     ['data for a language export', { target: 'liquid', data: 'x.json' }, /--data/],
   ])('refuses %s', async (_, options, message) => {
     await expect(run('password-reset', options)).rejects.toThrow(message);

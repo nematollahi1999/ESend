@@ -1,12 +1,13 @@
 // What must be true of every compiled email, plus saved copies to catch changes.
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultTheme, fill, type Compiled, type LoadedTemplate, type Loader } from '@mail/core';
+import { compile, createLoader, fill, type Compiled, type LoadedTemplate, type Loader } from '@mail/core';
+import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const directories = {
-  invoice: join(root, 'templates/invoice'),
-  'password-reset': join(root, 'templates/password-reset'),
+  invoice: join(root, 'workspaces/jump/templates/invoice'),
+  'password-reset': join(root, 'workspaces/jump/templates/password-reset'),
   'every-block': join(import.meta.dirname, 'fixtures/every-block'),
 };
 
@@ -16,7 +17,7 @@ beforeAll(async () => {
   loader = await createLoader(root);
   for (const [name, directory] of Object.entries(directories)) {
     const template = await loader.load(directory);
-    built.set(name, { template, compiled: await compile(template, defaultTheme) });
+    built.set(name, { template, compiled: await compile(template, jumpTheme) });
   }
 });
 afterAll(() => loader.close());

@@ -2,8 +2,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultTheme, fill, type Loader } from '@mail/core';
-import { fieldsInUse, renameField, STARTERS, type Design } from '@mail/blocks/design/model';
+import { compile, createLoader, fill, type Loader } from '@mail/core';
+import { fieldsInUse, renameField, type Design } from '@mail/blocks/design/model';
+import { starters } from '../../../workspaces/jump/starters.ts';
+import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const temporary = mkdtempSync(join(import.meta.dirname, '.tmp-'));
@@ -21,10 +23,10 @@ let count = 0;
 async function build(name: Name) {
   const directory = join(temporary, `b${count++}`);
   mkdirSync(directory);
-  writeFileSync(join(directory, 'design.json'), JSON.stringify(STARTERS[name].design));
-  writeFileSync(join(directory, 'sample.json'), JSON.stringify(STARTERS[name].sample));
+  writeFileSync(join(directory, 'design.json'), JSON.stringify(starters[name].design));
+  writeFileSync(join(directory, 'sample.json'), JSON.stringify(starters[name].sample));
   const template = await loader.load(directory);
-  return { template, compiled: await compile(template, defaultTheme) };
+  return { template, compiled: await compile(template, jumpTheme) };
 }
 
 const MERGE_FIELDS: Record<Name, string[]> = {
@@ -55,7 +57,7 @@ const MERGE_FIELDS: Record<Name, string[]> = {
 
 describe.each(Object.keys(MERGE_FIELDS) as Name[])('%s', (name) => {
   it('uses the merge fields of the email it replaces', () => {
-    expect(fieldsInUse(STARTERS[name].design).toSorted()).toEqual(MERGE_FIELDS[name]);
+    expect(fieldsInUse(starters[name].design).toSorted()).toEqual(MERGE_FIELDS[name]);
   });
 
   it('builds in the house style', async () => {
@@ -100,14 +102,14 @@ describe('renaming a field', () => {
     ['otp', 'code'], // a code box
     ['invoice-created', 'invoice_num'],
   ] as const)('reaches every block of %s that uses %s', (name, field) => {
-    const renamed = renameField(structuredClone(STARTERS[name].design) as Design, field, 'renamed_field');
+    const renamed = renameField(structuredClone(starters[name].design) as Design, field, 'renamed_field');
     expect(fieldsInUse(renamed)).not.toContain(field);
     expect(fieldsInUse(renamed)).toContain('renamed_field');
     expect(JSON.stringify(renamed)).not.toContain(`"field":"${field}"`);
   });
 
   it('reaches the second paragraph of a notice', () => {
-    const design = structuredClone(STARTERS.otp.design) as Design;
+    const design = structuredClone(starters.otp.design) as Design;
     const notice = { block: 'Notice' as const, props: { extra: [{ field: 'email' }] } };
     design.root.children!.push(notice);
     const renamed = renameField(design, 'email', 'renamed_field');

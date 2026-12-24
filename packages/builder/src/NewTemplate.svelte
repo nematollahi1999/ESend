@@ -1,19 +1,9 @@
 <script lang="ts">
-  import { STARTERS, type StarterName } from '@mail/blocks/design/model';
-  import { api } from './api.ts';
+  import { api, scoped } from './api.ts';
   import Thumbnail from './Thumbnail.svelte';
-  import type { TemplateList } from './templates.ts';
+  import type { StartingPoint } from './templates.ts';
 
-  let { starters, onclose }: { starters: TemplateList['starters']; onclose: () => void } = $props();
-
-  const ABOUT: Record<string, string> = {
-    blank: 'A header, a heading, some text and a footer.',
-    otp: 'A large code, login details and two notices.',
-    'invoice-created': 'A billing summary, the items and a pay button.',
-    reinstall: 'Server details, warnings and tutorial links.',
-    invoice: 'Line items, a total and a paid notice.',
-    'password-reset': 'A button and a link to copy.',
-  };
+  let { workspace, starters, onclose }: { workspace: string; starters: StartingPoint[]; onclose: () => void } = $props();
 
   let dialog: HTMLDialogElement;
   let name = $state('');
@@ -24,9 +14,8 @@
   function open(element: HTMLDialogElement) {
     dialog = element;
     element.showModal();
-    for (const id of Object.keys(STARTERS) as StarterName[]) {
-      const { design, sample } = STARTERS[id];
-      api<{ html: string }>('POST', '/api/render', { name: id, design, sample }).then(
+    for (const { id, design, sample } of starters) {
+      api<{ html: string }>('POST', scoped('/api/render', workspace), { name: id, design, sample }).then(
         (rendered) => (previews[id] = rendered.html),
         // Without a picture the choice still works.
         () => {},
@@ -38,8 +27,8 @@
     event.preventDefault();
     error = '';
     try {
-      await api('POST', '/api/designs', { name, starter });
-      location.hash = `/${name}`;
+      await api('POST', scoped('/api/designs', workspace), { name, starter });
+      location.hash = `/${workspace}/${name}`;
     } catch (problem) {
       error = (problem as Error).message;
     }
@@ -66,7 +55,7 @@
             <input type="radio" bind:group={starter} value={choice.id} aria-label={choice.label} aria-describedby={`about-${choice.id}`} />
             <span>
               <strong>{choice.label}</strong>
-              <span class="hint" id={`about-${choice.id}`}>{ABOUT[choice.id]}</span>
+              <span class="hint" id={`about-${choice.id}`}>{choice.about}</span>
             </span>
           </span>
         </label>

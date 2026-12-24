@@ -4,19 +4,20 @@ import { join } from 'node:path';
 import Handlebars from 'handlebars';
 import { Liquid } from 'liquidjs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { STARTERS } from '@mail/blocks/design/model';
 import {
-  compile, createLoader, defaultTheme, exportFilled, exportTemplate, fill,
+  compile, createLoader, exportFilled, exportTemplate, fill,
   type Compiled, type Language, type Mapping,
 } from '@mail/core';
 import { normalizeHtml, normalizeText } from './normalize.ts';
 import { BUILD_TIMEOUT, buildSmarty, renderSmarty } from './smarty.ts';
+import { starters } from '../../../workspaces/jump/starters.ts';
+import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const fixture = (name: string) => join(import.meta.dirname, 'fixtures', name);
 const templates = {
-  invoice: join(root, 'templates/invoice'),
-  'password-reset': join(root, 'templates/password-reset'),
+  invoice: join(root, 'workspaces/jump/templates/invoice'),
+  'password-reset': join(root, 'workspaces/jump/templates/password-reset'),
   'every-block': fixture('every-block'),
   'loop-scope': fixture('loop-scope'),
   braces: fixture('braces'),
@@ -38,7 +39,7 @@ const invoice = (items: number, paid: boolean) => ({
 
 /** The sample of a starting point, with the hard text in every text field. */
 const hardened = (name: (typeof designs)[number], flags: boolean) => {
-  const { design, sample } = STARTERS[name];
+  const { design, sample } = starters[name];
   return Object.fromEntries(
     design.fields.map((field) => [
       field.name,
@@ -74,10 +75,10 @@ beforeAll(async () => {
   const loader = await createLoader(root);
   const loaded = [
     ...Object.entries(templates).map(([name, directory]) => [name, () => loader.load(directory)] as const),
-    ...designs.map((name) => [name, () => loader.design(name, STARTERS[name].design, STARTERS[name].sample)] as const),
+    ...designs.map((name) => [name, () => loader.design(name, starters[name].design, starters[name].sample)] as const),
   ];
   for (const [name, load] of loaded) {
-    const result = await compile(await load(), defaultTheme);
+    const result = await compile(await load(), jumpTheme);
     expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
     compiled.set(name, result);
   }

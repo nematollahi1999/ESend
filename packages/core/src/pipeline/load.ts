@@ -31,10 +31,17 @@ export interface LoadedTemplate {
   problems?: string[];
 }
 
+export interface DrawOptions {
+  /** Comments around each block of a visual design, for the editor. */
+  marks?: boolean;
+  /** A workspace's own blocks, which a visual design draws in place of the built-in ones. */
+  components?: Record<string, Component>;
+}
+
 export interface Loader {
-  load(directory: string): Promise<LoadedTemplate>;
+  load(directory: string, options?: DrawOptions): Promise<LoadedTemplate>;
   /** A visual design that is already in memory, as the editor has it. */
-  design(name: string, design: unknown, sample: unknown, options?: { marks?: boolean }): Promise<LoadedTemplate>;
+  design(name: string, design: unknown, sample: unknown, options?: DrawOptions): Promise<LoadedTemplate>;
   /** The default export of any TypeScript file in the repository. */
   module(path: string): Promise<unknown>;
   server: ViteDevServer;
@@ -61,7 +68,7 @@ export async function createLoader(root: string, options: { watch?: boolean } = 
     const [blocks, svelteServer] = await Promise.all([module('@mail/blocks/design'), module('svelte/server')]);
     const designTemplate = blocks.designTemplate as (
       input: unknown,
-      options?: { marks?: boolean },
+      options?: DrawOptions,
     ) => Pick<LoadedTemplate, 'component' | 'schema' | 'meta' | 'props' | 'problems'>;
     return { ...designTemplate(input, drawing), name, sample, render: svelteServer.render as typeof render };
   };
@@ -71,7 +78,7 @@ export async function createLoader(root: string, options: { watch?: boolean } = 
     design,
     close: () => server.close(),
     module: async (path) => ((await server.ssrLoadModule(resolve(root, path))) as Record<string, unknown>).default,
-    async load(directory) {
+    async load(directory, drawing) {
       const dir = resolve(root, directory);
       const file = (name: string) => join(dir, name);
       const visual = existsSync(file('design.json'));
@@ -82,7 +89,7 @@ export async function createLoader(root: string, options: { watch?: boolean } = 
         if (!existsSync(file(name))) throw new Error(`Template "${basename(dir)}" has no ${name}.`);
       }
       const json = (name: string) => JSON.parse(readFileSync(file(name), 'utf8')) as unknown;
-      if (visual) return design(basename(dir), json('design.json'), json('sample.json'));
+      if (visual) return design(basename(dir), json('design.json'), json('sample.json'), drawing);
       const [component, schema, meta, svelteServer] = await Promise.all([
         module(file('template.svelte')),
         module(file('schema.ts')),

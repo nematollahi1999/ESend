@@ -9,9 +9,11 @@ const HELP = `Usage: pnpm mail <command>
   preview [--port 3030]             Visual builder and live preview in the browser
   check [template]                  Check schemas, sample data, CSS and size
   export <template> --target <t>    handlebars, liquid or html, written to dist/exports/
-      [--workspace <name>]          Use the field names in workspaces/<name>/workspace.ts
       [--data <file.json>]          Data for --target html (default: sample.json)
   test-send <template> --to <addr>  Send through the SMTP server in .env (default: Mailpit)
+
+A template is named by itself or as <workspace>/<name>. --workspace <name> works with
+every command but preview, and picks that app's look, blocks and field names.
 `;
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
@@ -35,9 +37,9 @@ async function main(): Promise<number> {
   }
   switch (command) {
     case 'build':
-      return build({ root }, names);
+      return build({ root }, names, values.workspace);
     case 'check':
-      return check({ root }, names);
+      return check({ root }, names, values.workspace);
     case 'export': {
       if (names.length !== 1 || !values.target) throw new Error('Usage: pnpm mail export <template> --target <name>');
       return exportCommand({ root }, names[0]!, { target: values.target, workspace: values.workspace, data: values.data });
@@ -49,7 +51,7 @@ async function main(): Promise<number> {
     }
     case 'test-send': {
       if (names.length !== 1 || !values.to) throw new Error('Usage: pnpm mail test-send <template> --to <address>');
-      return testSend({ root }, names[0]!, values.to);
+      return testSend({ root }, names[0]!, values.to, undefined, values.workspace);
     }
     default:
       console.log(HELP);

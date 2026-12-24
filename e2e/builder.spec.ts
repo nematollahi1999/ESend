@@ -1,5 +1,5 @@
 // The visual builder in a real browser: once with the mouse and once with only the keyboard.
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { preview, type Preview } from '@mail/cli';
@@ -7,13 +7,24 @@ import { stubImages } from './images.ts';
 
 const root = join(import.meta.dirname, '..');
 const temporary = mkdtempSync(join(root, 'e2e/.tmp-'));
-const templatesDir = join(temporary, 'templates');
+// A copy of Jump without its templates, and a second app with nothing but a name.
+const workspacesDir = join(temporary, 'workspaces');
+const templatesDir = join(workspacesDir, 'jump/templates');
 let server: Preview;
 const trouble: string[] = [];
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
-  server = await preview({ root, templatesDir, outDir: join(temporary, 'dist'), log: () => {} }, 0);
+  mkdirSync(templatesDir, { recursive: true });
+  for (const file of ['workspace.ts', 'theme.ts', 'starters.ts']) {
+    cpSync(join(root, 'workspaces/jump', file), join(workspacesDir, 'jump', file));
+  }
+  mkdirSync(join(workspacesDir, 'plain'));
+  writeFileSync(
+    join(workspacesDir, 'plain/workspace.ts'),
+    "import { defineWorkspace } from '@mail/core/workspace';\nexport default defineWorkspace({ name: 'Plain app' });\n",
+  );
+  server = await preview({ root, workspacesDir, templatesDir: join(temporary, 'shared'), outDir: join(temporary, 'dist'), log: () => {} }, 0);
 });
 test.afterAll(async () => {
   await server.close();
@@ -287,7 +298,7 @@ test('fills either part of a new condition', async ({ page }) => {
 });
 
 test('finds templates on the dashboard', async ({ page }) => {
-  cpSync(join(root, 'templates/invoice'), join(templatesDir, 'invoice'), { recursive: true });
+  cpSync(join(root, 'workspaces/jump/templates/invoice'), join(templatesDir, 'invoice'), { recursive: true });
   await page.goto(server.url);
   const cards = page.getByRole('list', { name: 'Templates' }).getByRole('listitem');
   const card = (name: string) => cards.filter({ has: page.getByRole('heading', { name, exact: true }) });
@@ -313,7 +324,7 @@ test('finds templates on the dashboard', async ({ page }) => {
 
   await page.getByRole('button', { name: /^Written in code/ }).click();
   await expect(cards).toHaveCount(1);
-  await expect(card('invoice').getByRole('link', { name: 'Preview invoice' })).toHaveAttribute('href', '/preview?t=invoice');
+  await expect(card('invoice').getByRole('link', { name: 'Preview invoice' })).toHaveAttribute('href', '/preview?t=invoice&workspace=jump');
   await page.getByRole('button', { name: /^All templates/ }).click();
 
   // The whole card opens the template.
@@ -388,6 +399,30 @@ test('adds columns to a table, aligns them and styles a cell', async ({ page }) 
   const table = saved('table').root.children[1].children[2].props;
   expect(table.columns.map((c: { label?: string }) => c.label)).toEqual(['Plan', 'Price']);
   expect(table.rows.map((r: { cells: unknown[] }) => r.cells.length)).toEqual([2, 2]);
+});
+
+test('keeps each workspace to its own templates and look', async ({ page }) => {
+  await create(page, 'house-style');
+  await expect(email(page)).toContainText('OPERAVPS');
+
+  await page.getByRole('link', { name: 'Templates', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Workspace' }).selectOption({ label: 'Plain app' });
+  await expect(page.getByText('No templates yet')).toBeVisible();
+  await newTemplate(page).click();
+  // Another app has none of Jump's starting points.
+  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(3);
+  await page.getByLabel('Name').fill('welcome');
+  await page.getByRole('button', { name: 'Create template' }).click();
+  await expect(email(page)).toContainText('Plain app');
+  await expect(email(page)).not.toContainText('OPERAVPS');
+  await shot(page, 'plain-workspace');
+  expect(JSON.parse(readFileSync(join(workspacesDir, 'plain/templates/welcome/design.json'), 'utf8')).title).toBe('New email');
+
+  await page.reload();
+  await expect(email(page)).toContainText('Plain app');
+  await page.getByRole('link', { name: 'Templates', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Workspace' })).toHaveValue('plain');
+  await expect(page.getByRole('list', { name: 'Templates' }).getByRole('listitem')).toHaveCount(1);
 });
 
 test('made no script errors', () => {

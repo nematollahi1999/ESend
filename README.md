@@ -28,27 +28,82 @@ The Table block has any number of columns, each with its own heading, alignment 
 style. Its rows are typed by hand, or there is one for each entry of a list, such as the
 lines of an invoice.
 
-A visual template is a folder in `templates/` with `design.json` and `sample.json`. It uses
-the same blocks and compiler as a coded one, so `build`, `check`, `export` and `test-send`
-work on both. Commit these folders like any other source.
-
-The look of every email (colours, fonts, logo, footer) is the theme in
-`packages/core/src/theme.ts`. There is one theme for now.
+A visual template is a folder with `design.json` and `sample.json`. It uses the same
+blocks and compiler as a coded one, so `build`, `check`, `export` and `test-send` work on
+both. Commit these folders like any other source.
 
 It has no sign-in, database or history, answers only to this computer, and is not the web
 app of PRD Phase 6. It does not yet do: converting a design to code, loops other than a
 table's rows, bold or links inside a sentence, image upload, theme editing, or renaming and
 deleting templates (rename or delete the folder). Coded templates are preview only.
 
+## Workspaces
+
+A workspace is one app: its look, its templates and its own blocks. Choose it at the top
+left of the builder. `jump` holds the OperaVPS emails.
+
+```
+workspaces/jump/
+  workspace.ts          name, theme, starting points, field mappings
+  theme.ts              colours, fonts, logo, footer
+  starters.ts           what "New template" offers besides the common ones
+  templates/<name>/     this app's emails
+  blocks/<Block>.svelte optional: its own version of a block
+templates/<name>/       emails that several apps share
+```
+
+**Add a workspace.** A name is enough. The app gets a plain look.
+
+```ts
+// workspaces/qobly/workspace.ts
+import { defineWorkspace } from '@mail/core/workspace';
+
+export default defineWorkspace({ name: 'Qobly' });
+```
+
+**Give it a design system**, as far as it needs:
+
+1. **Theme.** Set only what differs from the plain one. A change reaches every template of
+   the workspace and no other.
+
+   ```ts
+   export default defineWorkspace({
+     name: 'Qobly',
+     theme: {
+       colors: { brand: '#7c3aed' },
+       logo: { src: 'https://qobly.example/logo.png', width: 40, alt: 'Qobly' },
+       footer: { lines: ['1 Example Street'], social: [] },
+     },
+   });
+   ```
+
+   `packages/core/src/theme.ts` lists everything a theme holds. Colours are six hex digits.
+
+2. **Own blocks.** A file in `blocks/` replaces the built-in block of the same name in that
+   workspace's visual templates. It takes the same properties as the one in
+   `packages/blocks/src`. These can be replaced: Container, Header, Section, Footer, Heading,
+   Text, Button, CodeBox, Notice, LinkList, LinkNote, Image, Divider and Spacer.
+
+Not possible yet: a workspace block of a new kind, with its own entry in the builder's
+panel, and replacing the parts of a table. Coded templates import `@mail/blocks` directly,
+so a `blocks/` file does not reach them. These files are code that runs on your computer:
+review them like any other source.
+
+**Share a template.** Put it in `templates/` and name it in each workspace:
+`shared: ['password-reset']`. It is built in each workspace's look.
+
 ## Commands
 
 | Command | Does |
 |---|---|
-| `pnpm mail build [template]` | Writes `email.html`, `email.txt` and `compiled.json` to `dist/<template>/` |
+| `pnpm mail build [template]` | Writes `email.html`, `email.txt` and `compiled.json` to `dist/<workspace>/<template>/` |
 | `pnpm mail preview [--port 3030]` | The visual builder, and at `/preview` coded templates with live reload |
 | `pnpm mail check [template]` | Checks schemas, sample data, CSS and size |
 | `pnpm mail test-send <template> --to <address>` | Sends it, filled with sample data |
 | `pnpm mail export <template> --target <handlebars\|liquid\|html>` | Writes it to `dist/exports/` |
+
+Name a template by itself or as `<workspace>/<name>`. `--workspace <name>` limits a command
+to one app.
 
 `test-send` reads `.env` (copy `.env.example`). Without one it uses Mailpit on port 1025:
 
@@ -62,13 +117,16 @@ Each export is four files in `dist/exports/<workspace>/<template>/<target>/`: `e
 `email.txt`, `subject.txt` and `preview.txt`. `--target html` fills the email with
 `sample.json`, or with `--data <file.json>`.
 
-To use an app's own field names, add `workspaces/<name>/workspace.ts` and pass
-`--workspace <name>`:
+A workspace's own templates are exported with their field names as they are. A shared
+template is exported for an app with `--workspace <name>`, and then every field it needs is
+mapped to the app's name in `workspace.ts`:
 
 ```ts
 import { defineWorkspace } from '@mail/core/workspace';
 
 export default defineWorkspace({
+  name: 'Shop',
+  shared: ['invoice'],
   mappings: {
     invoice: {
       liquid: {
@@ -98,7 +156,8 @@ An exported template runs inside your app, without the checks that `fill` makes.
 
 ## Writing a template
 
-A template is a folder in `templates/`, named with small letters and hyphens, with four
+A template is a folder in `workspaces/<name>/templates/` (or `templates/`, to share it),
+named with small letters and hyphens, with four
 files:
 
 | File | Holds |

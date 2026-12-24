@@ -1,18 +1,17 @@
 import { checkData, fill } from '@mail/core';
-import { buildTemplate, report, selectTemplates, withLoader, type Options } from '../project.ts';
+import { buildTemplate, entryLabel, report, selectTemplates, withLoader, type Options } from '../project.ts';
 
 /** Gmail clips larger emails. */
 export const SIZE_LIMIT = 100 * 1024;
 
 /** Checks schemas, sample data, CSS and size. Returns the exit code. */
-export async function check(options: Options, names: string[]): Promise<number> {
+export async function check(options: Options, names: string[], workspace?: string): Promise<number> {
   const log = options.log ?? console.log;
-  const selected = selectTemplates(options, names);
-
   return withLoader(options.root, async (loader) => {
     let failed = 0;
-    for (const name of selected) {
-      const result = await buildTemplate(loader, options, name);
+    for (const entry of await selectTemplates(loader, options, names, workspace)) {
+      const name = entryLabel(entry);
+      const result = await buildTemplate(loader, entry);
       report(log, name, result.diagnostics);
       const errors: string[] = [];
       let size = 0;

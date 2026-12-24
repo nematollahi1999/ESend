@@ -27,7 +27,7 @@
     exported = undefined;
     try {
       if (!(await editor.save())) throw new Error(editor.saveError);
-      exported = await api<Exported>('POST', `/api/designs/${editor.name}/export`, { target });
+      exported = await api<Exported>('POST', editor.address(`/api/designs/${editor.name}/export`), { target });
     } catch (problem) {
       error = (problem as Error).message;
     } finally {
