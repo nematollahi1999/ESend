@@ -1,17 +1,19 @@
 # Email template platform
 
-Internal tool. Staff design emails in Svelte and Tailwind, and other apps use them through exports or a render API.
+> **The PRD changed on 24 December 2026.** Read [docs/PRD-CHANGES.md](docs/PRD-CHANGES.md) first. This is no longer an internal staff tool.
 
-**Read `docs/PRD.md` before any work.** It holds the phases, rules and acceptance tests. This file is only a summary.
+A web app for transactional emails. Each workspace has its own design system, and its emails are built from blocks and used through an API or exports.
+
+**Read [docs/PRD.md](docs/PRD.md) before any work.** It holds the milestones, rules and acceptance tests. This file is only a summary.
 
 ## Working rules
 
-- Work on one phase at a time. Stop at each Owner check and wait for a go-ahead.
-- Current phase: **2, without the WHMCS export** (the owner allowed this exception to the PRD order on 24 December 2026). Still outstanding: the Phase 0 WHMCS answers and the Phase 1 check in real email clients. The owner also allowed, on 24 December 2026, a local-only visual builder ahead of Phase 6 (no web app, database or sign-in); the Phase 0 to 2 checks are still open. On 24 December 2026 the owner also asked for workspaces early (the theme and file parts of Phase 3; not translations or right-to-left) and for a list of merge fields to insert in the builder. Do not offer a `whmcs` export target until `docs/whmcs-findings.md` exists. (Update this line when the owner approves a phase.)
+- Work on one milestone at a time. Stop at each Owner check and wait for a go-ahead.
+- Current milestone: **1, design system. Not started.** (Update this line when the owner approves a milestone.)
 - Write the test from "Done when" before the feature. Never weaken a test to make it pass.
 - Report failures and skipped checks plainly.
 - Ask before adding a significant dependency or changing the stack.
-- Keep commits small, with the phase in the message, such as `phase 1: inline resolved css`.
+- Keep commits small, with the milestone in the message, such as `m1: add spacing scale`.
 
 ## Architecture
 
@@ -19,7 +21,8 @@ Internal tool. Staff design emails in Svelte and Tailwind, and other apps use th
 - The command line, API and editors are thin layers over `core`.
 - Compiled templates hold neutral tokens. Only an export writes Smarty, Handlebars or Liquid.
 - API requests fill compiled templates. They never compile.
-- One app is one folder, `workspaces/<name>/`: `workspace.ts`, `templates/` and optionally `blocks/`. Root `templates/` is for templates several apps share. Nothing brand-specific goes in `packages/`.
+- Users of the web app supply data, never Svelte, CSS or HTML.
+- File workspaces (`workspaces/<name>/`) and `templates/` are for development and tests. Nothing brand-specific goes in `packages/`.
 
 ## Known traps
 
@@ -33,7 +36,7 @@ Internal tool. Staff design emails in Svelte and Tailwind, and other apps use th
 - **Svelte's `{#if}` and `{#each}`** run at compile time. Use `<If>` and `<Each>` for customer data.
 - **Svelte's custom renderer** is experimental and not needed. Use `render()` from `svelte/server`.
 
-## For the WHMCS export (not built yet)
+## For the WHMCS export (parked, see the PRD)
 
 - In Smarty, a missing optional field renders empty but raises PHP warnings.
 - The button address needs two fields (`$whmcs_url` and `$invoice_id`, to be confirmed). A field mapping cannot express that yet.
@@ -49,5 +52,6 @@ Internal tool. Staff design emails in Svelte and Tailwind, and other apps use th
 ## Security
 
 - Never run user-written Svelte in the web process. `node:vm` is not a sandbox.
-- Never log template data, recipient addresses or API keys.
+- Never put template data, recipient addresses or API keys in application logs.
+- Every query is limited to the caller's workspace.
 - Never test against the live WHMCS.

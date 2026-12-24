@@ -1,7 +1,8 @@
 # Email template platform
 
-Design an email once, in Svelte and Tailwind, and use it from any app. The requirements
-are in [PRD.md](PRD.md). Built so far: the compiler, blocks, two templates, the command
+Design transactional emails for each of your apps, each with its own look. The plan is in
+[docs/PRD.md](docs/PRD.md); it [changed](docs/PRD-CHANGES.md) on 24 December 2026, and the
+web app it describes is not built yet. Built so far: the compiler, blocks, two templates, the command
 line, exports to Handlebars, Liquid and plain HTML, and a visual builder that runs on
 your own computer. The WHMCS export is not available
 yet: it waits for the answers in [spikes/whmcs/CHECKLIST.md](spikes/whmcs/CHECKLIST.md).
@@ -32,8 +33,8 @@ A visual template is a folder with `design.json` and `sample.json`. It uses the 
 blocks and compiler as a coded one, so `build`, `check`, `export` and `test-send` work on
 both. Commit these folders like any other source.
 
-It has no sign-in, database or history, answers only to this computer, and is not the web
-app of PRD Phase 6. It does not yet do: converting a design to code, loops other than a
+It has no sign-in, database or history, answers only to this computer, and is not yet the
+web app in the PRD. It does not yet do: converting a design to code, loops other than a
 table's rows, bold or links inside a sentence, image upload, theme editing, or renaming and
 deleting templates (rename or delete the folder). Coded templates are preview only.
 
