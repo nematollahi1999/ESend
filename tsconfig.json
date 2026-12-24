@@ -29,6 +29,7 @@
     "packages/*/src/**/*",
     "packages/*/test/**/*",
     "templates/**/*",
+    "workspaces/**/*",
     "e2e/**/*",
     "*.config.ts"
   ]

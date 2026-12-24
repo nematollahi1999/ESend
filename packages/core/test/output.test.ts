@@ -6,6 +6,7 @@ import { compile, createLoader, defaultTheme, fill, type Compiled, type LoadedTe
 const root = join(import.meta.dirname, '../../..');
 const directories = {
   invoice: join(root, 'templates/invoice'),
+  'password-reset': join(root, 'templates/password-reset'),
   'every-block': join(import.meta.dirname, 'fixtures/every-block'),
 };
 

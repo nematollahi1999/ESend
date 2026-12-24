@@ -1,9 +1,12 @@
 // Regression tests for PRD section 7, "Facts already tested".
-// Facts 4 to 6 concern Smarty, Handlebars and Liquid and arrive with the exports in Phase 2.
 import { join } from 'node:path';
+import Handlebars from 'handlebars';
+import { Liquid } from 'liquidjs';
 import type { Component } from 'svelte';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createLoader, type Loader } from '@mail/core';
+import { createLoader, exportTemplate, toFields, type Compiled, type Loader } from '@mail/core';
+import { z } from '@mail/core/schema';
+import { renderSmarty } from './smarty.ts';
 import { mso } from '@mail/core/outlook';
 import { evaluateCalc } from '../src/css/calc.ts';
 import { flattenCss } from '../src/css/stylesheet.ts';
@@ -66,5 +69,59 @@ describe('Outlook comments', () => {
   it('are not touched by juice, so blocks write those styles themselves', () => {
     const html = '<!--[if mso]><p class="a">x</p><![endif]-->';
     expect(inlineCss(html, '.a { color: red }')).toBe(html);
+  });
+});
+
+// Facts 4 to 6, which need the exports.
+const exportSource: Compiled = {
+  name: 'facts',
+  version: '1.0.0',
+  html: '<body><style>.a{color:red}</style><p>[[v:value]]</p><table><tbody><!--tpl:each rows row--><tr><td>[[v:row.n]]</td></tr><!--tpl:/each--></tbody></table></body>',
+  text: '',
+  subject: '',
+  preview: '',
+  schema: toFields(z.object({ value: z.string(), rows: z.array(z.object({ n: z.string() })) })),
+  diagnostics: [],
+};
+const exportData = { value: '<b>', rows: [{ n: '1' }, { n: '2' }] };
+
+describe('fact 4: only Handlebars escapes by default', () => {
+  it('shows the difference', () => {
+    expect(Handlebars.compile('{{value}}')(exportData)).toBe('&lt;b&gt;');
+    expect(new Liquid().parseAndRenderSync('{{ value }}', exportData)).toBe('<b>');
+    expect(renderSmarty([{ template: '{$value}', data: exportData }])[0]!.output).toBe('<b>');
+  });
+
+  it('is why the Smarty and Liquid exports add escaping', () => {
+    const smarty = exportTemplate(exportSource, { language: 'smarty' }).html;
+    const liquid = exportTemplate(exportSource, { language: 'liquid' }).html;
+    expect(renderSmarty([{ template: smarty, data: exportData }])[0]!.output).toContain('<p>&lt;b&gt;</p>');
+    expect(new Liquid().parseAndRenderSync(liquid, exportData)).toContain('<p>&lt;b&gt;</p>');
+  });
+});
+
+describe('fact 5: compact CSS crashes Smarty', () => {
+  it('fails without {literal} and renders in the export', () => {
+    const exported = exportTemplate(exportSource, { language: 'smarty' }).html;
+    const [bare, wrapped] = renderSmarty([
+      { template: '<style>.a{color:red}</style>', data: {} },
+      { template: exported, data: exportData },
+    ]);
+    expect(bare!.error).toBeDefined();
+    expect(wrapped!.output).toContain('<style>.a{color:red}</style>');
+  });
+});
+
+describe('fact 6: loop tags inside HTML comments work', () => {
+  it.each(['smarty', 'handlebars', 'liquid'] as const)('%s', (language) => {
+    const exported = exportTemplate(exportSource, { language }).html;
+    expect(exported).toMatch(/<!--\{.*(each|for)/);
+    const output =
+      language === 'smarty'
+        ? renderSmarty([{ template: exported, data: exportData }])[0]!.output!
+        : language === 'handlebars'
+          ? Handlebars.compile(exported)(exportData)
+          : (new Liquid().parseAndRenderSync(exported, exportData) as string);
+    expect(output.match(/<tr><td>\d<\/td><\/tr>/g)).toEqual(['<tr><td>1</td></tr>', '<tr><td>2</td></tr>']);
   });
 });

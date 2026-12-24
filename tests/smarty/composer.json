@@ -1,0 +1,7 @@
+{
+  "name": "mail/smarty-tests",
+  "description": "Renders Smarty exports with real Smarty, for the tests only.",
+  "type": "project",
+  "require": { "php": ">=8.4", "smarty/smarty": "4.6.*" },
+  "config": { "platform": { "php": "8.4.0" } }
+}
