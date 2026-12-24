@@ -39,7 +39,7 @@ export async function exportCommand(options: Options, name: string, wanted: Expo
     try {
       const exported =
         target === 'html'
-          ? exportFilled(result.compiled, data ? JSON.parse(readFileSync(resolve(options.root, data), 'utf8')) : result.template.sample)
+          ? exportFilled(result.compiled, data ? readData(resolve(options.root, data)) : result.template.sample)
           : exportTemplate(result.compiled, {
               language: target as Language,
               // With a workspace, a template it has no mapping for is missing every field.
@@ -63,6 +63,17 @@ export async function exportCommand(options: Options, name: string, wanted: Expo
       return 1;
     }
   });
+}
+
+/** The parser's own message quotes the file, which may hold customer data. */
+function readData(path: string): unknown {
+  const text = readFileSync(path, 'utf8');
+  try {
+    return JSON.parse(text);
+  } catch {
+    // eslint-disable-next-line preserve-caught-error -- the cause would carry the data.
+    throw new Error('The --data file is not valid JSON.');
+  }
 }
 
 async function loadWorkspace(loader: Loader, options: Options, name: string) {

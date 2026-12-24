@@ -204,6 +204,17 @@ describe('export', () => {
     expect(written('default/password-reset/html/email.html')).toContain('Hi Nasrin,');
   });
 
+  it('never repeats the contents of a data file it cannot read', async () => {
+    const data = join(out, 'broken.json');
+    writeFileSync(data, '{ "customer": { "firstName": SECRETNAME } }');
+    const failure = await run('password-reset', { target: 'html', data }).then(
+      () => undefined,
+      (problem: Error) => problem,
+    );
+    expect(failure?.message).toBe('The --data file is not valid JSON.');
+    expect(String(failure?.cause ?? '')).not.toContain('SECRETNAME');
+  });
+
   it('does not offer WHMCS before Phase 0 is answered', async () => {
     await expect(run('invoice', { target: 'whmcs' })).rejects.toThrow('spikes/whmcs/CHECKLIST.md');
   });
