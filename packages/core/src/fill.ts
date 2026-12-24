@@ -3,7 +3,7 @@ import { escapeHtml, stripLineBreaks } from './html.ts';
 import { toPlainText } from './pipeline/text.ts';
 import type { Fields } from './schema.ts';
 import { lookupField, type Scope } from './scope.ts';
-import { parseTokens, type Node } from './tokens-tree.ts';
+import { joinControlLines, parseTokens, type Node } from './tokens-tree.ts';
 
 export interface Fillable {
   html: string;
@@ -70,8 +70,7 @@ export function fill(compiled: Fillable, data: unknown): Filled {
   if (issues.length) throw new FillError(issues);
   const run = (source: string, mode: Mode) => render(parseTokens(source), compiled.schema, data as Data, mode);
 
-  // A condition or loop token alone on its line takes the line break with it.
-  const text = compiled.text.replace(/^(<!--tpl:[^>]*-->)\n/gm, '$1');
+  const text = joinControlLines(compiled.text);
   return {
     html: run(compiled.html, 'html'),
     text: run(text, 'text').replace(/\n{3,}/g, '\n\n').trim(),

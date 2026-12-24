@@ -14,6 +14,9 @@ const TOKEN = new RegExp(
 
 export class TokenError extends Error {}
 
+/** In plain text, a condition or loop token alone on its line takes the line break with it. */
+export const joinControlLines = (text: string) => text.replace(/^(<!--tpl:[^>]*-->)\n/gm, '$1');
+
 export function parseTokens(source: string): Node[] {
   const root: Node[] = [];
   const open: { node: Extract<Node, { kind: 'if' | 'each' }>; parent: Node[] }[] = [];
