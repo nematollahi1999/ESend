@@ -7,7 +7,7 @@ Internal tool. Staff design emails in Svelte and Tailwind, and other apps use th
 ## Working rules
 
 - Work on one phase at a time. Stop at each Owner check and wait for a go-ahead.
-- Current phase: **2, without the WHMCS export** (the owner allowed this exception to the PRD order on 24 December 2026). Still outstanding: the Phase 0 WHMCS answers and the Phase 1 check in real email clients. Do not offer a `whmcs` export target until `docs/whmcs-findings.md` exists. (Update this line when the owner approves a phase.)
+- Current phase: **2, without the WHMCS export** (the owner allowed this exception to the PRD order on 24 December 2026). Still outstanding: the Phase 0 WHMCS answers and the Phase 1 check in real email clients. The owner also allowed, on 24 December 2026, a local-only visual builder ahead of Phase 6 (no web app, database or sign-in); the Phase 0 to 2 checks are still open. Do not offer a `whmcs` export target until `docs/whmcs-findings.md` exists. (Update this line when the owner approves a phase.)
 - Write the test from "Done when" before the feature. Never weaken a test to make it pass.
 - Report failures and skipped checks plainly.
 - Ask before adding a significant dependency or changing the stack.
