@@ -113,10 +113,9 @@
 
 {#each fields as field (field.name)}
   <fieldset class="data-field">
-    <legend>{field.name}</legend>
+    <legend>{field.name} <span class="badge">{KINDS[field.type]}</span></legend>
     <div class="field-head">
       <input aria-label={`Name of ${field.name}`} value={field.name} onchange={(event) => rename(field.name, event.currentTarget)} />
-      <span class="badge">{KINDS[field.type]}</span>
       <button type="button" disabled={editor.used.has(field.name)} title={editor.used.has(field.name) ? 'The email uses this field.' : 'Delete'} aria-label={`Delete field ${field.name}`} onclick={() => removeField(field)}><Icon name="trash" size={14} /></button>
     </div>
     {#if field.type === 'boolean'}

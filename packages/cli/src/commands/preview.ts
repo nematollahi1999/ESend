@@ -115,8 +115,8 @@ function page(
   const frame = (label: string, width: number) =>
     `<figure><figcaption>${label}, ${width}px</figcaption><iframe sandbox title="${label} preview" width="${width}" height="800" src="/email?t=${encodeURIComponent(name)}"></iframe></figure>`;
   const list = diagnostics.length
-    ? `<ul>${diagnostics.map((d) => `<li class="${d.severity}"><strong>${d.severity}</strong> ${escapeHtml(d.message)}</li>`).join('')}</ul>`
-    : '<p>No errors or warnings.</p>';
+    ? `<ul class="card">${diagnostics.map((d) => `<li class="${d.severity}"><strong>${d.severity}</strong> ${escapeHtml(d.message)}</li>`).join('')}</ul>`
+    : '<p class="card">No errors or warnings.</p>';
   const size = email ? `${(Buffer.byteLength(email.html, 'utf8') / 1024).toFixed(1)} KB` : 'not built';
 
   return `<!doctype html>
@@ -125,26 +125,39 @@ function page(
 <meta charset="utf-8">
 <title>Preview: ${escapeHtml(name)}</title>
 <style>
-  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; color: #1f2933; }
-  nav a { margin-right: 12px; }
-  nav a[aria-current] { font-weight: 700; }
-  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
-  figure { margin: 0; }
-  iframe { border: 1px solid #d9dee5; background: #fff; }
-  pre { background: #f2f4f7; padding: 16px; white-space: pre-wrap; max-width: 700px; }
+  :root { --ink: #0f172a; --muted: #526077; --line: #e2e8f0; --navy: #0f172a; --accent: #0f766e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f6; color: var(--ink); font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 24px; background: var(--navy); }
+  nav a { padding: 5px 12px; border-radius: 8px; color: #cbd5e1; font-weight: 500; text-decoration: none; }
+  nav a:hover { background: #1e293b; color: #fff; }
+  nav a[aria-current] { background: var(--accent); color: #fff; font-weight: 650; }
+  a:focus-visible { outline: 2px solid #2dd4bf; outline-offset: 2px; }
+  main { padding: 24px; }
+  h1 { margin: 0 0 12px; font-size: 22px; }
+  h2 { margin: 20px 0 8px; font-size: 14px; }
+  .card { max-width: 1120px; margin: 0; padding: 12px 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42 / 0.06); }
+  ul.card { list-style: none; }
+  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-top: 20px; }
+  figure { margin: 0; overflow: hidden; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 6px 20px rgb(15 23 42 / 0.09); }
+  figcaption { padding: 6px 12px; background: #f8fafc; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 600; }
+  iframe { display: block; border: 0; background: #fff; }
+  pre { white-space: pre-wrap; }
   .error strong { color: #b42318; }
-  .warning strong { color: #8a5a00; }
+  .warning strong { color: #92580a; }
 </style>
 </head>
 <body>
-<nav><a href="/">← Builder</a> ${links}</nav>
+<nav aria-label="Templates"><a href="/">← Builder</a> ${links}</nav>
+<main>
 <h1>${escapeHtml(name)}</h1>
-<p>Subject: ${escapeHtml(email?.subject ?? '')}<br>Preview text: ${escapeHtml(email?.preview ?? '')}<br>Size: ${size}</p>
+<p class="card">Subject: ${escapeHtml(email?.subject ?? '')}<br>Preview text: ${escapeHtml(email?.preview ?? '')}<br>Size: ${size}</p>
 <h2>Diagnostics</h2>
 ${list}
 <div class="frames">${frame('Desktop', 700)}${frame('Mobile', 375)}</div>
 <h2>Plain text</h2>
-<pre>${escapeHtml(email?.text ?? '')}</pre>
+<pre class="card">${escapeHtml(email?.text ?? '')}</pre>
+</main>
 <script>new EventSource('/events').onmessage = () => location.reload();</script>
 </body>
 </html>`;
