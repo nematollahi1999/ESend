@@ -42,8 +42,9 @@
       editor.save();
       return;
     }
-    // A text box has its own undo.
-    if ((event.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
+    // A plain input has its own undo. A box with field tags does not: the browser's
+    // would not know about a tag, so the builder's undo serves there too.
+    if ((event.target as HTMLElement).closest('input, textarea')) return;
     if (key === 'z' || key === 'y') {
       event.preventDefault();
       if (key === 'y' || event.shiftKey) editor.redo();

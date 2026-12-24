@@ -2,6 +2,8 @@
      They are chosen from a list, so nobody types a token. -->
 <script lang="ts">
   import { looksLikeToken, type Segment } from '@mail/blocks/design/model';
+  import { getContext } from 'svelte';
+  import type { Editor } from './editor.svelte.ts';
   import FieldPicker from './FieldPicker.svelte';
 
   let {
@@ -20,6 +22,8 @@
     hint?: string;
     onchange: (value: Segment[]) => void;
   } = $props();
+
+  const editor = getContext<Editor>('editor');
 
   let box: HTMLDivElement;
   let caret: Range | undefined;
@@ -52,6 +56,14 @@
   $effect(() => {
     if (JSON.stringify(read(box)) !== JSON.stringify(value)) {
       box.replaceChildren(...value.map((p) => ('text' in p ? document.createTextNode(p.text) : chip(p.field))));
+      // The old cursor went with the old pieces. The end is where it is least surprising.
+      caret = document.createRange();
+      caret.selectNodeContents(box);
+      caret.collapse(false);
+      if (document.activeElement === box) {
+        getSelection()?.removeAllRanges();
+        getSelection()?.addRange(caret.cloneRange());
+      }
     }
   });
 
@@ -80,6 +92,15 @@
     emit();
   }
 
+  /** Formatting and new lines are refused. Undo from a menu is the builder's too. */
+  function beforeinput(event: InputEvent) {
+    const { inputType } = event;
+    if (!/^(format|history|insertParagraph|insertLineBreak)/.test(inputType)) return;
+    event.preventDefault();
+    if (inputType === 'historyUndo') editor.undo();
+    if (inputType === 'historyRedo') editor.redo();
+  }
+
   function paste(event: ClipboardEvent) {
     event.preventDefault();
     const text = event.clipboardData?.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' ');
@@ -106,7 +127,7 @@
       onmouseup={remember}
       onblur={remember}
       onkeydown={(event) => event.key === 'Enter' && event.preventDefault()}
-      onbeforeinput={(event) => /^(format|insertParagraph|insertLineBreak)/.test(event.inputType) && event.preventDefault()}
+      onbeforeinput={beforeinput}
       onpaste={paste}
       ondrop={(event) => event.preventDefault()}
     ></div>

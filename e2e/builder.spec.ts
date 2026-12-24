@@ -512,6 +512,32 @@ test('puts a field from the + button where the cursor is, as one step to undo', 
   await expect(email(page)).toContainText('Due 5 January 2027 in full.Sara');
 });
 
+test('removes a tag with Backspace, and undoes an insert from the keyboard', async ({ page }) => {
+  await create(page, 'merge-keys');
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'Text').click();
+  const text = box(page, 'Text');
+  await text.fill('Due  in full.');
+  await cursorAfter(page, 4);
+  await pick(page, 'Text', 'invoice_date_due');
+  await page.keyboard.press('Backspace');
+  await expect(text).toHaveText('Due  in full.');
+  await expect(email(page)).not.toContainText('5 January 2027');
+
+  await pick(page, 'Text', 'invoice_num');
+  await expect(text).toHaveText('Due invoice_num in full.');
+  await page.keyboard.press('Control+z');
+  await expect(text).toHaveText('Due  in full.');
+  // Again brings the tag back that Backspace removed, and nothing else.
+  await page.keyboard.press('Control+z');
+  await expect(text).toHaveText('Due invoice_date_due in full.');
+  await page.keyboard.press('Control+Shift+Z');
+  await expect(text).toHaveText('Due  in full.');
+  // Typing goes on at the end of what undo put there.
+  await page.keyboard.type(' Thanks.');
+  await expect(text).toHaveText('Due  in full. Thanks.');
+});
+
 test('takes fields in titles, column headings and links, and keeps them in use', async ({ page }) => {
   await create(page, 'merge-lines');
   await row(page, /^Text Hi/).click();
