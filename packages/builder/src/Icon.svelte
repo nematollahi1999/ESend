@@ -36,9 +36,8 @@
     Image: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15.5 9h.01',
     Divider: 'M4 12h16 M9 7h6 M9 17h6',
     Spacer: 'M5 4h14 M5 20h14 M12 8v8 M9.5 10.5 12 8l2.5 2.5 M9.5 13.5 12 16l2.5-2.5',
-    ItemList: 'M4 5h16v14H4z M4 10h16 M4 14.5h16 M10 10v9',
+    Table: 'M4 5h16v14H4z M4 10h16 M4 14.5h16 M10 10v9',
     CodeBox: 'M4 6h16v12H4z M8 10.5v3 M12 10.5v3 M16 10.5v3',
-    Details: 'M4 5h16v14H4z M4 9.5h16 M9 9.5V19',
     Notice: 'M4 5h16v14H4z M12 11v4.5 M12 8.5h.01',
     Links: 'M9 7h11 M9 12h11 M9 17h11 M4.5 7h.01 M4.5 12h.01 M4.5 17h.01',
   } satisfies Record<string, string> & Record<BlockName, string>;

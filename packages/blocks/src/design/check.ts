@@ -51,11 +51,25 @@ export function checkDesign(design: Design): Problem[] {
     }
     if (node.block === 'Image') address(path, props.src, 'This image has no address yet.');
     if (node.block === 'CodeBox' && !props.text?.length) say('This code box is empty.');
-    if (node.block === 'Details') {
-      if (!props.rows?.length) say('Add a row to this table.');
-      for (const row of props.rows ?? []) {
-        text(path, row.value);
-        if (row.link) address(path, row.link, '');
+    if (node.block === 'Table') {
+      const columns = props.columns ?? [];
+      if (props.source === 'list') {
+        const list = fields.get(props.items ?? '');
+        if (list?.type !== 'list') say('Choose which list this table shows.');
+        else {
+          if (!columns.length) say('Add a column to this table.');
+          for (const column of columns) {
+            if (!column.field) say('Choose a list field for every column.');
+            else if (!list.fields.some((f) => f.name === column.field)) say(`The list "${list.name}" has no field "${column.field}".`);
+          }
+        }
+      } else {
+        if (!columns.length) say('Add a column to this table.');
+        if (!props.rows?.length) say('Add a row to this table.');
+        for (const cell of (props.rows ?? []).flatMap((row) => row.cells.slice(0, columns.length))) {
+          text(path, cell.value);
+          if (cell.link) address(path, cell.link, '');
+        }
       }
     }
     if (node.block === 'Notice') {
@@ -72,18 +86,6 @@ export function checkDesign(design: Design): Problem[] {
     }
     if (node.block === 'If' && fields.get(props.field ?? '')?.type !== 'boolean') {
       say(props.field && !fields.has(props.field) ? missing(props.field) : 'Choose the true/false field this condition uses.');
-    }
-    if (node.block === 'ItemList') {
-      const list = fields.get(props.items ?? '');
-      if (list?.type !== 'list') say('Choose which list this table shows.');
-      else {
-        for (const column of props.columns ?? []) {
-          if (!list.fields.some((f) => f.name === column.field)) {
-            say(`The list "${list.name}" has no field "${column.field}".`);
-          }
-        }
-        if (!props.columns?.length) say('Add a column to this list table.');
-      }
     }
     if (node.block === 'Row') {
       const wanted = ROW_LAYOUTS[props.layout ?? 'half'].widths.length;

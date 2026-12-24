@@ -1,9 +1,9 @@
 <script lang="ts">
   import {
     Button,
+    Cell,
     CodeBox,
     Column,
-    Detail,
     Details,
     Divider,
     Footer,
@@ -17,8 +17,10 @@
     Row,
     Section,
     Spacer,
+    TableHead,
     Text,
   } from '../index.ts';
+  import { isNarrow } from '../table.ts';
   import { If, v } from '@mail/core/tokens';
   import Self from './Node.svelte';
   import Placeholder from './Placeholder.svelte';
@@ -41,6 +43,9 @@
   const address = (link: Link) => ('url' in link ? link.url : v(link.field));
   const written = (pieces: Segment[] = []) => pieces.map((p) => ('text' in p ? p.text : v(p.field))).join('');
 
+  const columns = () => settings().columns ?? [];
+  const headed = () => columns().some((column) => column.label);
+
   const columnWidth = (i: number) => ROW_LAYOUTS[settings().layout ?? 'half'].widths[i] ?? 199;
 
   // An unfinished block is left out. The build fails anyway, and the editor shows a
@@ -49,9 +54,9 @@
     if (!context.broken.has(path)) return true;
     if (node.block === 'Button') return context.marks && !!settings().label?.length;
     if (node.block === 'Image') return false;
-    if (node.block === 'ItemList' || node.block === 'If') return false;
+    if (node.block === 'Table' || node.block === 'If') return false;
     // Unfinished, these would name a field or link that does not exist.
-    if (node.block === 'Details' || node.block === 'Notice' || node.block === 'Links') return false;
+    if (node.block === 'Notice' || node.block === 'Links') return false;
     return true;
   };
 </script>
@@ -120,16 +125,27 @@
   <Divider />
 {:else if node.block === 'Spacer'}
   <Spacer height={settings().height} />
-{:else if node.block === 'ItemList'}
-  <ItemList items={settings().items!} columns={settings().columns ?? []} />
-{:else if node.block === 'CodeBox'}
-  <CodeBox caption={settings().caption || undefined}><Rich pieces={settings().text} links={context.links} /></CodeBox>
-{:else if node.block === 'Details'}
+{:else if node.block === 'Table' && settings().source === 'list'}
+  <ItemList title={settings().title || undefined} items={settings().items!} columns={columns().map((c) => ({ ...c, label: c.label ?? '' }))} />
+{:else if node.block === 'Table'}
   <Details title={settings().title || undefined}>
-    {#each settings().rows ?? [] as row, i (i)}
-      <Detail label={row.label} tone={row.tone} href={row.link ? address(row.link) : undefined} first={i === 0}><Rich pieces={row.value} links={context.links} /></Detail>
+    {#if headed()}<TableHead columns={columns()} />{/if}
+    {#each settings().rows ?? [] as row, r (r)}
+      <tr>
+        {#each columns() as column, c (c)}
+          {const cell = $derived(row.cells[c])}
+          <Cell
+            tone={cell?.tone ?? column.tone}
+            align={column.align}
+            href={cell?.link ? address(cell.link) : undefined}
+            line={r > 0 || headed()}
+            narrow={isNarrow(columns(), c)}><Rich pieces={cell?.value} links={context.links} /></Cell>
+        {/each}
+      </tr>
     {/each}
   </Details>
+{:else if node.block === 'CodeBox'}
+  <CodeBox caption={settings().caption || undefined}><Rich pieces={settings().text} links={context.links} /></CodeBox>
 {:else if node.block === 'Notice'}
   <Notice
     variant={settings().variant as 'note' | 'tint' | 'help' | 'danger' | undefined}

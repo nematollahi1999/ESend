@@ -284,12 +284,12 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .insert ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
 .insert button { min-height: 26px; padding: 0 8px; font-size: 12px; }
 .field-head, .list-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
-.field-head button, .list-row button, .column-row button { flex: none; width: 32px; padding: 0; color: var(--muted); }
+.field-head button, .list-row button { flex: none; width: 32px; padding: 0; color: var(--muted); }
 .field-head button[type='submit'] { width: auto; padding: 0 10px; color: inherit; }
 .field-head select { width: auto; }
 .data-field { background: var(--subtle); }
 .data-field summary { cursor: pointer; font-size: 12px; font-weight: 600; }
-.data-field > button, .column-row ~ button, .repeat ~ button { margin-top: 6px; }
+.data-field > button, .repeat ~ button { margin-top: 6px; }
 .repeat { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .repeat > input, .repeat .field-head { margin-bottom: 6px; }
 .repeat label, .repeat .field { margin-bottom: 0; }
@@ -298,11 +298,11 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .need .hint { margin: 4px 0 8px; }
 .new-field { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line); }
 .new-field h3 { margin-top: 12px; }
-.column-row { display: grid; grid-template-columns: minmax(0, 1fr) 60px 32px; grid-template-areas: 'title title remove' 'field align align'; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.column-row input { grid-area: title; }
-.column-row select:first-child { grid-area: field; }
-.column-row select:nth-of-type(2) { grid-area: align; }
-.column-row button { grid-area: remove; }
+.column-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.column-row select:nth-child(3) { grid-column: 1 / -1; }
+.repeat > .field-head .label { flex: 1; font-size: 13px; font-weight: 600; }
+.more { margin-top: 6px; font-size: 12px; }
+.more summary { color: var(--muted); font-weight: 600; cursor: pointer; }
 .move { display: flex; flex-direction: column; align-items: flex-end; margin-top: 18px; border-top: 1px solid var(--line); }
 .move label { align-self: stretch; margin-bottom: 8px; }
 .field label + label { margin-top: -4px; }

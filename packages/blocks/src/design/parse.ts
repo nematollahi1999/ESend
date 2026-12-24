@@ -1,7 +1,8 @@
 // Reads design.json. Anything that is not exactly a design is refused.
 import { field, z } from '@mail/core/schema';
-import { BLOCK_NAMES, BLOCKS, HOLDS_BLOCKS, type Setting } from './registry.ts';
-import type { Design, DesignField, Node, Segment } from './types.ts';
+import { BLOCK_NAMES, BLOCKS, HOLDS_BLOCKS, MAX_COLUMNS, MAX_ROWS, TONE_NAMES, type Setting } from './registry.ts';
+import type { Design, DesignField, Node, Segment, Tone } from './types.ts';
+import { upgradeDesign } from './upgrade.ts';
 
 const MAX_DEPTH = 8;
 const MAX_BLOCKS = 300;
@@ -49,6 +50,7 @@ const link = (pattern: RegExp, message: string) =>
   z.union([z.strictObject({ url: address(pattern, message) }), z.strictObject({ field: fieldName })]);
 
 const align = z.enum(['left', 'center', 'right']);
+const tone = z.enum(Object.keys(TONE_NAMES) as [Tone, ...Tone[]]);
 
 function settingSchema(setting: Setting): z.ZodType {
   switch (setting.kind) {
@@ -64,18 +66,25 @@ function settingSchema(setting: Setting): z.ZodType {
     case 'list':
       return fieldName;
     case 'columns':
-      return z.array(z.strictObject({ field: itemName, label: plain, align: align.optional() })).max(8);
+      return z
+        .array(z.strictObject({ label: plain.optional(), align: align.optional(), tone: tone.optional(), field: itemName.optional() }))
+        .max(MAX_COLUMNS);
     case 'rows':
       return z
         .array(
           z.strictObject({
-            label: plain,
-            value: segments,
-            tone: z.enum(['normal', 'bold', 'mono', 'mono-bold', 'good', 'warning']).optional(),
-            link: link(LINK, 'A link must start with https://, mailto: or tel:.').optional(),
+            cells: z
+              .array(
+                z.strictObject({
+                  value: segments,
+                  tone: tone.optional(),
+                  link: link(LINK, 'A link must start with https://, mailto: or tel:.').optional(),
+                }),
+              )
+              .max(MAX_COLUMNS),
           }),
         )
-        .max(20);
+        .max(MAX_ROWS);
     case 'links':
       return z
         .array(z.strictObject({ label: plain, url: address(LINK, 'A link must start with https://, mailto: or tel:.') }))
@@ -129,7 +138,7 @@ function read<T>(schema: z.ZodType<T>, value: unknown, at: string): T {
 }
 
 export function parseDesign(value: unknown): Design {
-  const top = read(design, value, '');
+  const top = read(design, upgradeDesign(value), '');
   let count = 0;
 
   const parseNode = (input: unknown, at: string, depth: number): Node => {

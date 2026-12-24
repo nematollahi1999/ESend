@@ -1,5 +1,5 @@
 // What "New template" can start from.
-import type { Design, Node, Segment } from './types.ts';
+import type { Design, Link, Node, Segment, TableCell, Tone } from './types.ts';
 
 export interface Starter {
   label: string;
@@ -16,6 +16,20 @@ const text = (variant: string | undefined, ...pieces: Segment[]): Node => ({
 const heading = (...pieces: Segment[]): Node => ({ block: 'Heading', props: { text: pieces } });
 const email = (...children: Node[]): Node => ({ block: 'Container', children });
 const footer: Node = { block: 'Footer' };
+
+type Row = [label: string, value: Segment[], tone?: Tone, link?: Link];
+/** A table of names and values, as most of these emails have. */
+const details = (title: string | undefined, ...rows: Row[]): Node => ({
+  block: 'Table',
+  props: {
+    ...(title ? { title } : {}),
+    columns: [{ tone: 'label' }, {}],
+    rows: rows.map(([label, value, tone, link]) => {
+      const cell: TableCell = { value, ...(tone ? { tone } : {}), ...(link ? { link } : {}) };
+      return { cells: [{ value: [t(label)] }, cell] };
+    }),
+  },
+});
 
 const content = (...children: Node[]): Node => ({ block: 'Section', children });
 const header = (badge: string): Node => ({ block: 'Header', props: { badge } });
@@ -45,18 +59,13 @@ const oneTimeCode: Starter = {
         heading(t('2FA Code')),
         text(undefined, t('Your one-time verification code to proceed:')),
         { block: 'CodeBox', props: { text: [f('code')], caption: 'EXPIRES IN 10 MINUTES' } },
-        {
-          block: 'Details',
-          props: {
-            title: 'Login Request Information',
-            rows: [
-              { label: 'Account', value: [f('email')], tone: 'mono' },
-              { label: 'Request Date', value: [f('request_date')] },
-              { label: 'Device', value: [f('browser'), t(' on '), f('os')] },
-              { label: 'IP Address', value: [f('ip')], tone: 'mono' },
-            ],
-          },
-        },
+        details(
+          'Login Request Information',
+          ['Account', [f('email')], 'mono'],
+          ['Request Date', [f('request_date')]],
+          ['Device', [f('browser'), t(' on '), f('os')]],
+          ['IP Address', [f('ip')], 'mono'],
+        ),
         {
           block: 'Notice',
           props: {
@@ -109,20 +118,16 @@ const invoiceCreated: Starter = {
       content(
         heading(t('Hello, '), f('client_first_name')),
         text(undefined, t('This is a notice that an invoice has been generated on '), f('invoice_date_created'), t(' and is awaiting your payment.')),
+        details(
+          'Billing Summary',
+          ['Invoice Number', [t('#'), f('invoice_num')], 'mono'],
+          ['Invoice Status', [t('Unpaid')], 'warning'],
+          ['Due Date', [f('invoice_date_due')], 'bold'],
+        ),
         {
-          block: 'Details',
+          block: 'Table',
           props: {
-            title: 'Billing Summary',
-            rows: [
-              { label: 'Invoice Number', value: [t('#'), f('invoice_num')], tone: 'mono' },
-              { label: 'Invoice Status', value: [t('Unpaid')], tone: 'warning' },
-              { label: 'Due Date', value: [f('invoice_date_due')], tone: 'bold' },
-            ],
-          },
-        },
-        {
-          block: 'ItemList',
-          props: {
+            source: 'list',
             items: 'invoice_items',
             columns: [
               { field: 'description', label: 'Description' },
@@ -183,19 +188,14 @@ const reinstall: Starter = {
       content(
         heading(t('Dear, '), f('client_first_name')),
         text(undefined, t('The OS change/reinstall was successful, and your service is operational now. Please find your server details below.')),
-        {
-          block: 'Details',
-          props: {
-            title: 'Server Information',
-            rows: [
-              { label: 'Product', value: [f('service_product_name')] },
-              { label: 'Server Name', value: [f('service_domain')], tone: 'mono' },
-              { label: 'Main IP', value: [f('service_dedicated_ip')], tone: 'mono-bold' },
-              { label: 'Username', value: [f('service_username')], tone: 'mono' },
-              { label: 'Password', value: [t('(Check Dashboard)')], link: { field: 'service_url' } },
-            ],
-          },
-        },
+        details(
+          'Server Information',
+          ['Product', [f('service_product_name')]],
+          ['Server Name', [f('service_domain')], 'mono'],
+          ['Main IP', [f('service_dedicated_ip')], 'mono-bold'],
+          ['Username', [f('service_username')], 'mono'],
+          ['Password', [t('(Check Dashboard)')], undefined, { field: 'service_url' }],
+        ),
         {
           block: 'If',
           props: { field: 'is_admin_user' },
@@ -211,16 +211,12 @@ const reinstall: Starter = {
           ],
           otherwise: [],
         },
-        {
-          block: 'Details',
-          props: {
-            rows: [
-              { label: 'Status', value: [t('Active')], tone: 'good' },
-              { label: 'Next Due Date', value: [f('service_next_due_date')] },
-              { label: 'Additional IPs', value: [f('service_assigned_ips')], tone: 'mono' },
-            ],
-          },
-        },
+        details(
+          undefined,
+          ['Status', [t('Active')], 'good'],
+          ['Next Due Date', [f('service_next_due_date')]],
+          ['Additional IPs', [f('service_assigned_ips')], 'mono'],
+        ),
         { block: 'Heading', props: { level: 3, text: [t('Useful Tutorials & Access')] } },
         {
           block: 'Links',
@@ -296,7 +292,7 @@ export const STARTERS = {
   'invoice-created': invoiceCreated,
   reinstall,
   invoice: {
-    label: 'Invoice with a list table',
+    label: 'Invoice with a list of items',
     design: {
       version: '1.0.0',
       title: 'Invoice',
@@ -332,8 +328,9 @@ export const STARTERS = {
               otherwise: [text(undefined, t('Here is your invoice. Please pay it by '), f('invoice.dueDate'), t('.'))],
             },
             {
-              block: 'ItemList',
+              block: 'Table',
               props: {
+                source: 'list',
                 items: 'items',
                 columns: [
                   { field: 'description', label: 'Description' },

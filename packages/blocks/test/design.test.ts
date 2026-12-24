@@ -94,7 +94,7 @@ describe('what a design may hold', () => {
   it.each([
     ['a button with no link', { block: 'Button', props: { label: [{ text: 'Go' }] } }, 'link'],
     ['an image with no address', { block: 'Image', props: { alt: 'a', width: 100 } }, 'image'],
-    ['a list with no field', { block: 'ItemList', props: { columns: [] } }, 'list'],
+    ['a list with no field', { block: 'Table', props: { source: 'list', columns: [] } }, 'list'],
     ['a condition with no field', { block: 'If', props: {}, children: [] }, 'true/false'],
     ['a field that does not exist', { block: 'Text', props: { text: [{ field: 'nobody' }] } }, 'nobody'],
   ])('reports %s against its block, and the build fails', async (_, node, word) => {

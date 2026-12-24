@@ -126,7 +126,7 @@ test('starts from the invoice, with columns, a condition and a list table', asyn
   await page.goto(server.url);
   await newTemplate(page).click();
   await page.getByLabel('Name').fill('invoice-visual');
-  await page.getByRole('radio', { name: 'Invoice with a list table' }).check();
+  await page.getByRole('radio', { name: 'Invoice with a list of items' }).check();
   await page.getByRole('button', { name: 'Create template' }).click();
   await expect(email(page)).toContainText('Please pay it by 5 January 2027.');
 
@@ -134,7 +134,7 @@ test('starts from the invoice, with columns, a condition and a list table', asyn
   await settings(page).getByRole('button', { name: 'Show the other part' }).click();
   await expect(email(page)).toContainText('This invoice is paid. Thank you.');
 
-  await row(page, /^List table/).click();
+  await row(page, /^Table items/).click();
   await shot(page, 'list-table');
   await settings(page).getByLabel('Column 2 title').fill('Price');
   await expect(email(page)).toContainText('Price');
@@ -338,17 +338,18 @@ test('closes the new template dialog without making anything', async ({ page }) 
   await expect(dialog.getByRole('alert')).toContainText('already exists');
 });
 
-test('makes the data field that a list table or a condition needs', async ({ page }) => {
+test('makes the data field that a table of a list or a condition needs', async ({ page }) => {
   await create(page, 'needs-fields');
 
   // A new template has no list. The panel says what one is and makes one.
   await row(page, /^Text Hi/).click();
-  await palette(page, 'List table').click();
+  await palette(page, 'Table').click();
+  await settings(page).getByRole('combobox', { name: 'Rows' }).selectOption({ label: 'One for each entry of a list' });
   await expect(settings(page)).toContainText('such as the lines of an invoice');
   await settings(page).getByRole('button', { name: 'Create a sample list' }).click();
   await expect(email(page)).toContainText('Additional IP address');
   await expect(page.getByText('Choose which list this table shows.')).toHaveCount(0);
-  await expect(settings(page).getByLabel('List')).toHaveValue('items');
+  await expect(settings(page).getByRole('combobox', { name: /^List/ })).toHaveValue('items');
 
   // One step to undo, and to do again.
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -362,6 +363,31 @@ test('makes the data field that a list table or a condition needs', async ({ pag
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(status(page)).toHaveText('Saved');
   expect(saved('needs-fields').fields.map((f: { name: string }) => f.name)).toEqual(['customer.firstName', 'items', 'show_this']);
+});
+
+test('adds columns to a table, aligns them and styles a cell', async ({ page }) => {
+  await create(page, 'table');
+  await row(page, /^Text Hi/).click();
+  await palette(page, 'Table').click();
+  await settings(page).getByRole('button', { name: 'Add column' }).click();
+  await settings(page).getByLabel('Column 1 title').fill('Plan');
+  await settings(page).getByLabel('Column 3 title').fill('Price');
+  await settings(page).getByLabel('Column 3 alignment').selectOption('right');
+  await settings(page).getByRole('textbox', { name: 'Row 1, Price' }).fill('$9.00');
+  await settings(page).getByRole('button', { name: 'Add row' }).click();
+  await settings(page).getByRole('textbox', { name: 'Row 2, Plan' }).fill('Backups');
+  await settings(page).getByText('Style and link of Row 2, Plan').click();
+  await settings(page).getByLabel('Row 2, Plan style').selectOption({ label: 'Brand colour' });
+  await expect(email(page).getByRole('columnheader', { name: 'Price' })).toHaveCSS('text-align', 'right');
+  await expect(email(page).getByRole('cell', { name: 'Backups', exact: true })).toHaveCSS('font-weight', '700');
+  await shot(page, 'table');
+
+  await settings(page).getByRole('button', { name: 'Remove column 2' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(status(page)).toHaveText('Saved');
+  const table = saved('table').root.children[1].children[2].props;
+  expect(table.columns.map((c: { label?: string }) => c.label)).toEqual(['Plan', 'Price']);
+  expect(table.rows.map((r: { cells: unknown[] }) => r.cells.length)).toEqual([2, 2]);
 });
 
 test('made no script errors', () => {

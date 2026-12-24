@@ -16,5 +16,8 @@
   "dependencies": {
     "@mail/core": "workspace:*",
     "svelte": "^5.63.0"
+  },
+  "devDependencies": {
+    "cheerio": "^1.2.0"
   }
 }

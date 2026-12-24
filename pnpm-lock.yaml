@@ -236,6 +236,10 @@ importers:
       svelte:
         specifier: ^5.63.0
         version: 5.63.0
+    devDependencies:
+      cheerio:
+        specifier: ^1.2.0
+        version: 1.2.0
 
   packages/builder:
     dependencies:

@@ -83,7 +83,6 @@ export function insertAt(root: Node, spot: Spot, node: Node): { root: Node; path
 /** A new block with settings to start from. */
 export function newNode(block: BlockName, fields: DesignField[] = []): Node {
   const text = (value: string): Segment[] => [{ text: value }];
-  const list = fields.find((f) => f.type === 'list');
   const flag = fields.find((f) => f.type === 'boolean');
   const node: Node = { block };
   const props: Partial<Record<BlockName, Props>> = {
@@ -94,13 +93,14 @@ export function newNode(block: BlockName, fields: DesignField[] = []): Node {
     Spacer: { height: 16 },
     Row: { layout: 'half' },
     If: flag ? { field: flag.name } : {},
-    ItemList: list
-      ? { items: list.name, columns: list.fields.map((f) => ({ field: f.name, label: capitalise(f.name) })) }
-      : { columns: [] },
+    Table: {
+      title: 'Details',
+      columns: [{ tone: 'label' }, {}],
+      rows: [{ cells: [{ value: text('Label') }, { value: text('Value') }] }],
+    },
     CodeBox: { text: text('123456'), caption: 'EXPIRES IN 10 MINUTES' },
-    Details: { title: 'Details', rows: [{ label: 'Label', value: text('Value') }] },
     Notice: { text: text('Write your note here.') },
-    Links: { links: [{ label: 'A link', url: 'https://operavps.com/' }] },
+    Links: { links: [{ label: 'A link', url: 'https://example.com/' }] },
   };
   if (props[block]) node.props = props[block];
   if (HOLDS_BLOCKS.includes(block)) node.children = [];
@@ -110,6 +110,18 @@ export function newNode(block: BlockName, fields: DesignField[] = []): Node {
 }
 
 export const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** A table without one of its columns, and without that column's cell in any row. */
+export function removeColumn(props: Props, index: number): Props {
+  const without = <T>(list: T[]) => list.filter((_, i) => i !== index);
+  return {
+    ...props,
+    columns: without(props.columns ?? []),
+    ...(props.rows ? { rows: props.rows.map((row) => ({ cells: without(row.cells) })) } : {}),
+  };
+}
+
+const cellsOf = (props: Props) => (props.rows ?? []).flatMap((row) => row.cells);
 
 /**
  * Where a new block goes: inside the selected block if it can, else after it or its
@@ -265,11 +277,11 @@ export function fieldsInUse(design: Design): string[] {
     address(props.link);
     address(props.src);
     address(props.noteLink);
-    props.rows?.forEach((row) => (text(row.value), address(row.link)));
+    cellsOf(props).forEach((cell) => (text(cell.value), address(cell.link)));
     if ((block === 'If' || block === 'Links') && props.field) used.add(props.field);
-    if (block === 'ItemList' && props.items) {
+    if (block === 'Table' && props.source === 'list' && props.items) {
       used.add(props.items);
-      props.columns?.forEach((c) => used.add(`${props.items}[].${c.field}`));
+      props.columns?.forEach((c) => c.field && used.add(`${props.items}[].${c.field}`));
     }
   });
   return [...used];
@@ -304,7 +316,7 @@ export function renameField(design: Design, from: string, to: string): Design {
     address(props.link);
     address(props.src);
     address(props.noteLink);
-    props.rows?.forEach((row) => (text(row.value), address(row.link)));
+    cellsOf(props).forEach((cell) => (text(cell.value), address(cell.link)));
     if (props.field === from) props.field = to;
     if (props.items === from) props.items = to;
   });

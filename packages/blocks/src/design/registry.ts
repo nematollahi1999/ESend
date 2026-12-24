@@ -1,9 +1,10 @@
 // What each block is, which settings it has and where it may go. The editor's side
 // panel and the validation on the server both read this, so they cannot disagree.
 import { CONTENT_WIDTH } from '../layout.ts';
-import type { BlockName, RowLayout } from './types.ts';
+import type { BlockName, RowLayout, TableSource, Tone } from './types.ts';
 
-export type Setting = { key: string; label: string; hint?: string } & (
+/** `source`: the setting only matters for a table whose rows come from there. */
+export type Setting = { key: string; label: string; hint?: string; source?: TableSource } & (
   | { kind: 'rich' | 'plain' | 'link' | 'image' | 'condition' | 'list' | 'columns' | 'rows' | 'links' }
   | { kind: 'choice'; options: { value: string | number; label: string }[]; initial: string | number }
   | { kind: 'number'; min: number; max: number; initial: number }
@@ -15,6 +16,19 @@ export interface BlockInfo {
   description: string;
   settings: Setting[];
 }
+
+export const TONE_NAMES: Record<Tone, string> = {
+  normal: 'Normal',
+  label: 'Grey, as a label',
+  bold: 'Bold',
+  mono: 'Code letters',
+  'mono-bold': 'Code letters, bold',
+  good: 'Brand colour',
+  warning: 'Amber',
+};
+
+export const MAX_COLUMNS = 8;
+export const MAX_ROWS = 20;
 
 const ALIGN: Setting = {
   key: 'align',
@@ -172,15 +186,6 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
       },
     ],
   },
-  ItemList: {
-    label: 'List table',
-    group: 'content',
-    description: 'One table row for each item of a list, such as invoice lines.',
-    settings: [
-      { key: 'items', label: 'List', kind: 'list' },
-      { key: 'columns', label: 'Columns', kind: 'columns' },
-    ],
-  },
   CodeBox: {
     label: 'Code box',
     group: 'content',
@@ -190,13 +195,25 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
       { key: 'caption', label: 'Line under the code', kind: 'plain' },
     ],
   },
-  Details: {
-    label: 'Details table',
+  Table: {
+    label: 'Table',
     group: 'content',
-    description: 'Labels and values in a bordered table.',
+    description: 'Rows and columns in a bordered box, such as server details or invoice lines.',
     settings: [
       { key: 'title', label: 'Title', kind: 'plain', hint: 'Leave empty for no title row.' },
-      { key: 'rows', label: 'Rows', kind: 'rows' },
+      {
+        key: 'source',
+        label: 'Rows',
+        kind: 'choice',
+        initial: 'typed',
+        options: [
+          { value: 'typed', label: 'Typed here, one by one' },
+          { value: 'list', label: 'One for each entry of a list' },
+        ],
+      },
+      { key: 'items', label: 'List', kind: 'list', source: 'list' },
+      { key: 'columns', label: 'Columns', kind: 'columns' },
+      { key: 'rows', label: 'Table rows', kind: 'rows', source: 'typed' },
     ],
   },
   Notice: {
@@ -211,7 +228,7 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
         initial: 'note',
         options: [
           { value: 'note', label: 'Grey note' },
-          { value: 'tint', label: 'Green note' },
+          { value: 'tint', label: 'Brand-colour note' },
           { value: 'help', label: 'Help line, centred' },
           { value: 'danger', label: 'Red warning' },
         ],
@@ -248,13 +265,12 @@ const CONTENT: BlockName[] = [
   'Text',
   'Button',
   'CodeBox',
-  'Details',
+  'Table',
   'Notice',
   'Links',
   'Image',
   'Divider',
   'Spacer',
-  'ItemList',
 ];
 
 /** Whether `block` may go directly inside the last block of `chain` (the path from the root). */

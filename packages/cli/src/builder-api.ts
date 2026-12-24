@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import { checkDesign, parseDesign, STARTERS, type StarterName } from '@mail/blocks/design/model';
+import { checkDesign, parseDesign, STARTERS, upgradeDesign, type StarterName } from '@mail/blocks/design/model';
 import { bundle, type Bundle } from '@mail/builder/bundle';
 import { compile, defaultTheme, fill, type Loader } from '@mail/core';
 import { writeExport, TARGETS } from './commands/export.ts';
@@ -228,7 +228,7 @@ export function builderApi(loader: Loader, options: Options) {
         const directory = visual(design[1]!);
         const read = (file: string) => JSON.parse(readFileSync(join(directory, file), 'utf8')) as unknown;
         const sample = existsSync(join(directory, 'sample.json')) ? read('sample.json') : {};
-        json(response, 200, { design: read('design.json'), sample });
+        json(response, 200, { design: upgradeDesign(read('design.json')), sample });
       } else if (method === 'PUT' && design && !design[2]) {
         const wanted = await body(request);
         const directory = visual(design[1]!);

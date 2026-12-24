@@ -1,50 +1,29 @@
 <script lang="ts">
   import { Each, Var } from '@mail/core/tokens';
+  import Cell from './Cell.svelte';
+  import Details from './Details.svelte';
+  import TableHead from './TableHead.svelte';
+  import { isNarrow, type HeadColumn } from './table.ts';
 
-  interface ListColumn {
-    /** A field of each list item. */
-    field: string;
-    label: string;
-    align?: 'left' | 'center' | 'right';
-  }
+  /** `field` is a field of each entry of the list. */
+  type Column = HeadColumn & { field?: string; label: string };
 
   let {
     items,
     columns,
+    title,
     class: className = '',
-  }: { items: string; columns: ListColumn[]; class?: string } = $props();
-
-  const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' };
+  }: { items: string; columns: Column[]; title?: string; class?: string } = $props();
 </script>
 
-<!-- The box around the lines of an invoice. -->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class={['mb-[30px] w-full', className]}>
-  <tbody>
+<!-- A table with one row for each entry of a list, such as the lines of an invoice. -->
+<Details {title} class={className}>
+  <TableHead {columns} />
+  <Each {items} as="item">
     <tr>
-      <td class="rounded-[12px] border border-line bg-subtle p-[20px]">
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" class="w-full border-collapse font-sans text-[13px] text-ink">
-          <thead>
-            <tr>
-              {#each columns as column, i (column.field)}
-                <th
-                  align={column.align ?? 'left'}
-                  class={['border-b-2 border-line py-2 font-bold', ALIGN[column.align ?? 'left'], i < columns.length - 1 && 'pr-3']}>{column.label}</th>
-              {/each}
-            </tr>
-          </thead>
-          <tbody>
-            <Each {items} as="item">
-              <tr>
-                {#each columns as column, i (column.field)}
-                  <td
-                    align={column.align ?? 'left'}
-                    class={['border-b border-line py-2 align-top', ALIGN[column.align ?? 'left'], i < columns.length - 1 && 'pr-3']}><Var name={`item.${column.field}`} /></td>
-                {/each}
-              </tr>
-            </Each>
-          </tbody>
-        </table>
-      </td>
+      {#each columns as column, i (i)}
+        <Cell line tone={column.tone} align={column.align} narrow={isNarrow(columns, i)}><Var name={`item.${column.field}`} /></Cell>
+      {/each}
     </tr>
-  </tbody>
-</table>
+  </Each>
+</Details>

@@ -14,6 +14,8 @@ export { default as Footer } from './Footer.svelte';
 export { default as CodeBox } from './CodeBox.svelte';
 export { default as Details } from './Details.svelte';
 export { default as Detail } from './Detail.svelte';
+export { default as Cell } from './Cell.svelte';
+export { default as TableHead } from './TableHead.svelte';
 export { default as Notice } from './Notice.svelte';
 export { default as LinkList } from './LinkList.svelte';
 export { default as LinkNote } from './LinkNote.svelte';

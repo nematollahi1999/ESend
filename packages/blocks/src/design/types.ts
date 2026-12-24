@@ -17,21 +17,31 @@ export type DesignField =
   | { name: string; type: 'text' | 'boolean' | 'url' }
   | { name: string; type: 'list'; fields: ItemField[] };
 
-export interface ListColumn {
-  field: string;
-  label: string;
+/** How the words in a table cell look. "label" is the grey of a row's name. */
+export type Tone = 'normal' | 'label' | 'bold' | 'mono' | 'mono-bold' | 'good' | 'warning';
+
+export interface TableColumn {
+  /** The words above the column. A table typed by hand with none has no heading row. */
+  label?: string;
   align?: Align;
+  tone?: Tone;
+  /** When the rows come from a list: the field of each entry that this column shows. */
+  field?: string;
 }
 
-export type Tone = 'normal' | 'bold' | 'mono' | 'mono-bold' | 'good' | 'warning';
-
-/** One line of a details table. */
-export interface DetailRow {
-  label: string;
+export interface TableCell {
   value: Segment[];
+  /** Instead of the column's style. */
   tone?: Tone;
   link?: Link;
 }
+
+export interface TableRow {
+  cells: TableCell[];
+}
+
+/** Where a table's rows come from. */
+export type TableSource = 'typed' | 'list';
 
 export interface NamedLink {
   label: string;
@@ -52,9 +62,8 @@ export type BlockName =
   | 'Image'
   | 'Divider'
   | 'Spacer'
-  | 'ItemList'
+  | 'Table'
   | 'CodeBox'
-  | 'Details'
   | 'Notice'
   | 'Links';
 
@@ -72,14 +81,15 @@ export interface Props {
   alt?: string;
   width?: number;
   height?: number;
+  source?: TableSource;
   items?: string;
-  columns?: ListColumn[];
+  columns?: TableColumn[];
   layout?: RowLayout;
   /** A true/false field: a condition's, or the one that shows a link list's note. */
   field?: string;
   badge?: string;
   caption?: string;
-  rows?: DetailRow[];
+  rows?: TableRow[];
   extraTitle?: string;
   extra?: Segment[];
   linkLabel?: string;

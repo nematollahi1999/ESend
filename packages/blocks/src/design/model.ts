@@ -2,6 +2,7 @@
 export * from './types.ts';
 export * from './registry.ts';
 export * from './tree.ts';
+export { upgradeDesign } from './upgrade.ts';
 export { parseDesign, designSchema, isFieldName, looksLikeToken, LINK, IMAGE_LINK } from './parse.ts';
 export { checkDesign, type Problem } from './check.ts';
 export { STARTERS, type Starter, type StarterName } from './starters.ts';
