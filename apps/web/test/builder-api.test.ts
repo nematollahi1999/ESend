@@ -154,7 +154,9 @@ describe('the builder’s server', () => {
   it('saves nothing of a design that is not valid', async () => {
     const before = await query('select * from template_draft order by template_id');
     const { design, sample } = STARTERS.blank;
+    const crowd = { block: 'Spacer', props: {} };
     const wrong = [
+      { design: { ...design, root: { block: 'Container', children: Array.from({ length: 1000 }, () => crowd) } }, sample },
       { design: { ...design, root: { block: 'Script', props: {} } }, sample },
       { design: { ...design, css: 'body{}' }, sample },
       { design, sample: [] },
@@ -162,8 +164,14 @@ describe('the builder’s server', () => {
       { sample },
     ];
     for (const body of wrong) {
-      expect((await owner.json('PUT', at('/api/designs/receipt', shop), body)).status).toBe(400);
-      expect((await owner.json('POST', at('/api/render', shop), { name: 'receipt', ...body })).status).toBe(400);
+      for (const answer of [
+        await owner.json('PUT', at('/api/designs/receipt', shop), body),
+        await owner.json('POST', at('/api/render', shop), { name: 'receipt', ...body }),
+      ]) {
+        expect(answer.status).toBe(400);
+        // The web app keeps no files, so it names none.
+        expect((await read(answer)).error).not.toContain('design.json');
+      }
     }
     expect(await query('select * from template_draft order by template_id')).toEqual(before);
   });

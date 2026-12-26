@@ -1,12 +1,12 @@
 // "New template".
 import { newTemplate } from '@mail/builder/operations';
-import { answer, scopeOf } from '#lib/server/builder.ts';
+import { answer, forBuilder, scopeOf } from '#lib/server/builder.ts';
 import { createTemplate } from '#lib/server/data/templates.ts';
-import { forApi, jsonBody } from '#lib/server/http.ts';
+import { jsonBody } from '#lib/server/http.ts';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = (event) =>
-  forApi(event, async (user) => {
+  forBuilder(event, async (user) => {
     const wanted = await jsonBody(event.request);
     const scope = await scopeOf(user, event.url);
     const { name, design, sample } = newTemplate({}, wanted);

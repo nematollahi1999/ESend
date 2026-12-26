@@ -1,13 +1,13 @@
 // The editor's preview of a design that may not be saved or finished.
 import { renderDraft } from '@mail/builder/operations';
-import { answer, scopeOf } from '#lib/server/builder.ts';
+import { answer, forBuilder, scopeOf } from '#lib/server/builder.ts';
 import { designSystemOf } from '#lib/server/data/workspaces.ts';
 import { drawWith } from '#lib/server/draw.ts';
-import { forApi, jsonBody } from '#lib/server/http.ts';
+import { jsonBody } from '#lib/server/http.ts';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = (event) =>
-  forApi(event, async (user) => {
+  forBuilder(event, async (user) => {
     const wanted = await jsonBody(event.request);
     const scope = await scopeOf(user, event.url);
     const designSystem = await designSystemOf(scope);
