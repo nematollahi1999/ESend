@@ -1,0 +1,45 @@
+{
+  "name": "@mail/web",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node --env-file=.env build",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@tailwindcss/node": "^4.3.5",
+    "better-auth": "^1.7.32",
+    "cheerio": "^1.2.0",
+    "drizzle-orm": "^0.45.4",
+    "html-to-text": "^10.0.1",
+    "juice": "^12.2.9",
+    "nodemailer": "^11.0.1",
+    "pg": "^8.23.1",
+    "postcss": "^8.5.35",
+    "svelte": "^5.63.0",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@mail/blocks": "workspace:*",
+    "@mail/builder": "workspace:*",
+    "@mail/core": "workspace:*",
+    "@sveltejs/adapter-node": "^6.0.8",
+    "@sveltejs/kit": "^3.7.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "vite": "^8.4.5"
+  }
+}

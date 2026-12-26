@@ -9,7 +9,7 @@
   },
   "scripts": {
     "lint": "oxlint",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && pnpm --filter @mail/web typecheck",
     "test": "vitest run",
     "test:visual": "playwright test"
   },

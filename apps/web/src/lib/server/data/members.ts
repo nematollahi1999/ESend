@@ -1,0 +1,75 @@
+// The people of a workspace. Only its owners see or change them.
+import { Refused } from '@mail/builder/operations';
+import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { requireOwner, type Scope } from '../access.ts';
+import { db } from '../db/index.ts';
+import { member, ROLES, type Role } from '../db/schema.ts';
+
+export interface Member {
+  id: string;
+  email: string;
+  role: Role;
+  /** False until that person has used the app with this address confirmed. */
+  joined: boolean;
+  you: boolean;
+}
+
+export async function membersOf(scope: Scope): Promise<Member[]> {
+  requireOwner(scope);
+  const rows = await db()
+    .select({ id: member.id, email: member.email, role: member.role, userId: member.userId })
+    .from(member)
+    .where(eq(member.workspaceId, scope.workspaceId))
+    .orderBy(asc(member.createdAt), asc(member.email));
+  return rows.map(({ userId, ...row }) => ({ ...row, joined: userId !== null, you: userId === scope.userId }));
+}
+
+const role = (value: unknown): Role => {
+  if (!ROLES.includes(value as Role)) throw new Refused(400, `A role is ${ROLES.join(' or ')}.`);
+  return value as Role;
+};
+
+/**
+ * Adds an address. The person gets the workspace when they next use the app, so nothing
+ * here says whether that address has an account. Returns the address, to write to it.
+ */
+export async function addMember(scope: Scope, typed: unknown, as: unknown): Promise<{ email: string; added: boolean }> {
+  requireOwner(scope);
+  const email = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Refused(400, 'Enter an email address.');
+  const added = await db()
+    .insert(member)
+    .values({ workspaceId: scope.workspaceId, email, role: role(as) })
+    .onConflictDoNothing()
+    .returning({ id: member.id });
+  return { email, added: added.length > 0 };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Removes or changes one member of this workspace, never leaving it without an owner. */
+async function change(scope: Scope, id: unknown, next: Role | null): Promise<void> {
+  requireOwner(scope);
+  const missing = () => new Refused(404, 'There is no such member.');
+  if (typeof id !== 'string' || !UUID.test(id)) throw missing();
+  await db().transaction(async (tx) => {
+    // Locked, so that two owners cannot remove each other at once.
+    const owners = await tx
+      .select({ id: member.id })
+      .from(member)
+      .where(and(eq(member.workspaceId, scope.workspaceId), eq(member.role, 'owner'), isNotNull(member.userId)))
+      .for('update');
+    // Both conditions, so that an id from another workspace finds nothing.
+    const here = and(eq(member.id, id), eq(member.workspaceId, scope.workspaceId));
+    const [found] = await tx.select({ role: member.role }).from(member).where(here);
+    if (!found) throw missing();
+    if (next !== 'owner' && owners.length === 1 && owners[0]!.id === id) {
+      throw new Refused(409, 'A workspace needs an owner. Make someone else an owner first.');
+    }
+    if (next) await tx.update(member).set({ role: next }).where(here);
+    else await tx.delete(member).where(here);
+  });
+}
+
+export const removeMember = (scope: Scope, id: unknown) => change(scope, id, null);
+export const setRole = (scope: Scope, id: unknown, as: unknown) => change(scope, id, role(as));
