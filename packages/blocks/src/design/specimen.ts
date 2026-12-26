@@ -31,6 +31,7 @@ export const SPECIMEN: { design: Design; sample: Record<string, unknown> } = {
           { block: 'Button', props: { label: [t('Main button')], link: { field: 'action.url' } } },
           { block: 'Spacer', props: { size: 's' } },
           { block: 'Button', props: { label: [t('Second button')], link: { field: 'action.url' }, variant: 'secondary' } },
+          { block: 'Spacer', props: { size: 'm' } },
           { block: 'Heading', props: { level: 2, text: [t('A medium heading')] } },
           { block: 'CodeBox', props: { text: [f('code')], caption: 'A code box' } },
           details('A table', ['Status', [t('Active')], 'good'], ['Plan', [t('Pro')], 'bold']),

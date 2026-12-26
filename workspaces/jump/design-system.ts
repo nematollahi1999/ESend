@@ -96,6 +96,6 @@ export const designSystem: DesignSystem = {
     divider: { thickness: 1, y: 16 },
     linkList: { padding: 20, indent: 20, noteGap: 15 },
     footer: { icon: 24 },
-    social: { style: 'icons', radius: 8, x: 12, y: 6, gap: 8 },
+    social: { style: 'icons', radius: 8, x: 12, y: 6, gap: 0 },
   },
 };

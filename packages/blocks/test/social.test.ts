@@ -67,6 +67,12 @@ describe('social buttons', () => {
     expect(problems.map((p) => p.message).join()).toContain('social link');
   });
 
+  it('keeps its pictures apart by the gap of the design system', async () => {
+    const apart = async (gap: number) => (await build(design, {}, system({ components: { social: { gap } } }))).html;
+    expect(await apart(12)).toMatch(/href="https:\/\/x\.com\/example"[^>]*margin-left: 6px/);
+    expect(await apart(0)).not.toMatch(/href="https:\/\/x\.com\/example"[^>]*margin/);
+  });
+
   it('writes a footer link without a picture as its name', async () => {
     const { html } = await build(email({ block: 'Footer' }), {}, system({}));
     expect(html).toMatch(/href="https:\/\/docs\.example\.com"[^>]*>Docs/);
