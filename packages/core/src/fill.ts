@@ -37,32 +37,56 @@ type Mode = 'html' | 'text' | 'line';
 const isObject = (value: unknown): value is Data => typeof value === 'object' && value !== null && !Array.isArray(value);
 const own = (data: unknown, key: string) => (isObject(data) && Object.hasOwn(data, key) ? data[key] : undefined);
 
-export function checkData(fields: Fields, data: unknown, prefix = ''): DataIssue[] {
-  if (!isObject(data)) return [{ path: prefix.replace(/\.$/, '') || '(data)', problem: 'must be an object' }];
-  return Object.entries(fields).flatMap(([key, field]) => {
+/** As many wrong values as are named. Data can be wrong in millions of places. */
+const MOST_ISSUES = 100;
+/**
+ * The most characters that filling writes into any part of an email, far more than a mail
+ * program shows. A few bytes of data for each of many tokens would otherwise ask for more
+ * memory than there is.
+ */
+const MOST_FILLED = 5_000_000;
+
+export function checkData(fields: Fields, data: unknown): DataIssue[] {
+  const found: DataIssue[] = [];
+  check(fields, data, '', found);
+  return found;
+}
+
+function check(fields: Fields, data: unknown, prefix: string, found: DataIssue[]): void {
+  if (!isObject(data)) {
+    found.push({ path: prefix.replace(/\.$/, '') || '(data)', problem: 'must be an object' });
+    return;
+  }
+  for (const [key, field] of Object.entries(fields)) {
+    if (found.length >= MOST_ISSUES) return;
     const path = `${prefix}${key}`;
     const value = own(data, key);
-    const issue = (problem: string) => [{ path, problem }];
-    if (value === undefined || value === null) return field.required ? issue('is missing') : [];
+    const issue = (problem: string) => found.push({ path, problem });
+    if (value === undefined || value === null) {
+      if (field.required) issue('is missing');
+      continue;
+    }
     switch (field.type) {
       case 'boolean':
-        return typeof value === 'boolean' ? [] : issue('must be true or false');
+        if (typeof value !== 'boolean') issue('must be true or false');
+        break;
       case 'object':
-        return checkData(field.fields, value, `${path}.`);
+        check(field.fields, value, `${path}.`, found);
+        break;
       case 'list':
-        if (!Array.isArray(value)) return issue('must be a list');
-        return value.flatMap((item, i) => checkData(field.fields, item, `${path}[${i}].`));
+        if (!Array.isArray(value)) issue('must be a list');
+        else for (let i = 0; i < value.length && found.length < MOST_ISSUES; i++) check(field.fields, value[i], `${path}[${i}].`, found);
+        break;
       case 'url':
-        if (typeof value !== 'string') return issue('must be a string');
-        if (value === '' && !field.required) return [];
+        if (typeof value !== 'string') issue('must be a string');
+        else if (value === '' && !field.required) break;
         // eslint-disable-next-line no-control-regex
-        return /^(https:|mailto:|tel:)[^\u0000-\u0020]+$/i.test(value)
-          ? []
-          : issue('must be an https:, mailto: or tel: address');
+        else if (!/^(https:|mailto:|tel:)[^\u0000-\u0020]+$/i.test(value)) issue('must be an https:, mailto: or tel: address');
+        break;
       default:
-        return typeof value === 'string' ? [] : issue('must be a string');
+        if (typeof value !== 'string') issue('must be a string');
     }
-  });
+  }
 }
 
 export function fill(compiled: Fillable, data: unknown): Filled {
@@ -80,10 +104,16 @@ export function fill(compiled: Fillable, data: unknown): Filled {
 }
 
 function render(nodes: Node[], fields: Fields, data: Data, mode: Mode): string {
+  let filled = 0;
+  // Counted as it is written, so that too much is refused before it takes the memory.
+  const write = (part: string) => {
+    if ((filled += part.length) > MOST_FILLED) throw new FillError([{ path: '(data)', problem: 'makes an email that is too large' }]);
+    return part;
+  };
   const walk = (list: Node[], scope: Scope, values: Data): string =>
     list
       .map((node) => {
-        if (node.kind === 'text') return node.text;
+        if (node.kind === 'text') return write(node.text);
         const name = node.kind === 'value' ? node.name : node.kind === 'if' ? node.field : node.items;
         const value = name.split('.').reduce<unknown>(own, values);
         if (node.kind === 'if') return walk(value === true ? node.whenTrue : node.otherwise, scope, values);
@@ -96,8 +126,8 @@ function render(nodes: Node[], fields: Fields, data: Data, mode: Mode): string {
         }
         const string = typeof value === 'string' ? value : '';
         const isHtml = lookupField(fields, scope, name)?.type === 'html';
-        if (mode === 'html') return isHtml ? string : escapeHtml(string);
-        return isHtml ? toPlainText(string) : string;
+        if (mode === 'html') return write(isHtml ? string : escapeHtml(string));
+        return write(isHtml ? toPlainText(string) : string);
       })
       .join('');
   return walk(nodes, new Map(), data);

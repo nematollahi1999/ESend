@@ -94,3 +94,36 @@ describe('fill', () => {
     expect(filled.html).toBe('');
   });
 });
+
+// The web app fills on the one thread that draws everyone's emails, with data of up to 1 MB.
+describe('data that would fill more than memory', () => {
+  const one = (html: string, fields: Parameters<typeof toFields>[0]): Fillable => ({ schema: toFields(fields), html, text: '', subject: '', preview: '' });
+
+  it('is refused, without building it first', () => {
+    // A long value written many times: three billion characters.
+    const long = one('[[v:big]]'.repeat(2_000), z.object({ big: z.string() }));
+    expect(() => fill(long, { big: '<'.repeat(500_000) })).toThrow('too large');
+    // A long list, with much written for each entry.
+    const list = one(`<!--tpl:each items item-->${'x'.repeat(2_000)}<!--tpl:/each-->`, z.object({ items: z.array(z.object({})) }));
+    expect(() => fill(list, { items: Array.from({ length: 100_000 }, () => ({})) })).toThrow('too large');
+  });
+
+  it('still fills a long email', () => {
+    const list = one('<!--tpl:each items item--><li>[[v:item.name]]</li><!--tpl:/each-->', z.object({ items: z.array(z.object({ name: z.string() })) }));
+    const items = Array.from({ length: 2_000 }, () => ({ name: 'n'.repeat(100) }));
+    expect(fill(list, { items }).html.length).toBeGreaterThan(200_000);
+  });
+
+  it('names only the first of very many wrong values', () => {
+    const list = one('', z.object({ items: z.array(z.object({ a: z.string(), b: z.string(), c: z.string() })) }));
+    let thrown: unknown;
+    try {
+      fill(list, { items: Array.from({ length: 100_000 }, () => ({})) });
+    } catch (problem) {
+      thrown = problem;
+    }
+    expect(thrown).toBeInstanceOf(FillError);
+    expect((thrown as FillError).issues).toHaveLength(100);
+    expect((thrown as FillError).issues[0]).toEqual({ path: 'items[0].a', problem: 'is missing' });
+  });
+});
