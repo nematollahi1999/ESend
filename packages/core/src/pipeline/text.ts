@@ -55,7 +55,8 @@ const convert = compile({
 export function toPlainText(body: string): string {
   const marked = body.replace(/<!--tpl:([^>]*?)-->/g, '<tpl-marker data-token="$1"></tpl-marker>');
   return convert(marked)
-    .replace(/[ \t\u00a0]+$/gm, '')
+    // Only from the first of a run: tried from each blank of it, a long run takes its square.
+    .replace(/(?<![ \t\u00a0])[ \t\u00a0]+$/gm, '')
     .replace(/^[ \t\u00a0]+/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
