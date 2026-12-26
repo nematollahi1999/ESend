@@ -62,9 +62,15 @@ export interface Running {
   stop: () => Promise<void>;
 }
 
-export async function startApp(): Promise<Running> {
+/** A second app, for a test that needs other settings, takes a port of its own. */
+export async function startApp({ port = PORT, env = {} as Record<string, string> } = {}): Promise<Running> {
   let written = '';
-  const server: ChildProcess = spawn('node', ['build'], { cwd: app, env: testEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+  const url = `http://localhost:${port}`;
+  const server: ChildProcess = spawn('node', ['build'], {
+    cwd: app,
+    env: { ...testEnv(), PORT: String(port), ORIGIN: url, ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   for (const stream of [server.stdout, server.stderr]) stream!.on('data', (chunk: Buffer) => (written += chunk.toString('utf8')));
   const stopped = new Promise<void>((resolve) => server.once('exit', () => resolve()));
   const stop = async () => {
@@ -73,7 +79,7 @@ export async function startApp(): Promise<Running> {
   };
   for (let tries = 0; tries < 100; tries++) {
     if (server.exitCode !== null) throw new Error(`The app stopped: ${written}`);
-    if (written.includes('Listening')) return { url: ORIGIN, log: () => written, stop };
+    if (written.includes('Listening')) return { url, log: () => written, stop };
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   await stop();
@@ -137,13 +143,31 @@ export function visitor() {
 }
 export type Visitor = ReturnType<typeof visitor>;
 
+/** How many emails with this subject an address has had, once any on their way have arrived. */
+export async function mailCount(address: string, subject: RegExp): Promise<number> {
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  const found = (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`)).json()) as {
+    messages: { Subject: string }[];
+  };
+  return found.messages.filter((m) => subject.test(m.Subject)).length;
+}
+
+/** Opens the newest confirmation link of an address and chooses a password on the page it leads to. */
+export async function confirm(person: Visitor, email: string, password = PASSWORD): Promise<Response> {
+  const back = await person.request(await linkFor(email, /Confirm your email/));
+  const page = new URL(back.headers.get('location')!, ORIGIN);
+  return person.form(page.pathname + page.search, { token: page.searchParams.get('token')!, password });
+}
+
 /** Signs a new person up, confirms their address and leaves them signed in. */
 export async function signUp(name = 'person'): Promise<Visitor & { email: string; id: string }> {
   const email = newAddress(name);
   const person = visitor();
+  // Better Auth asks for a password here, and the app replaces it: it is chosen from the email.
   const made = await person.json('POST', '/api/auth/sign-up/email', { email, password: PASSWORD, name });
   if (!made.ok) throw new Error(`Sign-up answered ${made.status}: ${await made.text()}`);
-  await person.request(await linkFor(email, /Confirm your email/));
+  const confirmed = await confirm(person, email);
+  if (confirmed.status !== 303) throw new Error(`Choosing a password answered ${confirmed.status}`);
   const [row] = await query<{ id: string }>('select id from "user" where email = $1', [email]);
   return { ...person, email, id: row!.id };
 }

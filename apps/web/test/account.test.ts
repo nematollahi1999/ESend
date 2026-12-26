@@ -1,6 +1,6 @@
 // The account screens, through their forms: what a browser without JavaScript does.
 import { describe, expect, it } from 'vitest';
-import { linkFor, MAILPIT, newAddress, ORIGIN, PASSWORD, query, signUp, visitor, type Visitor } from './harness.ts';
+import { confirm, linkFor, mailCount, newAddress, ORIGIN, PASSWORD, query, signUp, visitor, type Visitor } from './harness.ts';
 
 const NEW_PASSWORD = 'another-long-password';
 const CONFIRM = /Confirm your email/;
@@ -10,17 +10,8 @@ const session = async (person: Visitor) => (await person.request('/api/auth/get-
 const signIn = (person: Visitor, email: string, password = PASSWORD, next?: string) =>
   person.form('/sign-in?/signIn', { email, password, ...(next === undefined ? {} : { next }) });
 const register = (person: Visitor, email: string, fields: Record<string, string> = {}) =>
-  person.form('/sign-up', { name: 'A person', email, password: PASSWORD, ...fields });
+  person.form('/sign-up', { name: 'A person', email, ...fields });
 const accounts = async (email: string) => (await query('select id from "user" where email = $1', [email])).length;
-
-/** How many emails with this subject an address has had, once any on their way have arrived. */
-async function mailCount(address: string, subject: RegExp): Promise<number> {
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  const found = (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`)).json()) as {
-    messages: { Subject: string }[];
-  };
-  return found.messages.filter((m) => subject.test(m.Subject)).length;
-}
 
 /** All that an answer says, without the typed address and what differs between any two answers. */
 async function answer(response: Response, address: string) {
@@ -41,7 +32,7 @@ async function unconfirmed(): Promise<string> {
 }
 
 describe('signing up', () => {
-  it('asks to check the email, and the link confirms the address and signs in', async () => {
+  it('asks to check the email, and the link lets them choose a password, which signs them in', async () => {
     const person = visitor();
     const email = newAddress('new');
     const made = await register(person, email);
@@ -49,21 +40,35 @@ describe('signing up', () => {
     expect(await made.text()).toContain('Check your email');
     expect(await session(person)).toBeNull();
 
-    const confirmed = await person.request(await linkFor(email, CONFIRM));
-    expect(confirmed.status).toBe(302);
-    const landed = await person.request(confirmed.headers.get('location')!);
-    expect(landed.status).toBe(303);
-    expect(landed.headers.get('location')).toBe('/');
+    const back = await person.request(await linkFor(email, CONFIRM));
+    const page = await person.request(back.headers.get('location')!);
+    expect(await page.text()).toContain('Choose your password');
+    const chosen = await confirm(person, email);
+    expect(chosen.status).toBe(303);
+    expect(chosen.headers.get('location')).toBe('/');
     expect((await session(person)).user).toMatchObject({ email, emailVerified: true, name: 'A person' });
+    expect((await signIn(visitor(), email)).status).toBe(303);
   });
 
   it('goes on to the page that was asked for, once confirmed', async () => {
     const person = visitor();
     const email = newAddress('onward');
     await register(person, email, { next: '/w/some-place?tab=members' });
-    const confirmed = await person.request(await linkFor(email, CONFIRM));
-    const landed = await person.request(confirmed.headers.get('location')!);
-    expect(landed.headers.get('location')).toBe('/w/some-place?tab=members');
+    expect((await confirm(person, email)).headers.get('location')).toBe('/w/some-place?tab=members');
+  });
+
+  it.each([
+    ['too-short', 'at least 10 characters'],
+    ['p'.repeat(129), 'at most 128 characters'],
+  ])('refuses a password of the wrong length (%#), and confirms nothing', async (password, message) => {
+    const email = newAddress('length');
+    await register(visitor(), email);
+    const refused = await confirm(visitor(), email, password);
+    expect(refused.status).toBe(400);
+    const body = await refused.text();
+    expect(body).toContain(message);
+    expect(body).not.toContain(password);
+    expect(await query('select 1 from "user" where email = $1 and email_verified', [email])).toHaveLength(0);
   });
 
   it('gives a taken address the same answer as an unknown one, and changes nothing', async () => {
@@ -77,20 +82,29 @@ describe('signing up', () => {
     expect(await mailCount(taken.email, CONFIRM)).toBe(1);
   });
 
+  it('tells nobody whether an address has an account, even who signs it up and tries to sign in', async () => {
+    const taken = await signUp('probed');
+    const fresh = newAddress('fresh');
+    const probe = async (email: string) => {
+      await visitor().json('POST', '/api/auth/sign-up/email', { email, password: PASSWORD + '-probe', name: 'x' });
+      return answer(await signIn(visitor(), email, PASSWORD + '-probe'), email);
+    };
+    const known = await probe(taken.email);
+    expect(known).toEqual(await probe(fresh));
+    expect(known.status).toBe(401);
+  });
+
   it.each([
-    ['a short password', { password: 'too-short' }, 'at least 10 characters'],
-    ['a very long password', { password: 'p'.repeat(129) }, 'at most 128 characters'],
     ['no name', { name: '   ' }, 'Enter your name'],
     ['a very long name', { name: 'n'.repeat(101) }, 'at most 100 characters'],
     ['no address', { email: 'not-an-address' }, 'Enter an email address'],
-  ])('refuses %s, says why and keeps what was typed but the password', async (_what, fields, message) => {
+  ])('refuses %s, says why and keeps what was typed', async (_what, fields, message) => {
     const email = newAddress('refused');
     const refused = await register(visitor(), email, fields);
     expect(refused.status).toBe(400);
     const body = await refused.text();
     expect(body).toContain(message);
     if (!('email' in fields)) expect(body).toContain(email);
-    expect(body).not.toContain('password' in fields ? fields.password : PASSWORD);
     expect(await accounts(email)).toBe(0);
   });
 });
@@ -135,49 +149,34 @@ describe('signing in and out', () => {
     expect(known.body).not.toContain('not-the-password');
   });
 
-  it('offers to send the confirmation again to someone who has not confirmed', async () => {
-    const email = await unconfirmed();
-    const person = visitor();
-    const refused = await signIn(person, email);
-    expect(refused.status).toBe(403);
-    const body = await refused.text();
-    expect(body).toContain('Confirm your email address first');
-    expect(body).toContain('?/resend');
-    expect(await session(person)).toBeNull();
-    // Signing up sent one and this try another.
-    expect(await mailCount(email, CONFIRM)).toBe(2);
-
-    expect((await person.form('/sign-in?/resend', { email })).status).toBe(200);
-    expect(await mailCount(email, CONFIRM)).toBe(3);
-  });
-
-  it('gives the same answer to a resend for any address, and sends only to the unconfirmed', async () => {
+  it('sends the confirmation again to who asks for a link, and answers the same for any address', async () => {
     const waiting = await unconfirmed();
     const done = await signUp('done');
     const stranger = newAddress('nobody');
-    const resend = async (email: string) => answer(await visitor().form('/sign-in?/resend', { email }), email);
-    const answers = [await resend(waiting), await resend(done.email), await resend(stranger)];
+    const ask = async (email: string) => answer(await visitor().form('/forgot-password', { email }), email);
+    const answers = [await ask(waiting), await ask(done.email), await ask(stranger)];
     expect(answers[0]).toEqual(answers[1]);
     expect(answers[0]).toEqual(answers[2]);
     expect(answers[0]!.status).toBe(200);
     expect(await mailCount(waiting, CONFIRM)).toBe(2);
     expect(await mailCount(done.email, CONFIRM)).toBe(1);
     expect(await mailCount(stranger, CONFIRM)).toBe(0);
+    expect(await mailCount(stranger, RESET)).toBe(0);
   });
 
   it('says so when a confirmation link is not valid', async () => {
     const person = visitor();
     const email = newAddress('stale');
-    await register(person, email, { next: '/w/kept' });
+    await register(person, email);
     const link = new URL(await linkFor(email, CONFIRM));
-    link.searchParams.set('token', 'not-a-token');
+    link.pathname = link.pathname.replace(/[^/]+$/, 'not-a-token');
     const back = await person.request(link.href);
     expect(back.status).toBe(302);
     const page = await person.request(back.headers.get('location')!);
     expect(page.status).toBe(200);
     const body = await page.text();
-    expect(body).toContain('That link has expired or is not valid');
-    expect(body).toContain('value="/w/kept"');
+    expect(body).toContain('expired or has been used');
+    expect(body).toContain('href="/forgot-password"');
   });
 
   it('sends a signed-in person away from sign-in and sign-up', async () => {

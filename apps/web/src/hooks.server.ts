@@ -1,7 +1,7 @@
 import { building } from '$app/env';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
-import { auth } from '#lib/server/auth.ts';
+import { auth, CLIENT_ADDRESS } from '#lib/server/auth.ts';
 import { checkConfig } from '#lib/server/config.ts';
 import { claimMemberships } from '#lib/server/data/workspaces.ts';
 import { logProblem } from '#lib/server/log.ts';
@@ -13,6 +13,8 @@ export const init: ServerInit = () => {
 
 export const handle: Handle = async ({ event, resolve }) => {
   if (building) return resolve(event);
+  // Tries are counted by this address, so nothing a request says about itself is believed.
+  event.request.headers.set(CLIENT_ADDRESS, event.getClientAddress());
   const found = await auth().api.getSession({ headers: event.request.headers });
   if (found) {
     event.locals.user = found.user;

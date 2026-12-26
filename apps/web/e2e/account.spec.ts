@@ -32,24 +32,30 @@ for (const javaScriptEnabled of [true, false]) {
       await fits(page);
       await page.getByLabel('Your name').fill('A person');
       await page.getByLabel('Email address').fill(email);
-      await page.getByLabel('Password').fill(PASSWORD);
       await page.getByRole('button', { name: 'Create account' }).click();
       await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
       await fits(page);
 
-      // Before confirming, signing in says what is missing.
+      // Before confirming there is no password, so signing in does not work.
       await page.goto('/sign-in');
       await fits(page);
       await page.getByLabel('Email address').fill(email);
       await page.getByLabel('Password').fill(PASSWORD);
       await page.getByRole('button', { name: 'Sign in' }).click();
-      await expect(page.getByRole('alert')).toContainText('Confirm your email address first');
+      await expect(page.getByRole('alert')).toContainText('not right');
       await fits(page);
-      await page.getByRole('button', { name: 'Send it again' }).click();
-      await expect(page.getByRole('status')).toContainText('we have sent it a new link');
+      await page.getByRole('link', { name: /confirm your address/ }).click();
+      await expect(page.getByRole('heading', { name: 'Forgotten your password?' })).toBeVisible();
+      await page.getByLabel('Email address').fill(email);
+      await page.getByRole('button', { name: 'Send the link' }).click();
+      await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
       await fits(page);
 
       await page.goto(await linkFor(email, /Confirm your email/));
+      await expect(page.getByRole('heading', { name: 'Choose your password' })).toBeVisible();
+      await fits(page);
+      await page.getByLabel('Password').fill(PASSWORD);
+      await page.getByRole('button', { name: 'Save the password' }).click();
       await expect(page).toHaveURL(`${ORIGIN}/`);
       expect((await session(page)).user).toMatchObject({ email, emailVerified: true });
 

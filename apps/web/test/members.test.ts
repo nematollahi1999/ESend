@@ -2,7 +2,7 @@
 // added is told once.
 import { load } from 'cheerio';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { linkFor, MAILPIT, newAddress, ORIGIN, PASSWORD, query, signUp, visitor, type Visitor } from './harness.ts';
+import { confirm, linkFor, MAILPIT, newAddress, ORIGIN, PASSWORD, query, signUp, visitor, type Visitor } from './harness.ts';
 
 type Person = Awaited<ReturnType<typeof signUp>>;
 
@@ -58,7 +58,7 @@ const textOf = async (message: Message) => ((await (await fetch(`${MAILPIT}/api/
 async function signUpAs(email: string): Promise<Visitor> {
   const person = visitor();
   expect((await person.json('POST', '/api/auth/sign-up/email', { email, password: PASSWORD, name: 'Later' })).ok).toBe(true);
-  await person.request(await linkFor(email, /Confirm your email/));
+  expect((await confirm(person, email)).status).toBe(303);
   return person;
 }
 

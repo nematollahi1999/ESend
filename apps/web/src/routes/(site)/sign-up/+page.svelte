@@ -16,11 +16,10 @@
       <h1>Check your email</h1>
       <p>
         If <strong class="address">{form.email}</strong> can be used for a new account, we have sent it a link. Open the link to
-        confirm the address.
+        choose your password.
       </p>
-      <form class="stack" method="post" action="/sign-in?/resend">
+      <form class="stack" method="post" action="/forgot-password">
         <input type="hidden" name="email" value={form.email} />
-        <input type="hidden" name="next" value={next} />
         <p class="hint">Nothing there? Look in your spam folder, or have it sent again.</p>
         <button type="submit">Send it again</button>
       </form>
@@ -37,16 +36,7 @@
         <input type="hidden" name="next" value={next} />
         <Field label="Your name" name="name" autocomplete="name" required maxlength={100} value={form?.name ?? ''} error={form?.errors?.name} />
         <Field label="Email address" name="email" type="email" autocomplete="email" required value={form?.email ?? ''} error={form?.errors?.email} />
-        <Field
-          label="Password"
-          name="password"
-          type="password"
-          autocomplete="new-password"
-          required
-          minlength={data.minPassword}
-          hint="At least {data.minPassword} characters."
-          error={form?.errors?.password}
-        />
+        <p class="hint">We will email you a link to choose your password.</p>
         <button class="primary" type="submit">Create account</button>
       </form>
       <p class="hint">Already have an account? <a href="/sign-in{onward}">Sign in</a></p>

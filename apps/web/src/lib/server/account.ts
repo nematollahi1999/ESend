@@ -18,12 +18,7 @@ export interface Answer {
 export async function askAuth(event: RequestEvent, path: string, body: Record<string, string>): Promise<Answer> {
   const response = await event.fetch(`/api/auth${path}`, {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'user-agent': event.request.headers.get('user-agent') ?? '',
-      // Tries are counted by address. Without this, everyone's would be counted together.
-      'x-forwarded-for': event.getClientAddress(),
-    },
+    headers: { 'content-type': 'application/json', 'user-agent': event.request.headers.get('user-agent') ?? '' },
     body: JSON.stringify(body),
   });
   const found = (await response.json().catch(() => null)) as { code?: unknown } | null;
@@ -53,9 +48,3 @@ export function passwordProblem(password: string): string | undefined {
   if (password.length > MAX_PASSWORD) return `Use at most ${MAX_PASSWORD} characters.`;
   return undefined;
 }
-
-/**
- * Where the link in a confirmation email comes back to. The sign-in page sends on who is now
- * signed in, and tells anyone else that the link was no good.
- */
-export const afterConfirming = (next: string) => `/sign-in?next=${encodeURIComponent(next)}`;
