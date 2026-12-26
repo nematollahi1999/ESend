@@ -195,7 +195,18 @@ func (s *Service) SignIn(ctx context.Context, email, password string) (string, e
 	if right := matches(stored, password); !right || hash == nil || !verified {
 		return "", nil
 	}
-	return s.NewSession(ctx, id)
+	// Checking took a while, and the password may have been changed meanwhile, which ends
+	// every session. So one is made only while the hash that was checked is still there:
+	// the lock waits for a change that is under way, and holds off the next.
+	token := random()
+	tag, err := s.pool.Exec(ctx,
+		`insert into session (token_hash, user_id, expires_at)
+		 select $1, id, $2 from "user" where id = $3 and password_hash = $4 for share`,
+		digest(token), time.Now().Add(SessionLife), id, stored)
+	if err != nil || tag.RowsAffected() == 0 {
+		return "", err
+	}
+	return token, nil
 }
 
 func (s *Service) NewSession(ctx context.Context, userID string) (string, error) {
