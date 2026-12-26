@@ -8,6 +8,7 @@
   import EmailPanel from './EmailPanel.svelte';
   import { useHost } from './host.ts';
   import Icon from './Icon.svelte';
+  import SavedSections from './SavedSections.svelte';
   import Settings from './Settings.svelte';
   import Tree from './Tree.svelte';
 
@@ -112,6 +113,7 @@
           {/each}
         </div>
       {/each}
+      {#if host.designer}<SavedSections {editor} />{/if}
       <h2 class="divided">Structure</h2>
       <Tree {editor} />
     </aside>

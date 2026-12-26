@@ -2,13 +2,17 @@
 <script lang="ts">
   import { BLOCKS, builtInStyles, destinations, piecesOf, wordsOf, type NamedLink, type Props, type RowLayout, type Setting, type Words } from '@mail/blocks/design/model';
   import type { Editor } from './editor.svelte.ts';
+  import { useHost } from './host.ts';
   import Icon from './Icon.svelte';
   import LinkInput from './LinkInput.svelte';
   import RichInput from './RichInput.svelte';
   import { getAt, setAt } from './sample.ts';
+  import SaveSection from './SaveSection.svelte';
+  import { canSave } from './sections.ts';
   import TableSettings from './TableSettings.svelte';
 
   let { editor }: { editor: Editor } = $props();
+  const host = useHost();
 
   const fields = $derived(editor.design.fields);
   const flags = $derived(fields.filter((f) => f.type === 'boolean').map((f) => f.name));
@@ -28,6 +32,12 @@
 
   const value = (setting: Setting) =>
     (settings as Record<string, unknown>)[setting.key] ?? ('initial' in setting ? setting.initial : undefined);
+  /** The further logos a header can show, and a stored one that is gone. */
+  const logos = $derived.by(() => {
+    const known = editor.brand?.logos ?? [];
+    return settings.logo && !known.includes(settings.logo) ? [...known, settings.logo] : known;
+  });
+
   // The key comes from the registry, which only names keys of Props.
   const set = (key: string, next: unknown, group = '') => editor.setProps(path, { [key]: next }, group);
 
@@ -143,6 +153,19 @@
           value={piecesOf(value(setting) as Words | undefined)}
           onchange={(next) => set(setting.key, wordsOf(next), setting.key)}
         />
+      {:else if setting.kind === 'logo'}
+        <!-- With nothing to choose between, there is no setting. -->
+        {#if logos.length}
+          <label>
+            {setting.label}
+            <select value={settings.logo ?? ''} onchange={(event) => set('logo', event.currentTarget.value || undefined)}>
+              <option value="">Main logo</option>
+              {#each logos as name (name)}
+                <option value={name}>{name}{editor.brand && !editor.brand.logos.includes(name) ? ' (not in the design system)' : ''}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
       {:else if setting.kind === 'choice'}
         <label>
           {setting.label}
@@ -242,7 +265,7 @@
           {#if lists.length}<p class="hint">The table has one row for each entry of the list. Change the list under Data fields.</p>{/if}
         {/if}
       {/if}
-      {#if setting.hint && setting.kind !== 'plain'}<p class="hint">{setting.hint}</p>{/if}
+      {#if setting.hint && setting.kind !== 'plain' && (setting.kind !== 'logo' || logos.length)}<p class="hint">{setting.hint}</p>{/if}
     {/each}
     <!-- A block with styles of its own lists the saved ones among them. -->
     {#if savedStyles.length && !shown.some((s) => s.key === 'variant')}
@@ -254,6 +277,22 @@
       </label>
     {/if}
   {/key}
+
+  {#if node.block === 'Social' && editor.brand}
+    {#if editor.brand.social.length}
+      <p class="hint">Shows these links, in the design system’s style:</p>
+      <ul class="brand-links">
+        {#each editor.brand.social as link, i (i)}<li>{link.label || `Link ${i + 1}`}</li>{/each}
+      </ul>
+    {:else}
+      <p class="hint">The design system has no social links yet, so this block shows nothing.</p>
+    {/if}
+    <a class="button" href={`#/${editor.workspace}/~design/footer`}>Edit social links</a>
+  {/if}
+
+  {#if host.designer && canSave(node.block)}
+    <SaveSection {editor} {path} />
+  {/if}
 
   {#if truth !== undefined}
     <p class="hint">
