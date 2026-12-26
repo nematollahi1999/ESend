@@ -44,6 +44,9 @@ func (s *Store) TemplatesOf(ctx context.Context, scope Scope) ([]Listed, error) 
 }
 
 func (s *Store) ReadTemplate(ctx context.Context, scope Scope, slug string) (design, sample json.RawMessage, err error) {
+	if !storable(slug) {
+		return nil, nil, missingTemplate()
+	}
 	var d, m []byte
 	err = s.pool.QueryRow(ctx,
 		`select d.design, d.sample from template t join template_draft d on d.template_id = t.id
@@ -55,7 +58,7 @@ func (s *Store) ReadTemplate(ctx context.Context, scope Scope, slug string) (des
 }
 
 func (s *Store) CreateTemplate(ctx context.Context, scope Scope, slug string, design Design, sample json.RawMessage) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return unstorable(pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `select 1 from workspace where id = $1 for update`, scope.workspaceID); err != nil {
 			return err
 		}
@@ -77,11 +80,14 @@ func (s *Store) CreateTemplate(ctx context.Context, scope Scope, slug string, de
 		}
 		_, err = tx.Exec(ctx, `insert into template_draft (template_id, design, sample, edited_by) values ($1, $2, $3, $4)`, id, design.JSON, sample, scope.UserID)
 		return err
-	})
+	}))
 }
 
 func (s *Store) SaveTemplate(ctx context.Context, scope Scope, slug string, design Design, sample json.RawMessage) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	if !storable(slug) {
+		return missingTemplate()
+	}
+	return unstorable(pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var id string
 		err := tx.QueryRow(ctx, `update template set title = $3, subject = $4 where workspace_id = $1 and slug = $2 returning id`,
 			scope.workspaceID, slug, design.Title, design.Subject).Scan(&id)
@@ -94,5 +100,5 @@ func (s *Store) SaveTemplate(ctx context.Context, scope Scope, slug string, desi
 		_, err = tx.Exec(ctx, `update template_draft set design = $2, sample = $3, edited_by = $4, updated_at = now() where template_id = $1`,
 			id, design.JSON, sample, scope.UserID)
 		return err
-	})
+	}))
 }

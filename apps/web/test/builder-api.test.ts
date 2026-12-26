@@ -188,6 +188,35 @@ describe('the builder’s server', () => {
     expect((await read(await owner.request(at('/api/designs/long', workspace)))).design.subject).toEqual(design.subject);
   });
 
+  // The database holds no NUL character, half of a surrogate pair or endless number. That is
+  // the sender's mistake and not a fault of the server, which logs those.
+  it('answers what cannot be stored as a mistake of who sent it', async () => {
+    for (const nothing of ['%00', '%ff']) {
+      expect((await owner.request(`/w/${nothing}/members`)).status, nothing).toBe(404);
+      expect((await owner.request(at('/api/templates', nothing))).status, nothing).toBe(404);
+      expect((await owner.request(at(`/api/designs/${nothing}`, shop))).status, nothing).toBe(404);
+      const { design, sample } = STARTERS.blank;
+      expect((await owner.json('PUT', at(`/api/designs/${nothing}`, shop), { design, sample })).status, nothing).toBe(404);
+    }
+    await owner.json('POST', at('/api/designs', shop), { name: 'odd', starter: 'blank' });
+    const before = await query('select * from template_draft order by template_id');
+    const design = JSON.stringify(STARTERS.blank.design);
+    for (const [what, body] of [
+      ['a NUL in the sample', `{"design":${design},"sample":{"a":"\\u0000"}}`],
+      ['half a pair', `{"design":${design},"sample":{"a":"\\ud800"}}`],
+      ['a huge number', `{"design":${design},"sample":{"a":1e1000000}}`],
+      ['a NUL in the title', `{"design":${design.replace('"title":"', '"title":"\\u0000')},"sample":{}}`],
+    ]) {
+      const answer = await owner.request(at('/api/designs/odd', shop), {
+        method: 'PUT',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body,
+      });
+      expect([answer.status, await answer.json()], what).toEqual([400, { error: 'This holds a character or a number that cannot be saved.' }]);
+    }
+    expect(await query('select * from template_draft order by template_id')).toEqual(before);
+  });
+
   it('has no address that exports', async () => {
     const answer = await owner.json('POST', at('/api/designs/receipt/export', shop), { target: 'html' });
     expect(answer.status).toBe(404);

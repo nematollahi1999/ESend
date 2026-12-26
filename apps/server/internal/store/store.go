@@ -7,8 +7,11 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -41,15 +44,33 @@ type Store struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Store { return &Store{pool} }
 
+// Whether the database can hold this as text at all. What it cannot hold is not the name
+// of anything, and asking for it would be answered as a fault.
+func storable(text string) bool { return utf8.ValidString(text) && !strings.ContainsRune(text, 0) }
+
+// Text and JSON that the database will not take are the sender's mistake, and said so.
+func unstorable(err error) error {
+	var database *pgconn.PgError
+	// Class 22 is what PostgreSQL says of a value it cannot read or hold.
+	if errors.As(err, &database) && strings.HasPrefix(database.Code, "22") {
+		return Refuse(400, "This holds a character or a number that cannot be saved.")
+	}
+	return err
+}
+
 // ScopeFor answers the same for a workspace that is not there and one that is someone else's.
 func (s *Store) ScopeFor(ctx context.Context, userID, slug string) (Scope, error) {
 	scope := Scope{UserID: userID}
+	missing := Refuse(404, "There is no such workspace.")
+	if !storable(slug) {
+		return Scope{}, missing
+	}
 	err := s.pool.QueryRow(ctx,
 		`select w.id, m.role, w.slug, w.name from member m join workspace w on w.id = m.workspace_id
 		 where m.user_id = $1 and w.slug = $2 and w.status = 'active'`, userID, slug).
 		Scan(&scope.workspaceID, &scope.Role, &scope.Slug, &scope.Name)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Scope{}, Refuse(404, "There is no such workspace.")
+		return Scope{}, missing
 	}
 	return scope, err
 }
