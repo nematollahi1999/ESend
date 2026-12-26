@@ -4,8 +4,9 @@ Design transactional emails for each of your apps, each with its own look. The p
 [docs/PRD.md](docs/PRD.md); it [changed](docs/PRD-CHANGES.md) in December 2026.
 
 Built so far: the compiler, blocks, exports to Handlebars, Liquid and plain HTML, the command
-line, and the web app with accounts, workspaces and the visual builder. Not built yet: editing
-a design system in the browser, image upload, publishing, the API your apps call, and sending.
+line, and the web app with accounts, workspaces and the visual builder, including what its
+server keeps of a design system, its block styles, pictures and saved sections. Not built
+yet: publishing, the API your apps call, and sending.
 The WHMCS export is not available: it waits for the answers in
 [spikes/whmcs/CHECKLIST.md](spikes/whmcs/CHECKLIST.md).
 
@@ -44,9 +45,29 @@ On a real server, set `ORIGIN` to the `https:` address people open, so that cook
 over TLS only. Behind a proxy, set `TRUSTED_PROXY_HEADER`. Never make the renderer's port
 reachable from outside.
 
+### Pictures
+
+A workspace can upload PNG, JPEG and GIF pictures of up to 2 MB and 5000 pixels a side, 100
+of them or 50 MB in all. SVG and WebP are refused: not every email client shows them. A file
+is judged by what it holds and kept as it was sent, so what a camera wrote into it is still
+there.
+
+Each is served to anyone who has its address, `ORIGIN/images/<id>`, because whoever reads an
+email is signed in to nothing. So `ORIGIN` must be an address that readers of your emails can
+reach, and emails sent before it changes lose their pictures.
+
+They are kept in `apps/server/data/images`, or in the folder `IMAGE_DIR` names. To keep them
+in an S3-compatible store instead, set `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`,
+`S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` (see `apps/server/.env.example`). Changing
+where they are kept does not move the pictures already there.
+
+The icons for social links are drawn by `pnpm --filter @mail/web icons` and built into the
+server, at `ORIGIN/icons/<name>.png`.
+
 `pnpm test:web` tests it. It needs `docker compose up -d` and, once,
 `pnpm --filter @mail/web exec playwright install chromium`. It empties the `mail_test`
-database.
+database. To run it against an S3-compatible store instead of a folder, set `TEST_S3_ENDPOINT`,
+`TEST_S3_BUCKET`, `TEST_S3_ACCESS_KEY_ID` and `TEST_S3_SECRET_ACCESS_KEY`.
 
 ## Command line
 
@@ -74,8 +95,9 @@ both. Commit these folders like any other source.
 
 This builder works on the files in this repository: it has no sign-in, database or history, and
 answers only to this computer. It does not yet do: converting a design to code, loops other than a
-table's rows, bold or links inside a sentence, image upload, design system editing, or renaming and
-deleting templates (rename or delete the folder). Coded templates are preview only.
+table's rows, bold or links inside a sentence, or renaming and deleting templates (rename or delete
+the folder). It has no image upload or design system editing: those belong to the web app. Coded
+templates are preview only.
 
 ## Workspaces
 
