@@ -39,6 +39,16 @@ for (const id of ['jump', 'meadow'] as const) {
       // A table grows to fit what is in it, so the email must also be no wider than designed.
       const email = page.locator('table[style*="max-width"]').first();
       expect((await email.boundingBox())!.width).toBeLessThanOrEqual(WORKSPACES[id].designSystem!.spacing!.emailWidth!);
+
+      // A price is one word: it is never broken across two lines.
+      for (const price of ['$18.00', '$32.00', '$4.00', '$54.00']) {
+        const lines = await page.getByText(price, { exact: true }).first().evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+        });
+        expect(lines, price).toBe(1);
+      }
     });
   }
 }

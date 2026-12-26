@@ -78,7 +78,7 @@
                         <tr >
                          <td style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #1e1f21; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; word-break: break-word" valign="top">
                           [[v:item.description]]
-                         <td align="right" style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #1e1f21; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; text-align: right; word-break: break-word" valign="top">
+                         <td align="right" style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #1e1f21; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; text-align: right" valign="top">
                           [[v:item.amount]]
                         <!-- tpl:/each -->
                   <div style="font-size: 0px">
