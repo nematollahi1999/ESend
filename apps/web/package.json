@@ -8,6 +8,7 @@
     "build": "vite build -c vite.builder.config.ts && vite build -c vite.renderer.config.ts && go -C ../server build -o ../web/dist/server .",
     "start": "node --env-file=../server/.env scripts/start.ts",
     "seed:jump": "node --env-file-if-exists=../server/.env scripts/seed-jump.ts",
+    "icons": "node scripts/make-icons.ts",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "go -C ../server test ./... && vitest run && playwright test"
   },
