@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Variant } from '@mail/core';
   import type { Component } from 'svelte';
   import { Container } from '../index.ts';
   import { widthsOf } from '../layout.ts';
@@ -11,7 +12,8 @@
     broken,
     marks,
     components = {},
-  }: { design: Design; broken: string[]; marks: boolean; components?: Record<string, Component> } = $props();
+    variants = [],
+  }: { design: Design; broken: string[]; marks: boolean; components?: Record<string, Component>; variants?: Variant[] } = $props();
 
   const { content } = widthsOf(useDesign());
 
@@ -21,6 +23,7 @@
   const context = () => ({
     marks,
     components,
+    variants,
     broken: new Set(broken),
     links: new Set(design.fields.filter((f) => f.type === 'url').map((f) => f.name)),
   });

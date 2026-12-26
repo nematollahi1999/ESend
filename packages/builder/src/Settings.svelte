@@ -1,6 +1,6 @@
 <!-- Built from the block registry, so a block gains its panel by being described there. -->
 <script lang="ts">
-  import { BLOCKS, destinations, piecesOf, wordsOf, type NamedLink, type Props, type RowLayout, type Setting, type Words } from '@mail/blocks/design/model';
+  import { BLOCKS, builtInStyles, destinations, piecesOf, wordsOf, type NamedLink, type Props, type RowLayout, type Setting, type Words } from '@mail/blocks/design/model';
   import type { Editor } from './editor.svelte.ts';
   import Icon from './Icon.svelte';
   import LinkInput from './LinkInput.svelte';
@@ -31,7 +31,15 @@
   // The key comes from the registry, which only names keys of Props.
   const set = (key: string, next: unknown, group = '') => editor.setProps(path, { [key]: next }, group);
 
+  // The block's own styles, then those the workspace has saved for it.
+  const savedStyles = $derived(editor.variants.filter((v) => v.block === node?.block).map((v) => ({ value: v.name, label: v.label })));
+  const styles = $derived.by(() => {
+    const own = node ? builtInStyles(node.block) : [];
+    return [...(own.length ? own : [{ value: '', label: 'Standard' }]), ...savedStyles];
+  });
+
   function choose(setting: Setting & { kind: 'choice' }, raw: string) {
+    if (setting.key === 'variant') return set('variant', raw || undefined);
     const option = setting.options.find((o) => String(o.value) === raw)!;
     if (node!.block === 'Row') editor.setLayout(path, option.value as RowLayout);
     else if (setting.key === 'source') chooseSource(option.value as NonNullable<Props['source']>);
@@ -139,7 +147,7 @@
         <label>
           {setting.label}
           <select value={String(value(setting))} onchange={(event) => choose(setting, event.currentTarget.value)}>
-            {#each setting.options as option (option.value)}<option value={String(option.value)}>{option.label}</option>{/each}
+            {#each setting.key === 'variant' ? styles : setting.options as option (option.value)}<option value={String(option.value)}>{option.label}</option>{/each}
           </select>
         </label>
       {:else if setting.kind === 'number'}
@@ -236,6 +244,15 @@
       {/if}
       {#if setting.hint && setting.kind !== 'plain'}<p class="hint">{setting.hint}</p>{/if}
     {/each}
+    <!-- A block with styles of its own lists the saved ones among them. -->
+    {#if savedStyles.length && !shown.some((s) => s.key === 'variant')}
+      <label>
+        Style
+        <select value={settings.variant ?? ''} onchange={(event) => set('variant', event.currentTarget.value || undefined)}>
+          {#each styles as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+        </select>
+      </label>
+    {/if}
   {/key}
 
   {#if truth !== undefined}

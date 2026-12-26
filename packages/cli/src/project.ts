@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { REPLACEABLE } from '@mail/blocks/design/model';
+import { REPLACEABLE, variantProblems } from '@mail/blocks/design/model';
 import {
   compile,
   createLoader,
@@ -12,6 +12,7 @@ import {
   type LoadedTemplate,
   type Loader,
   type ParsedWorkspace,
+  type Variant,
   type DesignSystem,
 } from '@mail/core';
 
@@ -51,6 +52,8 @@ export interface App {
   designSystem: DesignSystem;
   /** The app's own blocks, from its blocks/ folder. */
   components: NonNullable<DrawOptions['components']>;
+  /** The styles the app has saved for blocks. */
+  variants: Variant[];
 }
 
 export async function openWorkspace(loader: Loader, options: Options, id: string): Promise<App> {
@@ -59,6 +62,9 @@ export async function openWorkspace(loader: Loader, options: Options, id: string
   if (!known.includes(id)) throw new Error(`No workspace called ${id}. There are: ${known.join(', ') || 'none'}.`);
   const directory = join(workspacesDir(options), id);
   const settings = parseWorkspace(await loader.module(join(directory, 'workspace.ts')), id);
+
+  const wrong = variantProblems(settings.variants);
+  if (wrong.length) throw new Error(`workspaces/${id}/workspace.ts is not valid. "variants": ${wrong.join(' ')}`);
 
   const components: App['components'] = {};
   const blocks = join(directory, 'blocks');
@@ -69,7 +75,7 @@ export async function openWorkspace(loader: Loader, options: Options, id: string
     }
     components[name] = (await loader.module(join(blocks, file))) as App['components'][string];
   }
-  return { id, name: settings.name, settings, designSystem: settings.designSystem, components };
+  return { id, name: settings.name, settings, designSystem: settings.designSystem, components, variants: settings.variants };
 }
 
 /** A template, and the app it is being built for. Without one it has the plain look. */
@@ -147,7 +153,7 @@ export type Build =
 export async function buildTemplate(loader: Loader, entry: Entry): Promise<Build> {
   let template: LoadedTemplate | undefined;
   try {
-    template = await loader.load(entry.folder, { components: entry.app?.components });
+    template = await loader.load(entry.folder, { components: entry.app?.components, variants: entry.app?.variants });
     const compiled = await compile(template, entry.app?.designSystem ?? defaultDesignSystem);
     const ok = !compiled.diagnostics.some((d) => d.severity === 'error');
     return { ok, template, compiled, diagnostics: compiled.diagnostics };

@@ -1,6 +1,6 @@
 // Reads design.json. Anything that is not exactly a design is refused.
 import { field, z } from '@mail/core/schema';
-import { BLOCK_NAMES, BLOCKS, HOLDS_BLOCKS, MAX_COLUMNS, MAX_ROWS, TONE_NAMES, type Setting } from './registry.ts';
+import { BLOCK_NAMES, BLOCKS, HOLDS_BLOCKS, MAX_COLUMNS, MAX_ROWS, STYLABLE, TONE_NAMES, type Setting } from './registry.ts';
 import type { Design, DesignField, Node, Segment, Tone } from './types.ts';
 import { upgradeDesign } from './upgrade.ts';
 
@@ -52,6 +52,7 @@ export const IMAGE_LINK = /^https:\/\/\S+$/i;
 const link = (pattern: RegExp, message: string) =>
   z.union([z.strictObject({ url: address(pattern, message) }), z.strictObject({ field: fieldName })]);
 
+const styleName = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/, 'A style name uses small letters, digits and hyphens.');
 const align = z.enum(['left', 'center', 'right']);
 const tone = z.enum(Object.keys(TONE_NAMES) as [Tone, ...Tone[]]);
 
@@ -105,10 +106,12 @@ function settingSchema(setting: Setting): z.ZodType {
 }
 
 const PROPS = Object.fromEntries(
-  BLOCK_NAMES.map((name) => [
-    name,
-    z.strictObject(Object.fromEntries(BLOCKS[name].settings.map((s) => [s.key, settingSchema(s).optional()]))),
-  ]),
+  BLOCK_NAMES.map((name) => {
+    const shape: Record<string, z.ZodType> = Object.fromEntries(BLOCKS[name].settings.map((s) => [s.key, settingSchema(s).optional()]));
+    // A built-in style, or one the workspace saved. `check` knows which there are.
+    if (STYLABLE.includes(name)) shape.variant = styleName.optional();
+    return [name, z.strictObject(shape)];
+  }),
 );
 
 const node = z.strictObject({

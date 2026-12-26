@@ -1,6 +1,6 @@
 // What is still missing or wrong in a design. Each problem names its block, so the
 // editor can show it there. A design with problems does not build.
-import { BLOCKS, canHold, ROW_LAYOUTS } from './registry.ts';
+import { BLOCKS, builtInStyles, canHold, ROW_LAYOUTS } from './registry.ts';
 import type { BlockName, Design, DesignField, Link, Node, Segment } from './types.ts';
 import { wordsIn } from './words.ts';
 
@@ -10,7 +10,8 @@ export interface Problem {
   message: string;
 }
 
-export function checkDesign(design: Design): Problem[] {
+/** `saved` are the styles the workspace has. */
+export function checkDesign(design: Design, saved: { block: string; name: string }[] = []): Problem[] {
   const problems: Problem[] = [];
   const fields = new Map<string, DesignField>(design.fields.map((f) => [f.name, f]));
   const missing = (name: string) => `The field "${name}" does not exist. Add it under Data fields.`;
@@ -42,6 +43,11 @@ export function checkDesign(design: Design): Problem[] {
     if (parent && !canHold(chain, node.block)) {
       const where = parent === 'Container' ? 'directly in the email' : `inside a ${BLOCKS[parent].label}`;
       say(`A ${BLOCKS[node.block].label} cannot go ${where}.`);
+    }
+
+    const style = props.variant;
+    if (style && !builtInStyles(node.block).some((s) => s.value === style) && !saved.some((v) => v.block === node.block && v.name === style)) {
+      say(`This workspace has no ${BLOCKS[node.block].label} style called "${style}".`);
     }
 
     // Cells are kept while a table shows a list, and are not part of the email then.

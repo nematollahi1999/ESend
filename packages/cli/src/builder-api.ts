@@ -193,9 +193,9 @@ export function builderApi(loader: Loader, options: Options) {
   async function render(app: App | undefined, { name, design, sample }: Record<string, unknown>) {
     const data = object(sample, 'sample');
     const checked = parsed(design);
-    const template = await loader.design(String(name), checked, data, { marks: true, components: app?.components });
+    const template = await loader.design(String(name), checked, data, { marks: true, components: app?.components, variants: app?.variants });
     const compiled = await compile(template, app?.designSystem ?? defaultDesignSystem);
-    const problems = checkDesign(checked);
+    const problems = checkDesign(checked, app?.variants);
     let email: { html: string; text: string; subject: string; preview: string } = compiled;
     try {
       email = fill(compiled, data);
@@ -269,7 +269,7 @@ export function builderApi(loader: Loader, options: Options) {
         const directory = visual(app, design[1]!);
         const read = (file: string) => JSON.parse(readFileSync(join(directory, file), 'utf8')) as unknown;
         const sample = existsSync(join(directory, 'sample.json')) ? read('sample.json') : {};
-        json(response, 200, { design: upgradeDesign(read('design.json')), sample, mergeFields: app.settings.mergeFields });
+        json(response, 200, { design: upgradeDesign(read('design.json')), sample, mergeFields: app.settings.mergeFields, variants: app.variants.map(({ block, name, label }) => ({ block, name, label })) });
       } else if (method === 'PUT' && design && !design[2]) {
         const wanted = await body(request);
         const directory = visual(await workspaceOf(url), design[1]!);

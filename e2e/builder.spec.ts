@@ -7,7 +7,7 @@ import { stubImages } from './images.ts';
 
 const root = join(import.meta.dirname, '..');
 const temporary = mkdtempSync(join(root, 'e2e/.tmp-'));
-// A copy of Jump without its templates, and a second app with nothing but a name.
+// A copy of Jump without its templates, and a second app with a name and two saved styles.
 const workspacesDir = join(temporary, 'workspaces');
 const templatesDir = join(workspacesDir, 'jump/templates');
 let server: Preview;
@@ -22,7 +22,15 @@ test.beforeAll(async () => {
   mkdirSync(join(workspacesDir, 'plain'));
   writeFileSync(
     join(workspacesDir, 'plain/workspace.ts'),
-    "import { defineWorkspace } from '@mail/core/workspace';\nexport default defineWorkspace({ name: 'Plain app' });\n",
+    `import { defineWorkspace } from '@mail/core/workspace';
+export default defineWorkspace({
+  name: 'Plain app',
+  variants: [
+    { block: 'Button', name: 'pill', label: 'Pill', base: 'secondary', style: { shape: { radius: { button: 29 } } } },
+    { block: 'CodeBox', name: 'roomy', label: 'Roomy', style: { components: { codeBox: { y: 57 } } } },
+  ],
+});
+`,
   );
   server = await preview({ root, workspacesDir, templatesDir: join(temporary, 'shared'), outDir: join(temporary, 'dist'), log: () => {} }, 0);
 });
@@ -638,6 +646,38 @@ test('never grows the page, however long a side panel gets', async ({ page }) =>
   expect(list.y + list.height).toBeLessThanOrEqual(600);
   expect(await overflow()).toBe(0);
   await shot(page, 'picker-low');
+});
+
+test('offers the styles a workspace has saved, and draws the block in the one chosen', async ({ page }) => {
+  await page.goto(server.url);
+  await page.getByRole('combobox', { name: 'Workspace' }).selectOption({ label: 'Plain app' });
+  await newTemplate(page).click();
+  await page.getByLabel('Name').fill('styles');
+  await page.getByRole('button', { name: 'Create template' }).click();
+  await expect(email(page)).toContainText('Plain app');
+  const styleChoice = settings(page).getByLabel('Style');
+  const button = page.frameLocator('iframe[title="Email preview"]').getByRole('link', { name: 'Get started' });
+
+  // A block with styles of its own lists the saved one after them.
+  await row(page, /^Text/).first().click();
+  await palette(page, 'Button').click();
+  await settings(page).getByRole('textbox', { name: 'Label' }).fill('Get started');
+  await settings(page).getByLabel('Address').fill('https://example.com/start');
+  await expect(styleChoice.getByRole('option')).toHaveText(['Filled', 'Outlined', 'Pill']);
+  await styleChoice.selectOption('pill');
+  await expect(button).toHaveCSS('border-top-left-radius', '29px');
+
+  // A block without any has "Standard" beside the saved one.
+  await palette(page, 'Code box').click();
+  await expect(styleChoice.getByRole('option')).toHaveText(['Standard', 'Roomy']);
+  await styleChoice.selectOption('roomy');
+  await save(page);
+  const blocks = JSON.parse(readFileSync(join(workspacesDir, 'plain/templates/styles/design.json'), 'utf8')).root.children[1].children;
+  expect(blocks.flatMap((n: { props?: { variant?: string } }) => n.props?.variant ?? [])).toEqual(['pill', 'roomy']);
+
+  await styleChoice.selectOption({ label: 'Standard' });
+  await save(page);
+  expect(JSON.stringify(JSON.parse(readFileSync(join(workspacesDir, 'plain/templates/styles/design.json'), 'utf8')))).not.toContain('roomy');
 });
 
 test('made no script errors', () => {

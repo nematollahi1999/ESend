@@ -6,6 +6,7 @@ import type { Component } from 'svelte';
 import type { render } from 'svelte/server';
 import { createServer, type ViteDevServer } from 'vite';
 import type { z } from 'zod';
+import type { Variant } from '../workspace.ts';
 
 export interface TemplateMeta {
   /** `major.minor.patch`, written into every export. */
@@ -36,6 +37,8 @@ export interface DrawOptions {
   marks?: boolean;
   /** A workspace's own blocks, which a visual design draws in place of the built-in ones. */
   components?: Record<string, Component>;
+  /** The styles a workspace has saved, for the blocks of a visual design that name one. */
+  variants?: Variant[];
 }
 
 export interface Loader {

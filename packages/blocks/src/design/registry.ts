@@ -268,6 +268,31 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
 export const BLOCK_NAMES = Object.keys(BLOCKS) as BlockName[];
 
 /**
+ * Blocks a workspace can save styles for. Those that hold other blocks are not among
+ * them: the style would reach everything inside.
+ */
+export const STYLABLE: readonly BlockName[] = ['Header', 'Footer', 'Heading', 'Text', 'Button', 'CodeBox', 'Table', 'Divider', 'Notice', 'Links'];
+
+/** The styles a block has without any being saved for it. */
+export function builtInStyles(block: BlockName): { value: string; label: string }[] {
+  const setting = BLOCKS[block].settings.find((s) => s.key === 'variant');
+  return setting?.kind === 'choice' ? setting.options.map((o) => ({ value: String(o.value), label: o.label })) : [];
+}
+
+/** What a workspace's saved styles get wrong about the blocks. */
+export function variantProblems(variants: { block: string; name: string; base?: string }[]): string[] {
+  return variants.flatMap(({ block, name, base }) => {
+    if (!STYLABLE.includes(block as BlockName)) {
+      return [`A style cannot be saved for ${block} ("${name}"). It can for: ${STYLABLE.join(', ')}.`];
+    }
+    const own = builtInStyles(block as BlockName).map((style) => style.value);
+    if (own.includes(name)) return [`${block} already has a style called ${name}.`];
+    if (base !== undefined && !own.includes(base)) return [`The style ${name}: ${block} has no style called ${base} to start from.`];
+    return [];
+  });
+}
+
+/**
  * Blocks a workspace can replace, with a file of the same name in its blocks/ folder.
  * The parts of a table are not among them yet: its look follows the theme.
  */

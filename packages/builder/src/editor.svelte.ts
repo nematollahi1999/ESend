@@ -52,6 +52,12 @@ const shapeOf = (node: Node): string =>
 
 export type Dragged = { block: BlockName } | { path: string };
 export type Tab = 'block' | 'email' | 'data';
+/** A style the workspace has saved for a block. */
+export interface SavedStyle {
+  block: string;
+  name: string;
+  label: string;
+}
 
 export class Editor {
   readonly workspace: string;
@@ -73,6 +79,8 @@ export class Editor {
   dragged = $state.raw<Dragged>();
   /** What the workspace's app can send. */
   readonly mergeFields: MergeGroup[];
+  /** The styles the workspace has saved for blocks. */
+  readonly variants: SavedStyle[];
   #saved = $state('');
   #lastGroup = '';
   #lastTime = 0;
@@ -84,8 +92,9 @@ export class Editor {
   /** False for the moment in which the preview still shows the blocks as they were. */
   previewIsCurrent = $derived.by(() => !!this.rendered && this.rendered.shape === shapeOf(this.design.root));
 
-  constructor(workspace: string, name: string, design: Design, sample: Sample, mergeFields: MergeGroup[] = []) {
+  constructor(workspace: string, name: string, design: Design, sample: Sample, mergeFields: MergeGroup[] = [], variants: SavedStyle[] = []) {
     this.mergeFields = mergeFields;
+    this.variants = variants;
     this.workspace = workspace;
     this.name = name;
     this.design = design;
@@ -98,9 +107,10 @@ export class Editor {
       design: Design;
       sample: Sample;
       mergeFields: MergeGroup[];
+      variants: SavedStyle[];
     }
-    const { design, sample, mergeFields } = await api<Opened>('GET', scoped(`/api/designs/${name}`, workspace));
-    return new Editor(workspace, name, design, sample, mergeFields);
+    const { design, sample, mergeFields, variants } = await api<Opened>('GET', scoped(`/api/designs/${name}`, workspace));
+    return new Editor(workspace, name, design, sample, mergeFields, variants);
   }
 
   /** An address of the server's, for the workspace of this template. */

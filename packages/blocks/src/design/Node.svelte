@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Variant } from '@mail/core';
   import type { Component } from 'svelte';
   import * as built from '../index.ts';
   import { Cell, Column, Details, ItemList, Row, TableHead } from '../index.ts';
@@ -9,7 +10,8 @@
   import Self from './Node.svelte';
   import Placeholder from './Placeholder.svelte';
   import Rich from './Rich.svelte';
-  import { BLOCKS } from './registry.ts';
+  import Styled from './Styled.svelte';
+  import { BLOCKS, builtInStyles } from './registry.ts';
   import { joinPath, type Branch } from './tree.ts';
   import type { Link, NamedLink, Node, Words } from './types.ts';
   import { piecesOf } from './words.ts';
@@ -18,6 +20,8 @@
     marks: boolean;
     /** The workspace's own blocks. */
     components: Record<string, Component>;
+    /** The styles the workspace has saved. */
+    variants: Variant[];
     /** Paths of blocks that are not finished. */
     broken: Set<string>;
     /** Names of link fields. */
@@ -31,6 +35,12 @@
   const block = $derived({ ...built, ...context.components } as typeof built);
 
   const settings = () => node.props ?? {};
+
+  // A saved style the block names, and the built-in style it is drawn with.
+  const saved = $derived(context.variants.find((entry) => entry.block === node.block && entry.name === settings().variant));
+  const style = $derived(
+    saved ? saved.base : builtInStyles(node.block).find((s) => s.value === settings().variant)?.value,
+  );
   const address = (link: Link) => ('url' in link ? link.url : v(link.field));
   // Blocks take strings, in which a field is its token.
   const written = (words?: Words) => piecesOf(words).map((p) => ('text' in p ? p.text : v(p.field))).join('');
@@ -75,7 +85,7 @@
   {#if settings().field}<If field={settings().field!}>{@render noteBody()}</If>{:else}{@render noteBody()}{/if}
 {/snippet}
 
-{#if context.marks}{@html `<!--edit:${path}-->`}{/if}
+{#snippet drawn()}
 {#if !drawable()}
   {#if context.marks}<Placeholder label={`${BLOCKS[node.block].label}: not finished`} />{/if}
 {:else if node.block === 'Header'}
@@ -105,12 +115,12 @@
 {:else if node.block === 'Heading'}
   <block.Heading level={settings().level} align={settings().align}><Rich pieces={settings().text} links={context.links} accent /></block.Heading>
 {:else if node.block === 'Text'}
-  <block.Text variant={settings().variant as 'body' | 'tight' | 'strong' | 'total' | 'small' | undefined} align={settings().align}><Rich pieces={settings().text} links={context.links} /></block.Text>
+  <block.Text variant={style as 'body' | 'tight' | 'strong' | 'total' | 'small' | undefined} align={settings().align}><Rich pieces={settings().text} links={context.links} /></block.Text>
 {:else if node.block === 'Button'}
   <block.Button
     href={settings().link ? address(settings().link!) : 'https://example.invalid/'}
     label={written(settings().label)}
-    variant={settings().variant as 'primary' | 'secondary' | undefined}
+    variant={style as 'primary' | 'secondary' | undefined}
     align={settings().align}
     width={settings().width}
   />
@@ -143,7 +153,7 @@
   <block.CodeBox caption={written(settings().caption) || undefined}><Rich pieces={settings().text} links={context.links} /></block.CodeBox>
 {:else if node.block === 'Notice'}
   <block.Notice
-    variant={settings().variant as 'note' | 'tint' | 'help' | 'danger' | undefined}
+    variant={style as 'note' | 'tint' | 'help' | 'danger' | undefined}
     title={written(settings().title) || undefined}
     extraTitle={written(settings().extraTitle) || undefined}
     href={settings().link && written(settings().linkLabel) ? address(settings().link!) : undefined}
@@ -154,5 +164,13 @@
     links={(settings().links ?? []).map((link) => ({ label: written(link.label), href: target(link.url) }))}
     note={written(settings().noteTitle) || settings().note?.length || written(settings().noteLabel) ? linkNote : undefined}
   />
+{/if}
+{/snippet}
+
+{#if context.marks}{@html `<!--edit:${path}-->`}{/if}
+{#if saved}
+  <Styled design={saved.design}>{@render drawn()}</Styled>
+{:else}
+  {@render drawn()}
 {/if}
 {#if context.marks}{@html `<!--/edit:${path}-->`}{/if}
