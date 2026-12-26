@@ -1,6 +1,6 @@
 # Email template platform
 
-> **The PRD changed on 24 December 2026.** Read [docs/PRD-CHANGES.md](docs/PRD-CHANGES.md) first. This is no longer an internal staff tool.
+> **The PRD changed on 24 December 2026, and the backend became Go on 26 December.** Read [docs/PRD-CHANGES.md](docs/PRD-CHANGES.md) first. This is no longer an internal staff tool.
 
 A web app for transactional emails. Each workspace has its own design system, and its emails are built from blocks and used through an API or exports.
 
@@ -18,6 +18,8 @@ A web app for transactional emails. Each workspace has its own design system, an
 ## Architecture
 
 - `packages/core` has the compiler, fill and exports. It never imports from `cli` or `web`.
+- `apps/server` is the Go server: pages, API, database, sign-in, access rules and email. It is the only public part.
+- The renderer in `apps/web` is a private Node service around `core`. It has no database and no secrets. Go asks it; rules about designs are never rewritten in Go.
 - The command line, API and editors are thin layers over `core`.
 - Compiled templates hold neutral tokens. Only an export writes Smarty, Handlebars or Liquid.
 - API requests fill compiled templates. They never compile.
@@ -41,13 +43,14 @@ A web app for transactional emails. Each workspace has its own design system, an
 - In Smarty, a missing optional field renders empty but raises PHP warnings.
 - The button address needs two fields (`$whmcs_url` and `$invoice_id`, to be confirmed). A field mapping cannot express that yet.
 
-## SvelteKit 3 (not 2)
+## Go server
 
-- There is no `svelte.config.js`. Settings go in the `sveltekit()` plugin in the Vite config.
-- `#lib` replaces `$lib`.
-- `$app/stores` is gone. Use `$app/state`.
-- Use Svelte 5 runes and snippets, never `export let` or slots.
-- When unsure, read the current docs at https://svelte.dev/docs instead of relying on memory.
+- Go 1.27. On this computer it is in `~/.local/go/bin`.
+- Keep dependencies few: `pgx` and `golang.org/x/crypto`. Ask before adding another.
+- Every route is declared in the route table with who may reach it. Queries of a workspace's data take a `Scope`.
+- Carry designs, sample data and design systems as `json.RawMessage`. Decoding them into structs can drop fields.
+- Never log a database error's message: it can hold what was in the query.
+- Use Svelte 5 runes and snippets in the builder and blocks, never `export let` or slots.
 
 ## Security
 

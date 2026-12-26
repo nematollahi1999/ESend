@@ -2,6 +2,10 @@
 
 **[PRD.md](PRD.md) version 2.0 is the only plan.** Where anything else disagrees with it (old commits, code comments, test names or your memory of this repository), version 2.0 wins. The old version is for history only: `git show b590af4:PRD.md`.
 
+## 26 December 2026: the backend is Go
+
+The owner chose Go for the backend, instead of SvelteKit, Drizzle and Better Auth. PRD section 4 describes the result: a Go server that does everything about accounts and data, and a private Node renderer around the TypeScript email engine. Nothing else about the product changed. The SvelteKit version of Milestone 2 is on the branch `m2-sveltekit`, for reference only.
+
 ## Why
 
 The owner said the project was not going the way they wanted. Version 1.0 described an internal tool for staff. The owner wants a web app where a person signs in, creates a workspace for a website, gives it its own design system, and designs transactional emails from ready-made blocks.

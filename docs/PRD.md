@@ -1,6 +1,6 @@
 # PRD: Email template platform
 
-Version 2.0, 24 December 2026. Written for Claude Code to build from, and for the owner to review.
+Version 2.0, 24 December 2026, with the backend changed to Go on 26 December 2026. Written for Claude Code to build from, and for the owner to review.
 
 This replaces version 1.0, which described an internal staff tool. See [PRD-CHANGES.md](PRD-CHANGES.md).
 
@@ -66,23 +66,25 @@ Current npm versions were checked on 22 December 2026. Use the newest patch of t
 |---|---|---|
 | Runtime | Node.js 26 LTS | 26 |
 | Repository | pnpm workspaces | 12 |
-| Language | TypeScript, strict mode | 7.1 (SvelteKit accepts 6.0+ or 7.1+) |
+| Language of the email engine and builder | TypeScript, strict mode | 7.1 |
+| Language of the backend | Go | 1.27 |
 | Templates | Svelte 5 server rendering | 5.63 |
 | CSS | Tailwind 4 through `@tailwindcss/node` | 4.3 |
 | CSS processing | `postcss`, `juice` | 8.5, 12.2 |
 | Schemas | Zod | 4.6 |
 | Plain text | `html-to-text` | 10.0 |
-| Web app and API (Milestone 2) | SvelteKit with `adapter-node` | 3.6 |
-| Database (Milestone 2) | PostgreSQL with Drizzle | 0.45 stable |
-| Sign-in (Milestone 2) | Better Auth | 1.7 |
+| Web app and API (Milestone 2) | A Go server: `net/http` and `html/template` | 1.27 |
+| Database (Milestone 2) | PostgreSQL with `pgx`, migrations as SQL files | |
+| Sign-in (Milestone 2) | Our own, in Go: argon2id from `golang.org/x/crypto`, sessions in the database | |
+| Drawing emails for the server | A private Node service around `packages/core` | |
 | Images (Milestone 3) | S3-compatible storage | |
 | Code editor (later) | CodeMirror | 6 |
 | Tests | Vitest, Playwright, Mailpit | 5.1, 1.66 |
 | Hosting | Docker on a normal server, not serverless | |
 
-Do not add Redis, a separate queue service (background jobs live in a PostgreSQL table), microservices, a CSS framework other than Tailwind, or a ready-made email builder. Ask before adding any other significant dependency.
+Do not add Redis, a separate queue service (background jobs live in a PostgreSQL table), more services than the Go server and the Node renderer, a CSS framework other than Tailwind, or a ready-made email builder. Ask before adding any other significant dependency.
 
-If Drizzle 1.0 is stable when Milestone 2 starts, use it. Otherwise use the stable 0.45 line, not a release candidate.
+**Two processes, one public (26 December 2026).** The owner chose Go for the backend. The email engine is TypeScript and Svelte, so it stays in Node, as a renderer that only the Go server can reach. The renderer has no database and no secrets, and logs nothing it is sent. All accounts, data and access rules are in Go. The visual builder is built into static files that the Go server serves.
 
 ## 5. Repository layout
 
@@ -94,13 +96,14 @@ packages/
   blocks/        Svelte email components and the visual design format
   builder/       the visual editor
   cli/           build, preview, check, export, test-send
-apps/web/        SvelteKit app (from Milestone 2)
+apps/server/     the Go server: pages, API, database, sign-in (from Milestone 2)
+apps/web/        what the server needs from TypeScript: the renderer, the builder's page, browser tests
 templates/       file templates that several file workspaces share
 workspaces/      file workspaces, for development and tests
 tests/smarty/    PHP container that runs real Smarty
 ```
 
-**Rule:** `core` must not import from `cli` or `web`. The command line, the API and the editor all call the same `core` functions.
+**Rule:** `core` must not import from `cli` or `web`. The command line, the renderer and the editor all call the same `core` functions. The Go server asks the renderer; it does not reimplement them.
 
 **Default:** the command line and file workspaces stay as developer tools and test fixtures. The web app keeps its data in the database. `workspaces/jump` becomes seed data.
 
@@ -289,7 +292,7 @@ No web app yet. This is the part that decides whether the product works.
 
 **Build**
 
-- `apps/web` with SvelteKit 3, PostgreSQL, Drizzle and Better Auth, plus Docker Compose for local use.
+- A Go server with PostgreSQL and its own sign-in, a Node renderer beside it, plus Docker Compose for local use.
 - Sign-up and sign-in with email and password, with email verification and password reset. Locally these go to Mailpit.
 - Workspaces, members and roles. **Default:** Owner manages members and keys; Editor edits and publishes.
 - Templates stored in the database, edited in the existing visual builder.
@@ -430,7 +433,7 @@ Also provide `GET /api/v1/templates` and `GET /api/v1/templates/{slug}/schema`, 
 | `job` | kind, payload, attempts, run after |
 | `delivery` | workspace, version, recipient, status, provider id, timestamps |
 
-Better Auth manages the user and session tables. Images are kept for as long as any published version uses them, because sent emails keep pointing at them.
+The server keeps users, sessions and emailed one-time links in its own tables. Passwords, session tokens and link tokens are stored only as hashes. Images are kept for as long as any published version uses them, because sent emails keep pointing at them.
 
 ## 13. Open questions for the owner
 
