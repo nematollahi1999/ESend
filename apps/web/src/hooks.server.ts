@@ -5,6 +5,7 @@ import { auth } from '#lib/server/auth.ts';
 import { checkConfig } from '#lib/server/config.ts';
 import { claimMemberships } from '#lib/server/data/workspaces.ts';
 import { logProblem } from '#lib/server/log.ts';
+import { leavesSite } from '#lib/server/next.ts';
 
 export const init: ServerInit = () => {
   if (!building) checkConfig();
@@ -17,7 +18,12 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.user = found.user;
     await claimMemberships(found.user);
   }
-  return svelteKitHandler({ auth: auth(), event, resolve, building });
+  const response = await svelteKitHandler({ auth: auth(), event, resolve, building });
+  // Better Auth lets a callback such as `/.//elsewhere.com` through its check, and writes it
+  // into the redirect of a bad link as `//elsewhere.com`: another site.
+  const location = response.headers.get('location');
+  if (location && leavesSite(location)) response.headers.set('location', '/');
+  return response;
 };
 
 // `kind` says where an error came from. What the app said with `error()` is already
