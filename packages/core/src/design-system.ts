@@ -18,6 +18,8 @@ const hex = z.string().regex(/^#[0-9a-f]{6}$/i, 'A colour is six hex digits, suc
 /** No quotes, brackets or spaces, so that it cannot end an attribute or a CSS url(). */
 const address = z.string().max(2000).regex(/^https:\/\/[^\s'"()<>\\]+$/i, 'An address starts with https:// and has no spaces, quotes or brackets.');
 const text = z.string().max(200);
+/** Where a social link may lead: a page, an email or a telephone. */
+const contact = z.string().max(2000).regex(/^(https:\/\/|mailto:|tel:)[^\s'"()<>\\]+$/i, 'A link starts with https://, mailto: or tel: and has no spaces, quotes or brackets.');
 
 /**
  * A picture: an address, an image uploaded to the workspace, or an icon the app comes with.
@@ -91,7 +93,7 @@ const brand = z.strictObject({
   /** A picture under the header. */
   divider: z.strictObject({ src: picture, width: px(8, 900), height: px(1, 100) }).optional(),
   footer: z
-    .strictObject({ lines: z.array(text).max(10), social: z.array(z.strictObject({ label: text, icon: picture.optional(), url: address })).max(8) })
+    .strictObject({ lines: z.array(text).max(10), social: z.array(z.strictObject({ label: text, icon: picture.optional(), url: contact })).max(8) })
     .optional(),
 });
 

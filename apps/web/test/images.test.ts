@@ -82,6 +82,9 @@ describe('an uploaded picture', () => {
   it('keeps a name that can be shown', async () => {
     const workspace = await makeWorkspace(person);
     expect((await upload(person, workspace, png(), 'image/png', '../../etc/a\u0000b\nc.png')).name).toBe('abc.png');
+    // A long name is cut short, and still says what kind of file it is.
+    const long = await upload(person, workspace, png(), 'image/png', `${'n'.repeat(200)}.png`);
+    expect(long.name).toBe(`${'n'.repeat(96)}.png`);
     expect((await upload(person, workspace, png(), 'image/png', `  `)).name).toBe('image');
     expect((await upload(person, workspace, png(), 'image/png', 'é'.repeat(300))).name).toBe('é'.repeat(100));
   });

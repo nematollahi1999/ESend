@@ -29,6 +29,7 @@ export const SPECIMEN: { design: Design; sample: Record<string, unknown> } = {
           heading(t('A large heading')),
           text(undefined, t('Hi '), f('customer.firstName'), t(', this is a paragraph of text. It shows the size, the line height and the colour your emails are written in.')),
           { block: 'Button', props: { label: [t('Main button')], link: { field: 'action.url' } } },
+          { block: 'Spacer', props: { size: 's' } },
           { block: 'Button', props: { label: [t('Second button')], link: { field: 'action.url' }, variant: 'secondary' } },
           { block: 'Heading', props: { level: 2, text: [t('A medium heading')] } },
           { block: 'CodeBox', props: { text: [f('code')], caption: 'A code box' } },

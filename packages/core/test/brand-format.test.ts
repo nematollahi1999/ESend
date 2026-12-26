@@ -27,6 +27,12 @@ describe('pictures', () => {
     expect(() => change({ brand: { logo: { src, width: 40, alt: 'A' } } })).toThrow('designSystem.brand.logo.src');
   });
 
+  it('lets a social link write or call, and nothing that runs', () => {
+    const linked = (url: string) => change({ brand: { footer: { lines: [], social: [{ label: 'A', url }] } } }).brand.footer!.social[0]!.url;
+    for (const url of ['mailto:help@example.com', 'tel:+441234567890', 'https://example.com']) expect(linked(url)).toBe(url);
+    for (const url of ['javascript:alert(1)', 'http://example.com', 'data:text/html,x', 'mailto:a"b']) expect(() => linked(url)).toThrow('social.0.url');
+  });
+
   it('keeps links to https', () => {
     expect(() => change({ brand: { homeUrl: `asset:${UUID}` } })).toThrow('brand.homeUrl');
   });

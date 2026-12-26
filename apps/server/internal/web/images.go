@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -24,6 +25,9 @@ import (
 var imageTypes = []string{"image/png", "image/jpeg", "image/gif"}
 
 const notAPicture = "Upload a PNG, JPEG or GIF picture."
+
+// How much of a file's name is kept.
+const longestName = 100
 
 type imageAnswer struct {
 	ID     string `json:"id"`
@@ -70,8 +74,13 @@ func fileName(typed string) string {
 		}
 		return r
 	}, name))
-	if runes := []rune(name); len(runes) > 100 {
-		name = string(runes[:100])
+	if runes := []rune(name); len(runes) > longestName {
+		// Cut before the ending, which says what kind of file it is.
+		ending := []rune(path.Ext(name))
+		if len(ending) > 8 {
+			ending = nil
+		}
+		name = string(runes[:longestName-len(ending)]) + string(ending)
 	}
 	if name == "" {
 		return "image"

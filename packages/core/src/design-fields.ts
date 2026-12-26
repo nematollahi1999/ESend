@@ -35,7 +35,7 @@ const LABELS: Labels = [
   ['spacing', 'Page', 'spacing', { emailWidth: 'Email width', 'page.x': 'Sides of the page', 'page.top': 'Above the card', 'page.bottom': 'Below the card', 'section.x': 'Sides inside the card', 'section.bottom': 'Bottom of the card', phoneX: 'Sides on a phone' }],
   ['spacing', 'Header', 'spacing.header', { x: 'Sides', top: 'Above', bottom: 'Below', logoGap: 'Between logo and name', badgeGap: 'Before the label' }],
   ['spacing', 'Footer', 'spacing.footer', { x: 'Sides', y: 'Above and below', nameTop: 'Above the name', extraTop: 'Above an extra line' }],
-  ['spacing', 'Under a block', 'spacing.gap', { heading: 'Under a heading', subheading: 'Under a small heading', paragraph: 'Under a paragraph', tight: 'Under a close paragraph', block: 'Under a box or button', table: 'Under a table', code: 'Under a code box' }],
+  ['spacing', 'Under a block', 'spacing.gap', { heading: 'Under a heading', subheading: 'Under a small heading', paragraph: 'Under a paragraph', tight: 'Under a close paragraph', block: 'Under a box', table: 'Under a table', code: 'Under a code box' }],
   ['spacing', 'Spacer steps', 'spacing.scale', { xs: 'Extra small', s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large', xxl: 'Huge' }],
   ['shape', 'Corners', 'shape.radius', { card: 'Card', button: 'Button', codeBox: 'Code box', notice: 'Notice', warning: 'Warning', box: 'Table and other boxes', badge: 'Label at the top' }],
   ['shape', 'Edges', 'shape.border', { card: 'Card', button: 'Button', box: 'Boxes', badge: 'Label at the top' }],
@@ -77,8 +77,9 @@ function takes(path: string, schema: Schema): Pick<DesignFieldInfo, 'kind' | 'mi
 let made: DesignFieldInfo[] | undefined;
 
 export function designFields(): DesignFieldInfo[] {
+  if (made) return made;
   const schema = z.toJSONSchema(designSystemSchema) as Schema;
-  return (made ??= LABELS.flatMap(([group, section, prefix, labels]) =>
+  return (made = LABELS.flatMap(([group, section, prefix, labels]) =>
     Object.entries(labels).map(([key, label]) => {
       const path = `${prefix}.${key}`;
       return { path, group, section, label, ...takes(path, at(schema, path)) };

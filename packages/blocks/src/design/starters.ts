@@ -101,7 +101,7 @@ export const STARTERS = {
     },
   },
   'one-time-code': {
-    label: 'One-time code',
+    label: 'Sign-in code',
     about: 'A large code to type in, with when and where it was asked for.',
     design: {
       version: '1.0.0',

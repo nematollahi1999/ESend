@@ -366,7 +366,8 @@ test('fits a window 375 px wide', async ({ page }) => {
   expect(await overflow(page)).toBe(0);
 
   // And with something on them: logos with long names, links, a style, every value, an error.
-  const long = `${'a-picture-with-a-very-long-file-name-'.repeat(3)}.png`;
+  // As long as a name that is kept can be.
+  const long = `${'a-picture-with-a-very-long-file-name-'.repeat(3).slice(0, 96)}.png`;
   await page.goto(`/builder#/${workspace}/~design/brand`);
   await page.getByLabel('Main logo file').setInputFiles(picture(long));
   await page.getByLabel('Name of another logo').fill('A further logo with a long name');
