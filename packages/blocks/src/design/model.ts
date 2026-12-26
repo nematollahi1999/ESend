@@ -8,4 +8,5 @@ export { parseDesign, designSchema, isFieldName, looksLikeToken, LINK, IMAGE_LIN
 export { checkDesign, type Problem } from './check.ts';
 export * from './compose.ts';
 export { resolveDesignImages } from './images.ts';
+export { SPECIMEN } from './specimen.ts';
 export { STARTERS, type StarterName } from './starters.ts';

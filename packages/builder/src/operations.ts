@@ -76,7 +76,7 @@ export async function renderDraft({ draw, designSystem, variants }: Drawing, { n
   const data = object(sample, 'sample');
   const checked = parsed(design);
   const compiled = await compile(await draw(String(name), checked, data), designSystem);
-  const problems = checkDesign(checked, variants);
+  const problems = checkDesign(checked, variants, { social: designSystem.brand.footer?.social.length ?? 0 });
   let email: { html: string; text: string; subject: string; preview: string } = compiled;
   try {
     email = fill(compiled, data);

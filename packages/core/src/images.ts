@@ -2,6 +2,9 @@
 // served at. Only the places that hold a picture are looked at: typed words stay words.
 import type { DesignSystem } from './design-system.ts';
 
+/** The icons the app comes with, for social links: `icon:<name>`. */
+export const ICONS = ['website', 'email', 'x', 'linkedin', 'youtube', 'instagram', 'facebook', 'github'] as const;
+
 export interface ImageBases {
   /** What an uploaded image's id is added to. */
   asset: string;

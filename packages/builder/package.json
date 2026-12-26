@@ -7,6 +7,7 @@
   "exports": {
     "./App.svelte": "./src/App.svelte",
     "./app.css": "./src/app.css",
+    "./design-api": "./src/design-api.ts",
     "./host": "./src/host.ts",
     "./api": "./src/api.ts",
     "./bundle": "./src/bundle.ts",

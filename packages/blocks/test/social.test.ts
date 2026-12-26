@@ -2,7 +2,7 @@
 // workspace is offered.
 import { changeDesignSystem, compile, defaultDesignSystem, fill, type DesignSystem } from '@mail/core';
 import { createLoader, type Loader } from '@mail/core/loader';
-import { checkDesign, parseDesign, STARTERS } from '@mail/blocks/design/model';
+import { checkDesign, parseDesign, SPECIMEN, STARTERS } from '@mail/blocks/design/model';
 import { designSystem as jump } from '../../../workspaces/jump/design-system.ts';
 import { designSystem as meadow } from '../../../workspaces/meadow/design-system.ts';
 import { join } from 'node:path';
@@ -106,6 +106,10 @@ describe('starting points', () => {
   });
 
   const plain = changeDesignSystem(defaultDesignSystem, { brand: { name: 'Acme' } });
+  it('come with an email that shows every block, for previews', async () => {
+    expect(checkDesign(parseDesign(SPECIMEN.design))).toEqual([]);
+    expect((await build(SPECIMEN.design, SPECIMEN.sample, system({}))).html).toContain('A large heading');
+  });
   it.each(Object.keys(STARTERS))('%s is finished and compiles in every design system', async (name) => {
     const { design, sample } = STARTERS[name as keyof typeof STARTERS];
     expect(checkDesign(parseDesign(design))).toEqual([]);
