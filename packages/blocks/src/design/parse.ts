@@ -38,7 +38,9 @@ const segments = z
     }
     return joined;
   })
-  .refine((pieces) => !pieces.some((piece) => 'text' in piece && looksLikeToken(piece.text)), NOT_A_TOKEN);
+  .refine((pieces) => !pieces.some((piece) => 'text' in piece && looksLikeToken(piece.text)), NOT_A_TOKEN)
+  // What was joined is what is kept, and it is read again.
+  .refine((pieces) => pieces.every((piece) => !('text' in piece) || piece.text.length <= 5000), 'A text has at most 5000 characters.');
 
 /** A string, or pieces when it holds data fields. */
 const words = z.union([plain, segments]);

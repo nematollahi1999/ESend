@@ -217,6 +217,16 @@ describe('the builder’s server', () => {
     expect(await query('select * from template_draft order by template_id')).toEqual(before);
   });
 
+  // Pieces side by side are kept as one, so it is that one which has to be short enough:
+  // otherwise a design is saved that can never be drawn or saved again.
+  it('refuses, when saving and drawing, pieces of text that are too long once joined', async () => {
+    await owner.json('POST', at('/api/designs', shop), { name: 'joined', starter: 'blank' });
+    const { design, sample } = STARTERS.blank;
+    const long = { ...design, subject: [{ text: 'a'.repeat(3000) }, { text: 'b'.repeat(3000) }] };
+    expect((await owner.json('PUT', at('/api/designs/joined', shop), { design: long, sample })).status).toBe(400);
+    expect((await owner.json('POST', at('/api/render', shop), { name: 'joined', design: long, sample })).status).toBe(400);
+  });
+
   it('has no address that exports', async () => {
     const answer = await owner.json('POST', at('/api/designs/receipt/export', shop), { target: 'html' });
     expect(answer.status).toBe(404);
