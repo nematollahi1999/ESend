@@ -1,0 +1,28 @@
+OPERAVPS https://operavps.com
+
+Invoice Created
+
+Hello, [[v:client_first_name]]
+
+This is a notice that an invoice has been generated on [[v:invoice_date_created]] and is awaiting your payment.
+
+Billing Summary
+Invoice Number  #[[v:invoice_num]]
+Invoice Status  Unpaid
+Due Date  [[v:invoice_date_due]]
+
+Description  Amount
+<!--tpl:each invoice_items item-->
+[[v:item.description]]  [[v:item.amount]]
+<!--tpl:/each-->
+
+Payment Note:
+If you have enough available credit on your OperaVPS account, upcoming invoices will be paid automatically.
+
+Pay Invoice Now  → [[v:invoice_url]]
+
+Need help? any support needs, reply to this email or open a ticket https://dash.operavps.com/open-ticket/.
+
+OPERAVPS
+47 Wharf Rd, N1 7GS, London, United Kingdom
+Copyright© 2015-2026 OperaVPS, Ltd  X https://x.com/operavps LinkedIn https://www.linkedin.com/company/operavps/ YouTube https://www.youtube.com/@operavps

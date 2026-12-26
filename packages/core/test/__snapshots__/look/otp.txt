@@ -1,0 +1,25 @@
+OPERAVPS https://operavps.com
+
+Two-Factor Auth
+
+2FA Code
+
+Your one-time verification code to proceed:
+
+[[v:code]]
+EXPIRES IN 10 MINUTES
+
+Login Request Information
+Account  [[v:email]]
+Request Date  [[v:request_date]]
+Device  [[v:browser]] on [[v:os]]
+IP Address  [[v:ip]]
+
+If you didn't request this code, it's possible someone else may be trying to access your account. It might just be a mix-up, but just to be safe, we recommend changing [or setting up] your password to keep your account secure.
+Important: Never share this code with anyone.
+
+Need help? any support needs, reply to this email or open a ticket https://dash.operavps.com/open-ticket/.
+
+OPERAVPS
+47 Wharf Rd, N1 7GS, London, United Kingdom
+Copyright© 2015-2026 OperaVPS, Ltd  X https://x.com/operavps LinkedIn https://www.linkedin.com/company/operavps/ YouTube https://www.youtube.com/@operavps

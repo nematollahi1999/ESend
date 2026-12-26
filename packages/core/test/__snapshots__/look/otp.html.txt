@@ -1,0 +1,144 @@
+<html dir="ltr" lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:v="urn:schemas-microsoft-com:vml">
+ <head >
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1" name="viewport">
+  <meta content="light" name="color-scheme">
+  <meta content="light" name="supported-color-schemes">
+  <title >
+   Your verification code
+ <body bgcolor="#f6f9fc" style="background-color: #f6f9fc; margin: 0; padding: 0">
+  <div style="display: none; max-height: 0; mso-hide: all; overflow: hidden">
+   Your one-time verification code to proceed
+  <table bgcolor="#f6f9fc" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f6f9fc; width: 100%" width="100%">
+   <tbody >
+    <tr >
+     <td align="center" style="background-image: url('https://cdn.portino.app/gradient.svg'); background-position: center -1600px; background-repeat: no-repeat; background-size: 2800px auto; padding-bottom: 60px; padding-left: 10px; padding-right: 10px; padding-top: 20px">
+      <!-- [if mso]> <table role="presentation" width="700" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td> -->
+      <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 auto; max-width: 700px; width: 100%" width="100%">
+       <tbody >
+        <tr >
+         <td bgcolor="#c2e3dd" style="background-color: #c2e3dd; border-radius: 24px; padding: 1px">
+          <table bgcolor="#ffffff" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ffffff; border-radius: 23px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05); color: #1e1f21; font-family: 'DM Sans', Arial, sans-serif; width: 100%" width="100%">
+           <tbody >
+            <tr >
+             <td align="left">
+              <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="width: 100%" width="100%">
+               <tbody >
+                <tr >
+                 <td rules="@(max-width: 639px)  { padding-left:20px !important; padding-right:20px !important }" style="font-family: 'DM Sans', Arial, sans-serif; padding-bottom: 30px; padding-left: 35px; padding-right: 35px; padding-top: 40px">
+                  <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="width: 100%" width="100%">
+                   <tbody >
+                    <tr >
+                     <td align="left" valign="middle">
+                      <table border="0" cellpadding="0" cellspacing="0" role="presentation">
+                       <tbody >
+                        <tr >
+                         <td style="padding-right: 12px" valign="middle">
+                          <a href="https://operavps.com">
+                           <img alt="" src="https://cdn.portino.app/logo-dark.svg" style="border-style: solid; border-width: 0px; display: block; width: 40px" width="40">
+                         <td valign="middle">
+                          <a href="https://operavps.com" style="text-decoration-line: none">
+                           <span style="font-family: 'DM Sans', Arial, sans-serif; font-size: 22px; font-weight: 700; line-height: 40px">
+                            <span style="color: #2e433e">
+                             OPERA
+                            <span style="color: #2bab89">
+                             VPS
+                     <td align="right" style="padding-left: 12px" valign="middle">
+                      <div style="border-color: #2196f3; border-radius: 6px; border-style: solid; border-width: 1px; display: inline-block; line-height: 1; padding-bottom: 4px; padding-left: 12px; padding-right: 12px; padding-top: 4px; white-space: nowrap">
+                       <span style="color: #2196f3; font-family: 'Geist', sans-serif; font-size: 11px; font-weight: 500">
+                        Two-Factor Auth
+                <tr >
+                 <td align="left" rules="@(max-width: 639px)  { padding-left:20px !important; padding-right:20px !important }" style="padding-bottom: 30px; padding-left: 35px; padding-right: 35px">
+                  <img alt="" src="https://cdn.portino.app/divider.svg" style="border-style: solid; border-width: 0px; display: block; height: 2px; max-width: 500px; width: 100%" width="500">
+              <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse: collapse; width: 100%" width="100%">
+               <tbody >
+                <tr >
+                 <td rules="@(max-width: 639px)  { padding-left:20px !important; padding-right:20px !important }" style="font-family: 'DM Sans', Arial, sans-serif; padding-bottom: 45px; padding-left: 40px; padding-right: 40px">
+                  <h1 style="color: #1e1f21; font-family: 'DM Sans', Arial, sans-serif; font-size: 28px; font-weight: 700; margin-bottom: 12px; margin: 0px">
+                   2FA Code
+                  <p style="color: #586069; font-family: 'DM Sans', Arial, sans-serif; font-size: 15px; line-height: 24px; margin-bottom: 35px; margin: 0px">
+                   Your one-time verification code to proceed:
+                  <table bgcolor="#f8fafc" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f8fafc; border-color: #cbd5e0; border-radius: 16px; border-style: dashed; border-width: 1px; margin-bottom: 35px; width: 100%" width="100%">
+                   <tbody >
+                    <tr >
+                     <td align="center" style="padding-bottom: 40px; padding-left: 20px; padding-right: 20px; padding-top: 40px">
+                      <div style="color: #2bab89; font-family: 'Geist', monospace; font-size: 48px; font-weight: 700">
+                       [[v:code]]
+                      <div style="color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-top: 15px">
+                       EXPIRES IN 10 MINUTES
+                  <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-color: #e1e4e8; border-radius: 12px; border-style: solid; border-width: 1px; margin-bottom: 25px; overflow: hidden; width: 100%" width="100%">
+                   <tbody >
+                    <tr >
+                     <td bgcolor="#f7fcfa" style="background-color: #f7fcfa; border-bottom-style: solid; border-bottom-width: 1px; border-color: #f0f2f5; padding-bottom: 10px; padding-left: 20px; padding-right: 20px; padding-top: 10px">
+                      <span style="color: #2bab89; font-family: 'DM Sans', Arial, sans-serif; font-size: 11px; font-weight: 700">
+                       Login Request Information
+                    <tr >
+                     <td style="padding-left: 10px; padding-right: 10px">
+                      <table border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; width: 100%" width="100%">
+                       <tbody >
+                        <tr >
+                         <td style="color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; width: 35%" valign="top" width="35%">
+                          Account
+                         <td style="color: #1e1f21; font-family: 'Geist', monospace; font-size: 12px; padding: 10px; word-break: break-word" valign="top">
+                          [[v:email]]
+                        <tr >
+                         <td style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; width: 35%" valign="top" width="35%">
+                          Request Date
+                         <td style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #1e1f21; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; word-break: break-word" valign="top">
+                          [[v:request_date]]
+                        <tr >
+                         <td style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; width: 35%" valign="top" width="35%">
+                          Device
+                         <td style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #1e1f21; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; word-break: break-word" valign="top">
+                          [[v:browser]] on [[v:os]]
+                        <tr >
+                         <td style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; padding: 10px; width: 35%" valign="top" width="35%">
+                          IP Address
+                         <td style="border-color: #f2f2f2; border-top-style: solid; border-top-width: 1px; color: #1e1f21; font-family: 'Geist', monospace; font-size: 12px; padding: 10px; word-break: break-word" valign="top">
+                          [[v:ip]]
+                  <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 30px; width: 100%" width="100%">
+                   <tbody >
+                    <tr >
+                     <td align="left" bgcolor="#f4f6f8" style="background-color: #f4f6f8; border-radius: 10px; color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 13px; line-height: 21px; padding-bottom: 16px; padding-left: 20px; padding-right: 20px; padding-top: 16px">
+                      If you didn't request this code, it's possible someone else may be trying to access your account. It might just be a mix-up, but just to be safe, we recommend changing [or setting up] your password to keep your account secure.
+                      <div style="padding-top: 20px">
+                       <strong >
+                        Important:
+                       Never share this code with anyone.
+                  <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-top: 30px; width: 100%" width="100%">
+                   <tbody >
+                    <tr >
+                     <td align="center" bgcolor="#f4f6f8" style="background-color: #f4f6f8; border-radius: 10px; color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 13px; line-height: 21px; padding-bottom: 16px; padding-left: 20px; padding-right: 20px; padding-top: 16px; text-align: center">
+                      <strong >
+                       Need help?
+                      any support needs, reply to this email or
+                      <a href="https://dash.operavps.com/open-ticket/" style="color: #2bab89; text-decoration-line: underline">
+                       open a ticket
+                      .
+        <tr >
+         <td align="left">
+          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="width: 100%" width="100%">
+           <tbody >
+            <tr >
+             <td style="color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; line-height: 22px; padding-bottom: 15px; padding-left: 20px; padding-right: 20px; padding-top: 15px">
+              <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="width: 100%" width="100%">
+               <tbody >
+                <tr >
+                 <td align="left" style="color: #959da5; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; line-height: 22px; padding-top: 5px" valign="top">
+                  <strong style="font-size: 14px">
+                   <span style="color: #2e433e">
+                    OPERA
+                   <span style="color: #2bab89">
+                    VPS
+                  <br >
+                  47 Wharf Rd, N1 7GS, London, United Kingdom
+                  <br >
+                  Copyright© 2015-2026 OperaVPS, Ltd
+                 <td align="right" style="line-height: 1; padding-top: 5px; white-space: nowrap" valign="top">
+                  <a href="https://x.com/operavps" style="color: #959da5; display: inline-block; vertical-align: middle">
+                   <img alt="X" src="https://cdn.portino.app/ex_twitter2.svg" style="border-style: solid; border-width: 0px; width: 24px" width="24">
+                  <a href="https://www.linkedin.com/company/operavps/" style="color: #959da5; display: inline-block; vertical-align: middle">
+                   <img alt="LinkedIn" src="https://cdn.portino.app/somehow_linkedin2.svg" style="border-style: solid; border-width: 0px; width: 24px" width="24">
+                  <a href="https://www.youtube.com/@operavps" style="color: #959da5; display: inline-block; vertical-align: middle">
+                   <img alt="YouTube" src="https://cdn.portino.app/sth_utube2.svg" style="border-style: solid; border-width: 0px; width: 24px" width="24">
+      <!-- [if mso]> </td></tr></table> -->

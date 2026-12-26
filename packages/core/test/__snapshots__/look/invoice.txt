@@ -1,0 +1,29 @@
+OPERAVPS https://operavps.com
+
+Invoice [[v:invoice.number]]
+
+Hi [[v:customer.firstName]],
+
+<!--tpl:if paid-->
+
+This invoice is paid. Thank you.
+
+<!--tpl:else-->
+
+Here is your invoice. Please pay it by [[v:invoice.dueDate]].
+
+<!--tpl:/if-->
+Description  Amount
+<!--tpl:each items item-->
+[[v:item.description]]  [[v:item.amount]]
+<!--tpl:/each-->
+
+Total
+
+[[v:invoice.total]]
+
+View invoice [[v:invoice.url]]
+
+OPERAVPS
+47 Wharf Rd, N1 7GS, London, United Kingdom
+Copyright© 2015-2026 OperaVPS, Ltd  X https://x.com/operavps LinkedIn https://www.linkedin.com/company/operavps/ YouTube https://www.youtube.com/@operavps

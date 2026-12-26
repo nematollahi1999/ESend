@@ -1,0 +1,47 @@
+OPERAVPS https://operavps.com
+
+Service Reinstall
+
+Dear, [[v:client_first_name]]
+
+The OS change/reinstall was successful, and your service is operational now. Please find your server details below.
+
+Server Information
+Product  [[v:service_product_name]]
+Server Name  [[v:service_domain]]
+Main IP  [[v:service_dedicated_ip]]
+Username  [[v:service_username]]
+Password  (Check Dashboard) [[v:service_url]]
+
+<!--tpl:if is_admin_user-->
+Critical Security NoteRunning "Bridge" on Mikrotik VPS is forbidden; if you run it, VPS will be canceled without a refund. (no discussable).
+
+<!--tpl:/if-->
+Status  Active
+Next Due Date  [[v:service_next_due_date]]
+Additional IPs  [[v:service_assigned_ips]]
+
+Useful Tutorials & Access
+
+* How to Use Putty https://operavps.com/how-to-use-putty-to-connect-a-linux-vps-ssh/
+* How To Use Windows RDP? https://operavps.com/how-to-use-windows-rdp-remote-desktop/
+* How To Change Windows VPS Password? https://operavps.com/how-to-change-windows-vps-password/
+* How To Keep RDP Safe and Secure? https://operavps.com/4-basic-configuration-tasks-after-ordering-rdp/
+* How to Connect Mikrotik VPS https://operavps.com/how-to-connect-mikrotik-vps/
+
+<!--tpl:if is_root_user-->
+SSH Access Information: Access your server via PuTTY:
+Download PuTTY Client https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html
+<!--tpl:/if-->
+
+Need help?
+For any support needs, reply to this email or open a ticket.
+Please include any necessary information to provide you with faster service, such as the root password, and a description of the problem / or assistance needed. This will speed up the support time by allowing our administrators to immediately begin diagnosing the problem.
+
+Access Dashboard  → https://dash.operavps.com/
+
+Need help? any support needs, reply to this email or open a ticket https://dash.operavps.com/open-ticket/.
+
+OPERAVPS
+47 Wharf Rd, N1 7GS, London, United Kingdom
+Copyright© 2015-2026 OperaVPS, Ltd  X https://x.com/operavps LinkedIn https://www.linkedin.com/company/operavps/ YouTube https://www.youtube.com/@operavps

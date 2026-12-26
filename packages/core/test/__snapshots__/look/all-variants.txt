@@ -1,0 +1,80 @@
+OPERAVPS https://operavps.com
+
+Badge
+
+One [[v:name]]
+
+Two
+
+Three
+
+Body
+
+Tight
+
+Strong
+
+Total
+
+Small
+
+123456
+CAPTION
+
+Details
+First  Value
+Linked  Value [[v:url]]
+
+Name  Amount
+normal  value
+label  value
+bold  value
+mono  value
+mono-bold  value
+good  value
+warning  value
+
+Lines
+Title  Price
+<!--tpl:each rows item-->
+[[v:item.title]]  [[v:item.price]]
+<!--tpl:/each-->
+
+Note [[v:name]]
+
+Tint
+Words
+More Extra
+
+Help Words Ask us [[v:url]].
+
+DANGERWords
+More Extra
+
+* One https://example.com/1
+* Two [[v:url]]
+
+Note Words
+Read [[v:url]]
+
+Primary [[v:url]]
+
+Secondary [[v:url]]
+
+A
+
+Left
+
+Right
+
+a
+
+b
+
+c
+
+OPERAVPS
+47 Wharf Rd, N1 7GS, London, United Kingdom
+Copyright© 2015-2026 OperaVPS, Ltd  X https://x.com/operavps LinkedIn https://www.linkedin.com/company/operavps/ YouTube https://www.youtube.com/@operavps
+
+An extra line.

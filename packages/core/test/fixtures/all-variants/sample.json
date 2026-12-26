@@ -1,0 +1,6 @@
+{
+  "name": "Sara",
+  "url": "https://example.com/a",
+  "show": true,
+  "rows": [{ "title": "Hosting", "price": "$12.00" }]
+}
