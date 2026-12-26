@@ -24,7 +24,12 @@ type Client struct {
 }
 
 func New(base string) *Client {
-	return &Client{base: base, http: &http.Client{Timeout: 15 * time.Second}}
+	// A connection for each question. The renderer draws on one thread, and after some
+	// seconds of that it closes the connections it was keeping, with another person's
+	// question perhaps already on its way down one. They are on this computer: cheap.
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DisableKeepAlives = true
+	return &Client{base: base, http: &http.Client{Timeout: 15 * time.Second, Transport: transport}}
 }
 
 // Ask sends one question. What the renderer refuses, with words written to be shown,
