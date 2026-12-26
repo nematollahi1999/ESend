@@ -137,6 +137,7 @@ describe('the same name in two workspaces', () => {
 describe('Jump', () => {
   it('is the workspace of the OperaVPS templates', async () => {
     cpSync(join(root, 'workspaces/jump'), join(workspacesDir, 'jump'), { recursive: true });
+    cpSync(join(root, 'templates'), templatesDir, { recursive: true });
     expect(await build(options, ['jump/invoice'])).toBe(0);
     expect(built('jump/invoice')).toContain('OperaVPS');
   });

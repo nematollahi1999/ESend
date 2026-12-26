@@ -1,0 +1,33 @@
+{
+  "customer": {
+    "firstName": "Sara"
+  },
+  "order": {
+    "number": "A-1042",
+    "date": "26 December 2026",
+    "total": "$54.00",
+    "url": "https://example.com/orders/A-1042",
+    "helpUrl": "https://example.com/help"
+  },
+  "pickup": {
+    "code": "K7-4P2"
+  },
+  "items": [
+    {
+      "description": "The Long Walk Home, paperback",
+      "quantity": "1",
+      "amount": "$18.00"
+    },
+    {
+      "description": "A Field Guide to Meadow Flowers",
+      "quantity": "1",
+      "amount": "$32.00"
+    },
+    {
+      "description": "Bookmark",
+      "quantity": "2",
+      "amount": "$4.00"
+    }
+  ],
+  "gift": true
+}

@@ -1,0 +1,593 @@
+{
+  "version": "1.0.0",
+  "title": "Order confirmation",
+  "subject": [
+    {
+      "text": "We have your order "
+    },
+    {
+      "field": "order.number"
+    }
+  ],
+  "preview": [
+    {
+      "text": "Order "
+    },
+    {
+      "field": "order.number"
+    },
+    {
+      "text": ", total "
+    },
+    {
+      "field": "order.total"
+    }
+  ],
+  "fields": [
+    {
+      "name": "customer.firstName",
+      "type": "text"
+    },
+    {
+      "name": "order.number",
+      "type": "text"
+    },
+    {
+      "name": "order.date",
+      "type": "text"
+    },
+    {
+      "name": "order.total",
+      "type": "text"
+    },
+    {
+      "name": "order.url",
+      "type": "url"
+    },
+    {
+      "name": "order.helpUrl",
+      "type": "url"
+    },
+    {
+      "name": "pickup.code",
+      "type": "text"
+    },
+    {
+      "name": "items",
+      "type": "list",
+      "fields": [
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "quantity",
+          "type": "text"
+        },
+        {
+          "name": "amount",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "gift",
+      "type": "boolean"
+    }
+  ],
+  "root": {
+    "block": "Container",
+    "children": [
+      {
+        "block": "Header",
+        "props": {
+          "badge": "Order received"
+        }
+      },
+      {
+        "block": "Section",
+        "children": [
+          {
+            "block": "Heading",
+            "props": {
+              "level": 1,
+              "text": [
+                {
+                  "text": "Thank you for your order"
+                }
+              ]
+            }
+          },
+          {
+            "block": "Text",
+            "props": {
+              "variant": "tight",
+              "text": [
+                {
+                  "text": "Hi "
+                },
+                {
+                  "field": "customer.firstName"
+                },
+                {
+                  "text": ","
+                }
+              ]
+            }
+          },
+          {
+            "block": "Text",
+            "props": {
+              "text": [
+                {
+                  "text": "We have your order "
+                },
+                {
+                  "field": "order.number"
+                },
+                {
+                  "text": ", placed on "
+                },
+                {
+                  "field": "order.date"
+                },
+                {
+                  "text": ". We will write again when it is ready."
+                }
+              ]
+            }
+          },
+          {
+            "block": "Button",
+            "props": {
+              "label": [
+                {
+                  "text": "View your order"
+                }
+              ],
+              "link": {
+                "field": "order.url"
+              }
+            }
+          },
+          {
+            "block": "Spacer",
+            "props": {
+              "size": "l"
+            }
+          },
+          {
+            "block": "Heading",
+            "props": {
+              "level": 2,
+              "text": [
+                {
+                  "text": "What you ordered"
+                }
+              ]
+            }
+          },
+          {
+            "block": "Table",
+            "props": {
+              "source": "list",
+              "items": "items",
+              "columns": [
+                {
+                  "field": "description",
+                  "label": "Item"
+                },
+                {
+                  "field": "quantity",
+                  "label": "Qty",
+                  "align": "center"
+                },
+                {
+                  "field": "amount",
+                  "label": "Price",
+                  "align": "right"
+                }
+              ]
+            }
+          },
+          {
+            "block": "Row",
+            "props": {
+              "layout": "half"
+            },
+            "children": [
+              {
+                "block": "Column",
+                "children": [
+                  {
+                    "block": "Text",
+                    "props": {
+                      "variant": "total",
+                      "text": [
+                        {
+                          "text": "Total"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "block": "Column",
+                "props": {
+                  "align": "right"
+                },
+                "children": [
+                  {
+                    "block": "Text",
+                    "props": {
+                      "variant": "total",
+                      "text": [
+                        {
+                          "field": "order.total"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "Divider"
+          },
+          {
+            "block": "Heading",
+            "props": {
+              "level": 3,
+              "text": [
+                {
+                  "text": "Your collection code"
+                }
+              ]
+            }
+          },
+          {
+            "block": "CodeBox",
+            "props": {
+              "text": [
+                {
+                  "field": "pickup.code"
+                }
+              ],
+              "caption": "SHOW THIS WHEN YOU COLLECT"
+            }
+          },
+          {
+            "block": "Table",
+            "props": {
+              "title": "Order details",
+              "columns": [
+                {
+                  "tone": "label"
+                },
+                {}
+              ],
+              "rows": [
+                {
+                  "cells": [
+                    {
+                      "value": [
+                        {
+                          "text": "Order number"
+                        }
+                      ]
+                    },
+                    {
+                      "value": [
+                        {
+                          "field": "order.number"
+                        }
+                      ],
+                      "tone": "mono"
+                    }
+                  ]
+                },
+                {
+                  "cells": [
+                    {
+                      "value": [
+                        {
+                          "text": "Ordered on"
+                        }
+                      ]
+                    },
+                    {
+                      "value": [
+                        {
+                          "field": "order.date"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells": [
+                    {
+                      "value": [
+                        {
+                          "text": "Status"
+                        }
+                      ]
+                    },
+                    {
+                      "value": [
+                        {
+                          "text": "Confirmed"
+                        }
+                      ],
+                      "tone": "good"
+                    }
+                  ]
+                },
+                {
+                  "cells": [
+                    {
+                      "value": [
+                        {
+                          "text": "Kept for"
+                        }
+                      ]
+                    },
+                    {
+                      "value": [
+                        {
+                          "text": "14 days"
+                        }
+                      ],
+                      "tone": "warning"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "block": "Notice",
+            "props": {
+              "title": "Good to know",
+              "text": [
+                {
+                  "text": "You can change your order until we start to pack it."
+                }
+              ],
+              "extraTitle": "Bring with you:",
+              "extra": [
+                {
+                  "text": "The code above, on your phone or on paper."
+                }
+              ]
+            }
+          },
+          {
+            "block": "Notice",
+            "props": {
+              "variant": "danger",
+              "title": "PLEASE NOTE",
+              "text": [
+                {
+                  "text": "An order that is not collected in time is cancelled."
+                }
+              ]
+            }
+          },
+          {
+            "block": "If",
+            "props": {
+              "field": "gift"
+            },
+            "children": [
+              {
+                "block": "Notice",
+                "props": {
+                  "variant": "tint",
+                  "title": "This is a gift",
+                  "text": [
+                    {
+                      "text": "We leave the prices off the slip in the parcel."
+                    }
+                  ]
+                }
+              }
+            ],
+            "otherwise": [
+              {
+                "block": "Text",
+                "props": {
+                  "variant": "small",
+                  "text": [
+                    {
+                      "text": "The slip in the parcel shows the prices."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "block": "Spacer",
+            "props": {
+              "size": "m"
+            }
+          },
+          {
+            "block": "Heading",
+            "props": {
+              "level": 2,
+              "text": [
+                {
+                  "text": "What happens next"
+                }
+              ]
+            }
+          },
+          {
+            "block": "Row",
+            "props": {
+              "layout": "thirds"
+            },
+            "children": [
+              {
+                "block": "Column",
+                "children": [
+                  {
+                    "block": "Text",
+                    "props": {
+                      "variant": "strong",
+                      "text": [
+                        {
+                          "text": "Packing"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "block": "Text",
+                    "props": {
+                      "variant": "small",
+                      "text": [
+                        {
+                          "text": "We gather your items."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "block": "Column",
+                "children": [
+                  {
+                    "block": "Text",
+                    "props": {
+                      "variant": "strong",
+                      "text": [
+                        {
+                          "text": "Message"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "block": "Text",
+                    "props": {
+                      "variant": "small",
+                      "text": [
+                        {
+                          "text": "We write when it is ready."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "block": "Column",
+                "children": [
+                  {
+                    "block": "Text",
+                    "props": {
+                      "variant": "strong",
+                      "text": [
+                        {
+                          "text": "Collect"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "block": "Text",
+                    "props": {
+                      "variant": "small",
+                      "text": [
+                        {
+                          "text": "Bring your code."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "Spacer",
+            "props": {
+              "size": "s"
+            }
+          },
+          {
+            "block": "Links",
+            "props": {
+              "links": [
+                {
+                  "label": "See your order",
+                  "url": {
+                    "field": "order.url"
+                  }
+                },
+                {
+                  "label": "Change or cancel it",
+                  "url": {
+                    "field": "order.helpUrl"
+                  }
+                }
+              ],
+              "noteTitle": "Lost this email?",
+              "note": [
+                {
+                  "text": "The same links are in your account."
+                }
+              ]
+            }
+          },
+          {
+            "block": "Button",
+            "props": {
+              "label": [
+                {
+                  "text": "Ask a question"
+                }
+              ],
+              "link": {
+                "field": "order.helpUrl"
+              },
+              "variant": "secondary"
+            }
+          },
+          {
+            "block": "Notice",
+            "props": {
+              "variant": "help",
+              "title": "Need help?",
+              "text": [
+                {
+                  "text": "Reply to this email, or"
+                }
+              ],
+              "linkLabel": "send us a message",
+              "link": {
+                "field": "order.helpUrl"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "block": "Footer",
+        "props": {
+          "text": [
+            {
+              "text": "You are receiving this because you placed an order."
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

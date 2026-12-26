@@ -10,6 +10,8 @@ const root = join(import.meta.dirname, '../../..');
 const fixtures = 'packages/core/test/fixtures';
 const out = mkdtempSync(join(tmpdir(), 'mail-build-'));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
+// Jump shares a template from templates/, so a run with another folder for those leaves the apps out.
+const noWorkspaces = join(out, 'no-workspaces');
 
 const capture = () => {
   const lines: string[] = [];
@@ -29,7 +31,7 @@ describe('build', () => {
 
   it('fails on an unknown field, names it and writes nothing', async () => {
     const output = capture();
-    const options = { root, templatesDir: fixtures, outDir: out, log: output.log };
+    const options = { root, templatesDir: fixtures, workspacesDir: noWorkspaces, outDir: out, log: output.log };
     expect(await build(options, ['unknown-field'])).toBe(1);
     expect(output.text()).toContain('"nickname"');
     expect(existsSync(join(out, 'unknown-field'))).toBe(false);
@@ -49,7 +51,7 @@ describe('check', () => {
 
   it('fails on unsupported CSS', async () => {
     const output = capture();
-    expect(await check({ root, templatesDir: fixtures, log: output.log }, ['flex'])).toBe(1);
+    expect(await check({ root, templatesDir: fixtures, workspacesDir: noWorkspaces, log: output.log }, ['flex'])).toBe(1);
     expect(output.text()).toContain('flexbox');
   });
 });

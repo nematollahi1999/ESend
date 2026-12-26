@@ -9,6 +9,7 @@ export default defineWorkspace({
   name: 'Jump',
   designSystem,
   starters,
+  shared: ['order-confirmation'],
   // Jump's emails are sent by a WHMCS, plus a few values of its own.
   mergeFields: [...whmcsMergeFields, ...mergeFields],
 });

@@ -19,6 +19,9 @@ test.beforeAll(async () => {
   for (const file of ['workspace.ts', 'design-system.ts', 'starters.ts', 'merge-fields.ts']) {
     cpSync(join(root, 'workspaces/jump', file), join(workspacesDir, 'jump', file));
   }
+  // Nor the ones it shares with other apps.
+  const settings = join(workspacesDir, 'jump/workspace.ts');
+  writeFileSync(settings, readFileSync(settings, 'utf8').replace(/^ *shared: .*\n/m, ''));
   mkdirSync(join(workspacesDir, 'plain'));
   writeFileSync(
     join(workspacesDir, 'plain/workspace.ts'),
