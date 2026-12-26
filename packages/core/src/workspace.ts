@@ -2,6 +2,9 @@
 // apps, what "New template" offers it, and how its field names fill a shared template.
 import { z } from 'zod';
 import { changeDesignSystem, defaultDesignSystem, DesignSystemError, type DesignSystem, type DesignSystemChanges } from './design-system.ts';
+import { resolveVariants, variantsSchema, type SavedStyle, type Variant } from './variants.ts';
+
+export type { Variant };
 
 const mapping = z.record(z.string(), z.union([z.string(), z.strictObject({ condition: z.string() })]));
 const targets = z.strictObject({ whmcs: mapping.optional(), handlebars: mapping.optional(), liquid: mapping.optional() });
@@ -41,27 +44,6 @@ const mergeField = z
   });
 const mergeGroup = z.strictObject({ name: z.string().min(1), fields: z.array(mergeField) });
 
-const values = z.record(z.string(), z.unknown()).optional();
-/**
- * A style a workspace saves for one block. It may change what belongs to a block. The
- * colours, the fonts and the width of the email stay the workspace's.
- */
-const variant = z.strictObject({
-  block: z.string(),
-  name: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/, 'A style name uses small letters, digits and hyphens.'),
-  label: z.string().min(1).max(60),
-  /** The built-in style of the block that it starts from. */
-  base: z.string().optional(),
-  style: z
-    .strictObject({
-      type: values,
-      shape: values,
-      components: values,
-      spacing: z.strictObject({ gap: values, header: values, footer: values }).optional(),
-    })
-    .default({}),
-});
-
 const workspace = z.strictObject({
   name: z.string().min(1),
   /** What differs from the plain design system. It is checked once it is laid over it. */
@@ -81,17 +63,7 @@ const workspace = z.strictObject({
       }
     }),
   mappings: z.record(z.string(), targets).default({}),
-  variants: z
-    .array(variant)
-    .max(100)
-    .default([])
-    .superRefine((variants, context) => {
-      const seen = new Set<string>();
-      for (const { block, name } of variants) {
-        if (seen.has(`${block} ${name}`)) context.addIssue({ code: 'custom', message: `${block} has two styles called ${name}.` });
-        seen.add(`${block} ${name}`);
-      }
-    }),
+  variants: variantsSchema,
 });
 
 /**
@@ -104,14 +76,9 @@ export type Mapping = z.infer<typeof mapping>;
 /** A workspace as it is written in workspace.ts. Only the name is needed. */
 export type Workspace = Omit<z.input<typeof workspace>, 'designSystem' | 'starters' | 'variants'> & {
   designSystem?: DesignSystemChanges;
-  variants?: (Omit<z.input<typeof variant>, 'style'> & { style?: VariantStyle })[];
+  variants?: SavedStyle[];
   starters?: Record<string, { label: string; about?: string; design: object; sample: Record<string, unknown> }>;
 };
-type VariantStyle = Pick<DesignSystemChanges, 'type' | 'shape' | 'components'> & {
-  spacing?: Pick<NonNullable<DesignSystemChanges['spacing']>, 'gap' | 'header' | 'footer'>;
-};
-/** A saved style as it is drawn: with the whole design system its block then reads. */
-export type Variant = Omit<z.output<typeof variant>, 'style'> & { design: DesignSystem };
 /** As it is read: the design system is complete. */
 export type ParsedWorkspace = Omit<z.output<typeof workspace>, 'designSystem' | 'variants'> & {
   designSystem: DesignSystem;
@@ -132,10 +99,7 @@ export function parseWorkspace(value: unknown, name: string): ParsedWorkspace {
   const plain = { ...defaultDesignSystem, brand: { name: parsed.data.name } };
   try {
     const designSystem = changeDesignSystem(plain, parsed.data.designSystem);
-    const variants = parsed.data.variants.map(({ style, ...saved }, i) => ({
-      ...saved,
-      design: changeDesignSystem(designSystem, style, `variants.${i}.style`),
-    }));
+    const variants = resolveVariants(designSystem, parsed.data.variants);
     return { ...parsed.data, designSystem, variants };
   } catch (problem) {
     throw problem instanceof DesignSystemError ? invalid(problem.message) : problem;

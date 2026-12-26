@@ -2,14 +2,18 @@
   import Wordmark from './Wordmark.svelte';
   import { useDesign } from './use-design.ts';
 
-  // `title` replaces the brand name. `badge` is the label at the top right.
-  let { title, badge }: { title?: string; badge?: string } = $props();
+  // `title` replaces the brand name. `badge` is the label at the top right. `logo` names
+  // one of the further logos; without it, or if there is none of that name, the main one.
+  let { title, badge, logo }: { title?: string; badge?: string; logo?: string } = $props();
 
   const design = useDesign();
   const { brand, type, spacing, components } = design;
   const space = spacing.header;
   const corner = design.shape.radius.badge;
   const line = design.shape.border.badge;
+  const chosen = () => brand.logos?.find((other) => other.name === logo) ?? brand.logo;
+  // Where the logo stands without the name, its alternative text has to say it.
+  const alone = () => brand.lockup === 'logo' && !!chosen() && !title;
 </script>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="w-full">
@@ -23,11 +27,13 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tbody>
                     <tr>
-                      {#if brand.logo}
-                        <!-- Decoration: the name stands beside it. -->
-                        <td valign="middle" class="pr-[{space.logoGap}px]"><a href={brand.homeUrl}><img src={brand.logo.src} alt="" width={brand.logo.width} class="block border-0" style="width: {brand.logo.width}px;" /></a></td>
+                      {#if chosen()}
+                        <!-- Decoration, while the name stands beside it. -->
+                        <td valign="middle" class="pr-[{alone() ? 0 : space.logoGap}px]"><a href={brand.homeUrl}><img src={chosen()!.src} alt={alone() ? chosen()!.alt || brand.name : ''} width={chosen()!.width} class="block border-0" style="width: {chosen()!.width}px;" /></a></td>
                       {/if}
-                      <td valign="middle"><a href={brand.homeUrl} class="no-underline"><span class="font-sans text-[{type.name.size}px] leading-[{type.name.line}] font-[{type.name.weight}]">{#if title}<span class="text-name">{title}</span>{:else}<Wordmark />{/if}</span></a></td>
+                      {#if !alone()}
+                        <td valign="middle"><a href={brand.homeUrl} class="no-underline"><span class="font-sans text-[{type.name.size}px] leading-[{type.name.line}] font-[{type.name.weight}]">{#if title}<span class="text-name">{title}</span>{:else}<Wordmark />{/if}</span></a></td>
+                      {/if}
                     </tr>
                   </tbody>
                 </table>

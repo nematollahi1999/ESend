@@ -69,7 +69,8 @@ export type BlockName =
   | 'Table'
   | 'CodeBox'
   | 'Notice'
-  | 'Links';
+  | 'Links'
+  | 'Social';
 
 /** A step of the design system's spacing scale. */
 export type SpaceStep = 'xs' | 's' | 'm' | 'l' | 'xl' | 'xxl';
@@ -105,6 +106,8 @@ export interface Props {
   note?: Segment[];
   noteLabel?: Words;
   noteLink?: Link;
+  /** Which of the workspace's further logos a header shows. */
+  logo?: string;
 }
 
 export interface Node {

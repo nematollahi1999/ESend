@@ -40,6 +40,7 @@
     CodeBox: 'M4 6h16v12H4z M8 10.5v3 M12 10.5v3 M16 10.5v3',
     Notice: 'M4 5h16v14H4z M12 11v4.5 M12 8.5h.01',
     Links: 'M9 7h11 M9 12h11 M9 17h11 M4.5 7h.01 M4.5 12h.01 M4.5 17h.01',
+    Social: 'M7 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M22 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M22 18.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M6.7 10.8l10.6-4.1 M6.7 13.2l10.6 4.1',
   } satisfies Record<string, string> & Record<BlockName, string>;
 
   export type IconName = keyof typeof PATHS;

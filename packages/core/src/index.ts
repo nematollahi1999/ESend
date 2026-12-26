@@ -12,6 +12,12 @@ export {
   type DesignSystemChanges,
   type FontName,
 } from './design-system.ts';
+export { PICTURE } from './design-system.ts';
+export { resolveImage, resolveImages, type ImageBases } from './images.ts';
+export { contrast, paletteFrom } from './palette.ts';
+export { PRESETS, type Preset } from './presets.ts';
+export { designFields, type DesignFieldInfo, type FieldKind } from './design-fields.ts';
+export { resolveVariants, variantSchema, variantsSchema, type SavedStyle, type VariantStyle } from './variants.ts';
 export type { Diagnostic } from './diagnostics.ts';
 export { toFields, type Fields, type FieldNode } from './schema.ts';
 export { exportTemplate, exportFilled, ExportError, type Exported, type Language } from './export/index.ts';

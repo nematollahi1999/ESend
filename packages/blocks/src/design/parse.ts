@@ -49,7 +49,8 @@ const address = (pattern: RegExp, message: string) =>
   z.string().max(2000).refine((url) => pattern.test(url) && !looksLikeToken(url), message);
 
 export const LINK = /^(https:\/\/|mailto:|tel:)\S+$/i;
-export const IMAGE_LINK = /^https:\/\/\S+$/i;
+/** An https address, or an image uploaded to the workspace. */
+export const IMAGE_LINK = /^(https:\/\/\S+|asset:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 const link = (pattern: RegExp, message: string) =>
   z.union([z.strictObject({ url: address(pattern, message) }), z.strictObject({ field: fieldName })]);
@@ -100,6 +101,8 @@ function settingSchema(setting: Setting): z.ZodType {
           }),
         )
         .max(20);
+    case 'logo':
+      return z.string().regex(/^[a-z][a-z0-9-]{0,39}$/, 'A logo name uses small letters, digits and hyphens.');
     case 'number':
       return z.int().min(setting.min).max(setting.max);
     case 'choice':

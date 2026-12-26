@@ -4,7 +4,8 @@ import type { BlockName, RowLayout, SpaceStep, TableSource, Tone } from './types
 
 /** `source`: the setting only matters for a table whose rows come from there. */
 export type Setting = { key: string; label: string; hint?: string; source?: TableSource } & (
-  | { kind: 'rich' | 'plain' | 'link' | 'image' | 'condition' | 'list' | 'columns' | 'rows' | 'links' }
+  /** `logo`: one of the workspace's further logos, by name. */
+  | { kind: 'rich' | 'plain' | 'link' | 'image' | 'condition' | 'list' | 'columns' | 'rows' | 'links' | 'logo' }
   | { kind: 'choice'; options: { value: string | number; label: string }[]; initial: string | number }
   /** Left empty, the workspace's design system decides. */
   | { kind: 'number'; min: number; max: number }
@@ -70,6 +71,7 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
     settings: [
       { key: 'badge', label: 'Label at the top right', kind: 'plain', hint: 'Such as "Invoice Created". Leave empty for none.' },
       { key: 'title', label: 'Title', kind: 'plain', hint: 'Leave empty to show the brand name.' },
+      { key: 'logo', label: 'Logo', kind: 'logo', hint: 'Which of the design system\u2019s logos to show.' },
     ],
   },
   Section: { label: 'Section', group: 'layout', description: 'A padded area that holds content.', settings: [] },
@@ -250,6 +252,12 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
       { key: 'extra', label: 'Second paragraph', kind: 'rich' },
     ],
   },
+  Social: {
+    label: 'Social links',
+    group: 'content',
+    description: 'The social links of the design system, as pictures or buttons.',
+    settings: [{ ...ALIGN, initial: 'center' }],
+  },
   Links: {
     label: 'Link list',
     group: 'content',
@@ -323,6 +331,7 @@ const CONTENT: BlockName[] = [
   'Table',
   'Notice',
   'Links',
+  'Social',
   'Image',
   'Divider',
   'Spacer',

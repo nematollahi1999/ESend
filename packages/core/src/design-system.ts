@@ -19,6 +19,17 @@ const hex = z.string().regex(/^#[0-9a-f]{6}$/i, 'A colour is six hex digits, suc
 const address = z.string().max(2000).regex(/^https:\/\/[^\s'"()<>\\]+$/i, 'An address starts with https:// and has no spaces, quotes or brackets.');
 const text = z.string().max(200);
 
+/**
+ * A picture: an address, an image uploaded to the workspace, or an icon the app comes with.
+ * `resolveImages` turns the last two into addresses before an email is drawn.
+ */
+export const PICTURE = /^(https:\/\/[^\s'"()<>\\]+|asset:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|icon:[a-z][a-z-]{0,39})$/i;
+const picture = z.string().max(2000).regex(PICTURE, 'A picture is an uploaded image, or an address that starts with https://.');
+/** `width` is in pixels. */
+const logo = z.strictObject({ src: picture, width: px(8, 400), alt: text });
+/** A further logo, which a header can show instead of the main one. */
+const namedLogo = logo.extend({ name: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/, 'A logo name uses small letters, digits and hyphens.') });
+
 /** The fonts a design system may name, each as CSS writes it. */
 export const FONTS = {
   Arial: 'Arial',
@@ -65,16 +76,22 @@ const brand = z.strictObject({
   name: z.string().min(1).max(100),
   /** The end of the name that is written in the brand colour. The rest is in `colors.name`. */
   accent: text.optional(),
-  /** `width` is in pixels. */
-  logo: z.strictObject({ src: address, width: px(8, 400), alt: text }).optional(),
+  logo: logo.optional(),
+  logos: z
+    .array(namedLogo)
+    .max(5)
+    .refine((all) => new Set(all.map((one) => one.name)).size === all.length, 'Each logo needs a name of its own.')
+    .optional(),
+  /** Whether the name stands beside the logo at the top. It does unless this says "logo". */
+  lockup: z.literal(['logo-and-name', 'logo']).optional(),
   /** Where the logo and name link to. */
   homeUrl: address.optional(),
   /** A picture behind the top of the email, `width` wide, moved up or down by `offsetY`. */
-  backdrop: z.strictObject({ src: address, width: px(100, 4000), offsetY: px(-4000, 4000) }).optional(),
+  backdrop: z.strictObject({ src: picture, width: px(100, 4000), offsetY: px(-4000, 4000) }).optional(),
   /** A picture under the header. */
-  divider: z.strictObject({ src: address, width: px(8, 900), height: px(1, 100) }).optional(),
+  divider: z.strictObject({ src: picture, width: px(8, 900), height: px(1, 100) }).optional(),
   footer: z
-    .strictObject({ lines: z.array(text).max(10), social: z.array(z.strictObject({ label: text, icon: address, url: address })).max(8) })
+    .strictObject({ lines: z.array(text).max(10), social: z.array(z.strictObject({ label: text, icon: picture.optional(), url: address })).max(8) })
     .optional(),
 });
 
@@ -142,6 +159,8 @@ const components = z.strictObject({
   divider: z.strictObject({ thickness: px(1, 8), y: space }),
   linkList: z.strictObject({ padding: pad, indent: pad, noteGap: space }),
   footer: z.strictObject({ icon: px(8, 64) }),
+  /** The social links: their pictures, or buttons with their names. */
+  social: z.strictObject({ style: z.literal(['icons', 'filled', 'outline']), radius, x: pad, y: pad, gap: pad }),
 });
 
 export const designSystemSchema = z.strictObject({
@@ -238,6 +257,7 @@ export const defaultDesignSystem: DesignSystem = {
     divider: { thickness: 1, y: 16 },
     linkList: { padding: 20, indent: 20, noteGap: 15 },
     footer: { icon: 24 },
+    social: { style: 'icons', radius: 8, x: 12, y: 6, gap: 8 },
   },
 };
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import SocialLinks from './SocialLinks.svelte';
   import Wordmark from './Wordmark.svelte';
   import { useDesign } from './use-design.ts';
 
@@ -9,7 +10,8 @@
   const design = useDesign();
   const { brand, type } = design;
   const space = design.spacing.footer;
-  const icon = design.components.footer.icon;
+  // Pictures stay on one line. Buttons may need more than one.
+  const pictures = design.components.social.style === 'icons';
   const words = `font-sans text-[${type.footer.size}px] leading-[${type.footer.line}] text-muted`;
 </script>
 
@@ -25,8 +27,8 @@
                 {#each brand.footer?.lines ?? [] as line (line)}<br />{line}{/each}
               </td>
               {#if brand.footer?.social.length}
-                <td align="right" valign="top" class="pt-[{space.nameTop}px] leading-none whitespace-nowrap">
-                  {#each brand.footer.social as social (social.url)}<a href={social.url} class="inline-block align-middle text-muted"><img src={social.icon} alt={social.label} width={icon} class="border-0" style="width: {icon}px;" /></a>{' '}{/each}
+                <td align="right" valign="top" class={[`pt-[${space.nameTop}px] leading-none`, pictures && 'whitespace-nowrap']}>
+                  <SocialLinks />
                 </td>
               {/if}
             </tr>

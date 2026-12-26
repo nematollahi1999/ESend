@@ -10,8 +10,8 @@ export interface Problem {
   message: string;
 }
 
-/** `saved` are the styles the workspace has. */
-export function checkDesign(design: Design, saved: { block: string; name: string }[] = []): Problem[] {
+/** `saved` are the styles the workspace has. `brand` says what its design system holds, where that is known. */
+export function checkDesign(design: Design, saved: { block: string; name: string }[] = [], brand?: { social: number }): Problem[] {
   const problems: Problem[] = [];
   const fields = new Map<string, DesignField>(design.fields.map((f) => [f.name, f]));
   const missing = (name: string) => `The field "${name}" does not exist. Add it under Data fields.`;
@@ -62,6 +62,7 @@ export function checkDesign(design: Design, saved: { block: string; name: string
     }
     if (node.block === 'Image') address(path, props.src, 'This image has no address yet.');
     if (node.block === 'CodeBox' && !props.text?.length) say('This code box is empty.');
+    if (node.block === 'Social' && brand?.social === 0) say('There is no social link yet. Add one in the design system.');
     if (node.block === 'Table') {
       const columns = props.columns ?? [];
       if (props.source === 'list') {

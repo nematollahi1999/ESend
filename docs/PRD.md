@@ -314,6 +314,12 @@ No web app yet. This is the part that decides whether the product works.
 - A new workspace gets the default design system, all built-in blocks, and starters for verify email, password reset, one-time code, receipt and invitation.
 - Image upload to S3-compatible storage.
 - Saving variants from the editor.
+- **Added on 26 December 2026 at the owner's request:**
+  - A setup wizard after a workspace is created: logos, colours, fonts, shape and spacing, social links and footer, review. Every step can be skipped and changed later.
+  - A main logo and further named logos, and a header that shows the logo with or without the name.
+  - Social links as a block of their own, drawn as pictures or as buttons.
+  - A palette worked out from one or two chosen colours, and ready-made choices for corners, spacing and fonts.
+  - Saved sections: a group of blocks saved in the builder and inserted again. **Default:** inserting copies it, so changing a saved section leaves emails already made as they are.
 
 **Done when**
 

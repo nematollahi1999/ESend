@@ -89,7 +89,7 @@
 {#if !drawable()}
   {#if context.marks}<Placeholder label={`${BLOCKS[node.block].label}: not finished`} />{/if}
 {:else if node.block === 'Header'}
-  <block.Header title={written(settings().title) || undefined} badge={written(settings().badge) || undefined} />
+  <block.Header title={written(settings().title) || undefined} badge={written(settings().badge) || undefined} logo={settings().logo} />
 {:else if node.block === 'Section'}
   <block.Section>{@render blocks('children', width)}</block.Section>
 {:else if node.block === 'Footer'}
@@ -128,6 +128,8 @@
   <block.Image src={address(settings().src!)} alt={written(settings().alt)} width={Math.min(settings().width ?? width, width)} />
 {:else if node.block === 'Divider'}
   <block.Divider />
+{:else if node.block === 'Social'}
+  <block.Social align={settings().align} />
 {:else if node.block === 'Spacer'}
   <block.Spacer height={design.spacing.scale[settings().size ?? 's']} />
 {:else if node.block === 'Table' && settings().source === 'list'}

@@ -19,3 +19,4 @@ export { default as TableHead } from './TableHead.svelte';
 export { default as Notice } from './Notice.svelte';
 export { default as LinkList } from './LinkList.svelte';
 export { default as LinkNote } from './LinkNote.svelte';
+export { default as Social } from './Social.svelte';

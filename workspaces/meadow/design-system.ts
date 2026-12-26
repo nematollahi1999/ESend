@@ -85,5 +85,6 @@ export const designSystem: DesignSystem = {
     divider: { thickness: 3, y: 28 },
     linkList: { padding: 22, indent: 18, noteGap: 16 },
     footer: { icon: 20 },
+    social: { style: 'outline', radius: 0, x: 10, y: 5, gap: 8 },
   },
 };
