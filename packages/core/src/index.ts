@@ -13,7 +13,7 @@ export {
   type FontName,
 } from './design-system.ts';
 export { PICTURE } from './design-system.ts';
-export { ICONS, resolveImage, resolveImages, type ImageBases } from './images.ts';
+export { assetId, assetsOfDesignSystem, ICONS, resolveImage, resolveImages, type ImageBases } from './images.ts';
 export { contrast, paletteFrom } from './palette.ts';
 export { PRESETS, type Preset } from './presets.ts';
 export { designFields, type DesignFieldInfo, type FieldKind } from './design-fields.ts';

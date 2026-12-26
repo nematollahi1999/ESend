@@ -1,6 +1,6 @@
 // The pictures a design system names by reference, turned into the addresses they are
 // served at. Only the places that hold a picture are looked at: typed words stay words.
-import type { DesignSystem } from './design-system.ts';
+import { DesignSystemError, type DesignSystem } from './design-system.ts';
 
 /** The icons the app comes with, for social links: `icon:<name>`. */
 export const ICONS = ['website', 'email', 'x', 'linkedin', 'youtube', 'instagram', 'facebook', 'github'] as const;
@@ -12,19 +12,47 @@ export interface ImageBases {
   icon: string;
 }
 
+/** The id of the uploaded image a picture names, if it names one. */
+export const assetId = (src: string): string | undefined => /^asset:(.+)$/i.exec(src)?.[1]!.toLowerCase();
+const iconName = (src: string) => /^icon:(.+)$/i.exec(src)?.[1]!.toLowerCase();
+
 export function resolveImage(src: string, bases: ImageBases): string {
-  if (src.startsWith('asset:')) return bases.asset + src.slice('asset:'.length).toLowerCase();
-  if (src.startsWith('icon:')) return `${bases.icon}${src.slice('icon:'.length)}.png`;
-  return src;
+  const asset = assetId(src);
+  if (asset) return bases.asset + asset;
+  const icon = iconName(src);
+  return icon ? `${bases.icon}${icon}.png` : src;
+}
+
+/** Every place of a design system that holds a picture, changed by `change`. */
+function eachPicture(design: DesignSystem, change: (src: string) => string): void {
+  const { brand } = design;
+  for (const picture of [brand.logo, ...(brand.logos ?? []), brand.backdrop, brand.divider]) {
+    if (picture) picture.src = change(picture.src);
+  }
+  for (const link of brand.footer?.social ?? []) if (link.icon) link.icon = change(link.icon);
 }
 
 /** A copy of the design system with every picture as an address. */
 export function resolveImages(design: DesignSystem, bases: ImageBases): DesignSystem {
   const out = structuredClone(design);
-  const { brand } = out;
-  for (const picture of [brand.logo, ...(brand.logos ?? []), brand.backdrop, brand.divider]) {
-    if (picture) picture.src = resolveImage(picture.src, bases);
-  }
-  for (const link of brand.footer?.social ?? []) if (link.icon) link.icon = resolveImage(link.icon, bases);
+  eachPicture(out, (src) => resolveImage(src, bases));
   return out;
+}
+
+/**
+ * The ids of the uploaded images a design system names. Refuses an icon that the app does
+ * not have.
+ */
+export function assetsOfDesignSystem(design: DesignSystem): string[] {
+  const found = new Set<string>();
+  eachPicture(structuredClone(design), (src) => {
+    const asset = assetId(src);
+    const icon = iconName(src);
+    if (asset) found.add(asset);
+    if (icon && !(ICONS as readonly string[]).includes(icon)) {
+      throw new DesignSystemError(`"icon:${icon}": the app has no icon of that name. It has: ${ICONS.join(', ')}.`);
+    }
+    return src;
+  });
+  return [...found];
 }

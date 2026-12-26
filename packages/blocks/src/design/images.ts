@@ -1,5 +1,5 @@
 // The uploaded images a design names, turned into the addresses they are served at.
-import { resolveImage, type ImageBases } from '@mail/core/images';
+import { assetId, resolveImage, type ImageBases } from '@mail/core/images';
 import type { Design, Node } from './types.ts';
 
 /** A copy of the design with every image block's picture as an address. */
@@ -14,4 +14,13 @@ export function resolveDesignImages(design: Design, bases: ImageBases): Design {
     };
   };
   return { ...design, root: visit(design.root) };
+}
+
+/** The ids of the uploaded images a block, and everything in it, names. */
+export function assetsOfNode(node: Node, found = new Set<string>()): string[] {
+  const src = node.block === 'Image' ? node.props?.src : undefined;
+  const asset = src && 'url' in src ? assetId(src.url) : undefined;
+  if (asset) found.add(asset);
+  for (const child of [...(node.children ?? []), ...(node.otherwise ?? [])]) assetsOfNode(child, found);
+  return [...found];
 }
