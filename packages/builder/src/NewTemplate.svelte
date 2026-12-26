@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { api, scoped } from './api.ts';
   import { useHost } from './host.ts';
+  import { drawing } from './queue.ts';
   import Thumbnail from './Thumbnail.svelte';
   import type { StartingPoint } from './templates.ts';
 
@@ -12,12 +14,16 @@
   let starter = $state('blank');
   let error = $state('');
   let previews = $state<Record<string, string>>({});
+  /** Pictures still waiting when the dialog closes are not asked for. */
+  const closed = new AbortController();
+  onDestroy(() => closed.abort());
 
   function open(element: HTMLDialogElement) {
     dialog = element;
     element.showModal();
     for (const { id, design, sample } of starters) {
-      api<{ html: string }>('POST', scoped('/api/render', workspace), { name: id, design, sample }).then(
+      // One after another: the server draws only a few at a time for one account.
+      drawing(() => api<{ html: string }>('POST', scoped('/api/render', workspace), { name: id, design, sample }), closed.signal).then(
         (rendered) => (previews[id] = rendered.html),
         // Without a picture the choice still works.
         () => {},
