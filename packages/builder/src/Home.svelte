@@ -47,7 +47,7 @@
   <aside class="sidebar">
     <p class="brand"><span class="mark"><Icon name="mail" size={18} /></span> Email builder</p>
     {#if host.home}
-      <a class="home" href={host.home.href} data-sveltekit-reload><Icon name="back" /> {host.home.label}</a>
+      <a class="home" href={host.home.href}><Icon name="back" /> {host.home.label}</a>
     {/if}
     {#if list}
       <label class="switch">

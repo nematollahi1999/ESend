@@ -36,7 +36,6 @@ test('a person creates two workspaces and adds a member', async ({ page, context
 
   const builder = page.getByRole('link', { name: 'Open builder for Meadow Books' });
   await expect(builder).toHaveAttribute('href', /^\/builder#\/meadow-books-[0-9a-f]{8}$/);
-  await expect(builder).toHaveAttribute('data-sveltekit-reload', '');
 
   await page.getByRole('link', { name: 'Members of Meadow Books' }).click();
   await expect(page.getByRole('heading', { name: 'Members of Meadow Books' })).toBeVisible();

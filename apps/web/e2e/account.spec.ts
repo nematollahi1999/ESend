@@ -9,7 +9,7 @@ const fits = async (page: Page) => {
   }));
   expect(wide, `${page.url()} is wider than the screen`).toBeLessThanOrEqual(room);
 };
-const session = async (page: Page) => (await page.request.get('/api/auth/get-session')).json();
+const session = async (page: Page) => (await page.request.get('/api/session')).json();
 
 for (const javaScriptEnabled of [true, false]) {
   test.describe(javaScriptEnabled ? 'with JavaScript' : 'without JavaScript', () => {
@@ -23,7 +23,7 @@ for (const javaScriptEnabled of [true, false]) {
       });
       page.on('pageerror', (error) => refused.push(error.message));
       page.on('response', (response) => {
-        if (response.status() >= 400 && response.url().includes('/_app/')) refused.push(`${response.status()} for a file of the app`);
+        if (response.status() >= 400 && /\/(assets|builder)\//.test(response.url())) refused.push(`${response.status()} for a file of the app`);
       });
       // As long as addresses often are, with nowhere to break.
       const email = newAddress('a.long.address.indeed');

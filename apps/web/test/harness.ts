@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
+const server = `${app}dist/server`;
 
 export const DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://mail:mail@127.0.0.1:5439/mail_test';
 const PORT = Number(process.env.WEB_TEST_PORT ?? 3045);
@@ -19,11 +20,12 @@ export const testEnv = (): NodeJS.ProcessEnv => ({
   NODE_ENV: 'production',
   TEST: '',
   DATABASE_URL,
-  BETTER_AUTH_SECRET: 'a-secret-for-the-tests-only-0123456789',
   ORIGIN,
   PORT: String(PORT),
   HOST: '127.0.0.1',
-  BODY_SIZE_LIMIT: '1100000',
+  BUILDER_DIR: `${app}dist/builder`,
+  RENDERER_PORT: String(PORT + 200),
+  RENDERER_URL: `http://127.0.0.1:${PORT + 200}`,
   SMTP_HOST: '127.0.0.1',
   SMTP_PORT: process.env.TEST_SMTP_PORT ?? '1125',
   SMTP_USER: '',
@@ -47,7 +49,7 @@ export async function resetDatabase(): Promise<void> {
   // Whatever TEST_DATABASE_URL says: only a database kept for tests is ever emptied.
   if (!name.endsWith('_test') && !/_test_\w+$/.test(name)) throw new Error(`The tests empty their database, and "${name}" is not named for tests.`);
   await query('drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;');
-  execFileSync('node', ['scripts/migrate.ts'], { cwd: app, env: testEnv(), stdio: 'pipe' });
+  execFileSync(server, ['migrate'], { cwd: app, env: testEnv(), stdio: 'pipe' });
 }
 
 export function buildApp(): void {
@@ -62,28 +64,51 @@ export interface Running {
   stop: () => Promise<void>;
 }
 
-/** A second app, for a test that needs other settings, takes a port of its own. */
-export async function startApp({ port = PORT, env = {} as Record<string, string> } = {}): Promise<Running> {
+/** Starts a program and waits for it to say that it listens. */
+async function run(command: string, args: string[], env: NodeJS.ProcessEnv): Promise<{ log: () => string; stop: () => Promise<void> }> {
   let written = '';
-  const url = `http://localhost:${port}`;
-  const server: ChildProcess = spawn('node', ['build'], {
-    cwd: app,
-    env: { ...testEnv(), PORT: String(port), ORIGIN: url, ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  for (const stream of [server.stdout, server.stderr]) stream!.on('data', (chunk: Buffer) => (written += chunk.toString('utf8')));
-  const stopped = new Promise<void>((resolve) => server.once('exit', () => resolve()));
+  const child: ChildProcess = spawn(command, args, { cwd: app, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  for (const stream of [child.stdout, child.stderr]) stream!.on('data', (chunk: Buffer) => (written += chunk.toString('utf8')));
+  const stopped = new Promise<void>((resolve) => child.once('exit', () => resolve()));
   const stop = async () => {
-    server.kill();
+    child.kill();
     await stopped;
   };
   for (let tries = 0; tries < 100; tries++) {
-    if (server.exitCode !== null) throw new Error(`The app stopped: ${written}`);
-    if (written.includes('Listening')) return { url, log: () => written, stop };
+    if (child.exitCode !== null) throw new Error(`The app stopped: ${written}`);
+    if (/listening on/i.test(written)) return { log: () => written, stop };
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   await stop();
   throw new Error(`The app did not start: ${written}`);
+}
+
+/**
+ * The server and its renderer. A second app, for a test that needs other settings, takes
+ * a port of its own.
+ */
+export async function startApp({ port = PORT, env = {} as Record<string, string> } = {}): Promise<Running> {
+  const settings = {
+    ...testEnv(),
+    PORT: String(port),
+    ORIGIN: `http://localhost:${port}`,
+    RENDERER_PORT: String(port + 200),
+    RENDERER_URL: `http://127.0.0.1:${port + 200}`,
+    ...env,
+  };
+  const renderer = await run(process.execPath, [`${app}dist/renderer/main.js`], settings);
+  const running = await run(server, [], settings).catch(async (problem: unknown) => {
+    await renderer.stop();
+    throw problem;
+  });
+  return {
+    url: settings.ORIGIN,
+    log: () => renderer.log() + running.log(),
+    stop: async () => {
+      await running.stop();
+      await renderer.stop();
+    },
+  };
 }
 
 /** The first link of the newest email to this address whose subject matches. */
@@ -154,17 +179,19 @@ export async function mailCount(address: string, subject: RegExp): Promise<numbe
 
 /** Opens the newest confirmation link of an address and chooses a password on the page it leads to. */
 export async function confirm(person: Visitor, email: string, password = PASSWORD): Promise<Response> {
-  const back = await person.request(await linkFor(email, /Confirm your email/));
-  const page = new URL(back.headers.get('location')!, ORIGIN);
+  const page = new URL(await linkFor(email, /Confirm your email/));
   return person.form(page.pathname + page.search, { token: page.searchParams.get('token')!, password });
 }
+
+/** Asks for an account, as the sign-up form does. */
+export const register = (person: Visitor, email: string, fields: Record<string, string> = {}) =>
+  person.form('/sign-up', { name: 'A person', email, ...fields });
 
 /** Signs a new person up, confirms their address and leaves them signed in. */
 export async function signUp(name = 'person'): Promise<Visitor & { email: string; id: string }> {
   const email = newAddress(name);
   const person = visitor();
-  // Better Auth asks for a password here, and the app replaces it: it is chosen from the email.
-  const made = await person.json('POST', '/api/auth/sign-up/email', { email, password: PASSWORD, name });
+  const made = await register(person, email, { name });
   if (!made.ok) throw new Error(`Sign-up answered ${made.status}: ${await made.text()}`);
   const confirmed = await confirm(person, email);
   if (confirmed.status !== 303) throw new Error(`Choosing a password answered ${confirmed.status}`);

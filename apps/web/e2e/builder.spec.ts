@@ -43,7 +43,6 @@ test('builds an email, saves it, reloads and finds it', async ({ page }) => {
   await expect(page.locator('body')).not.toContainText(/this computer|folder|export|written in code|pnpm/i);
   const home = page.getByRole('link', { name: 'Dashboard' });
   await expect(home).toHaveAttribute('href', '/');
-  await expect(home).toHaveAttribute('data-sveltekit-reload', '');
 
   await page.getByRole('button', { name: 'New template' }).first().click();
   await expect(page.getByRole('dialog')).not.toContainText('folder');

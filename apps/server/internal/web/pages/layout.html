@@ -1,0 +1,27 @@
+{{define "layout" -}}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="/assets/web.css">
+</head>
+<body>
+<header class="top">
+<a href="/">Email templates</a>
+{{with .Person}}<form method="post" action="/sign-out"><span>{{.Email}}</span><button type="submit">Sign out</button></form>{{end}}
+</header>
+{{template "main" .}}
+</body>
+</html>
+{{end}}
+
+{{define "field" -}}
+<div class="input">
+<label for="{{.Name}}">{{.Label}}</label>
+<input id="{{.Name}}" name="{{.Name}}" type="{{.Type}}" autocomplete="{{.Autocomplete}}"{{if .Value}} value="{{.Value}}"{{end}}{{if .Required}} required{{end}}{{if .MaxLength}} maxlength="{{.MaxLength}}"{{end}}{{if .MinLength}} minlength="{{.MinLength}}"{{end}}{{if .Error}} aria-invalid="true"{{end}}{{with .Describedby}} aria-describedby="{{.}}"{{end}}>
+{{if .Hint}}<p class="hint" id="{{.Name}}-hint">{{.Hint}}</p>{{end}}
+{{if .Error}}<p class="wrong" id="{{.Name}}-error">{{.Error}}</p>{{end}}
+</div>
+{{- end}}

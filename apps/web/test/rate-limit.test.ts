@@ -14,15 +14,15 @@ describe('the limit on tries', () => {
   it('counts by the address the request came from, whatever the request says it is', async () => {
     const statuses: number[] = [];
     for (let n = 1; n <= 5; n++) {
-      const response = await fetch(`${app.url}/api/auth/sign-in/email`, {
+      const response = await fetch(`${app.url}/sign-in`, {
         method: 'POST',
         headers: {
           origin: app.url,
-          'content-type': 'application/json',
+          'content-type': 'application/x-www-form-urlencoded',
           'x-forwarded-for': `203.0.113.${n}`,
           'x-client-address': `203.0.113.${n}`,
         },
-        body: JSON.stringify({ email: newAddress('guess'), password: 'a-guess-at-a-password' }),
+        body: new URLSearchParams({ email: newAddress('guess'), password: 'a-guess-at-a-password' }).toString(),
       });
       statuses.push(response.status);
     }

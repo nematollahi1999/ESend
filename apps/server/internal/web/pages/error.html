@@ -1,0 +1,9 @@
+{{define "main"}}
+<main class="page">
+<div class="card">
+<h1>{{.D.Message}}</h1>
+{{if .D.ID}}<p class="hint">Quote {{.D.ID}} if you report this.</p>{{end}}
+<p><a href="/">Your workspaces</a></p>
+</div>
+</main>
+{{end}}

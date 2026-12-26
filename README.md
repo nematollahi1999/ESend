@@ -1,20 +1,59 @@
 # Email template platform
 
 Design transactional emails for each of your apps, each with its own look. The plan is in
-[docs/PRD.md](docs/PRD.md); it [changed](docs/PRD-CHANGES.md) on 24 December 2026, and the
-web app it describes is not built yet. Built so far: the compiler, blocks, two templates, the command
-line, exports to Handlebars, Liquid and plain HTML, and a visual builder that runs on
-your own computer. The WHMCS export is not available
-yet: it waits for the answers in [spikes/whmcs/CHECKLIST.md](spikes/whmcs/CHECKLIST.md).
+[docs/PRD.md](docs/PRD.md); it [changed](docs/PRD-CHANGES.md) in December 2026.
 
-## Setup
+Built so far: the compiler, blocks, exports to Handlebars, Liquid and plain HTML, the command
+line, and the web app with accounts, workspaces and the visual builder. Not built yet: editing
+a design system in the browser, image upload, publishing, the API your apps call, and sending.
+The WHMCS export is not available: it waits for the answers in
+[spikes/whmcs/CHECKLIST.md](spikes/whmcs/CHECKLIST.md).
 
-Needs Node.js 26 and pnpm 12.
+## Web app
+
+Needs [Node.js](https://nodejs.org) 26, [pnpm](https://pnpm.io) 12,
+[Go](https://go.dev/doc/install) 1.27 and Docker.
 
 ```sh
-nvm install          # reads .nvmrc
+nvm install                        # reads .nvmrc
 pnpm install
-pnpm mail preview    # the builder, at http://localhost:3030
+docker compose up -d               # PostgreSQL, and Mailpit to catch the emails
+cp apps/server/.env.example apps/server/.env
+pnpm --filter @mail/web build
+pnpm --filter @mail/web start      # http://localhost:3040
+```
+
+Then:
+
+1. Open <http://localhost:3040> and sign up.
+2. No email is really sent. Read it in Mailpit at <http://127.0.0.1:8125>, open its link and
+   choose a password.
+3. Create a workspace, and choose "Open builder".
+
+To get a workspace with the look, merge fields and starting points of `workspaces/jump`, for an
+account you have confirmed: `pnpm --filter @mail/web seed:jump you@example.com`.
+
+It is made of two programs, which `start` runs together:
+
+- **The server** (`apps/server`, Go) is the only one you open. Pages, accounts, the database,
+  who may reach what, email, and the builder's API are all in it.
+- **The renderer** (`apps/web`, Node) turns a design into an email with the TypeScript engine in
+  `packages/`. It has no database or secrets and listens on this computer only.
+
+On a real server, set `ORIGIN` to the `https:` address people open, so that cookies are sent
+over TLS only. Behind a proxy, set `TRUSTED_PROXY_HEADER`. Never make the renderer's port
+reachable from outside.
+
+`pnpm test:web` tests it. It needs `docker compose up -d` and, once,
+`pnpm --filter @mail/web exec playwright install chromium`. It empties the `mail_test`
+database.
+
+## Command line
+
+Needs only Node.js and pnpm.
+
+```sh
+pnpm mail preview    # the builder over the files, at http://localhost:3030
 ```
 
 ## Visual builder
@@ -33,8 +72,8 @@ A visual template is a folder with `design.json` and `sample.json`. It uses the 
 blocks and compiler as a coded one, so `build`, `check`, `export` and `test-send` work on
 both. Commit these folders like any other source.
 
-It has no sign-in, database or history, answers only to this computer, and is not yet the
-web app in the PRD. It does not yet do: converting a design to code, loops other than a
+This builder works on the files in this repository: it has no sign-in, database or history, and
+answers only to this computer. It does not yet do: converting a design to code, loops other than a
 table's rows, bold or links inside a sentence, image upload, design system editing, or renaming and
 deleting templates (rename or delete the folder). Coded templates are preview only.
 

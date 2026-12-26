@@ -1,0 +1,46 @@
+{{define "main"}}
+{{if not .Person}}
+<main class="page narrow">
+<div class="card">
+<h1>Design your app's emails</h1>
+<p>Make a workspace for your website, give it its own look, and build emails such as receipts and password resets from ready-made blocks.</p>
+<p class="actions">
+<a class="button primary" href="/sign-up">Sign up</a>
+<a class="button" href="/sign-in">Sign in</a>
+</p>
+</div>
+</main>
+{{else}}
+<main class="page home">
+<h1>Your workspaces</h1>
+{{if .D.Workspaces}}
+<ul class="card rows">
+{{range .D.Workspaces}}
+<li data-workspace>
+<div class="what">
+<h2>{{.Name}}</h2>
+<span class="tag">{{if eq .Role "owner"}}Owner{{else}}Editor{{end}}</span>
+</div>
+<div class="actions">
+<a class="button primary" href="/builder#/{{.Slug}}">Open builder <span class="visually-hidden">for {{.Name}}</span></a>
+{{if eq .Role "owner"}}<a class="button" href="/w/{{.Slug}}/members">Members <span class="visually-hidden">of {{.Name}}</span></a>{{end}}
+</div>
+</li>
+{{end}}
+</ul>
+{{else}}
+<p>You have no workspaces yet. Create one for each website that sends email.</p>
+{{end}}
+<form class="card stack" method="post" action="/workspaces">
+<h2>Create a workspace</h2>
+<label class="field">
+Name
+<input name="name" required maxlength="60" value="{{.D.Name}}"{{if .D.Problem}} aria-invalid="true" aria-describedby="name-problem"{{else}} aria-describedby="name-hint"{{end}}>
+</label>
+{{if .D.Problem}}<p class="error" id="name-problem" role="alert">{{.D.Problem}}</p>{{end}}
+<p class="hint" id="name-hint">Usually the name of your website, up to 60 characters. Your emails show it.</p>
+<div><button type="submit" class="primary">Create workspace</button></div>
+</form>
+</main>
+{{end}}
+{{end}}

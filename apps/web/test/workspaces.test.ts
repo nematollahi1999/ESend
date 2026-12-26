@@ -8,7 +8,7 @@ const page = async (who: Visitor, path = '/') => {
   expect(response.status).toBe(200);
   return load(await response.text());
 };
-const create = (who: Visitor, name: string) => who.form('/?/create', { name });
+const create = (who: Visitor, name: string) => who.form('/workspaces', { name });
 const namesOf = async (who: Visitor) => {
   const $ = await page(who);
   return $('[data-workspace] h2')
@@ -47,7 +47,6 @@ describe('the start page', () => {
     expect(row.text()).toContain('Owner');
     const builder = row.find(`a[href="/builder#/${first!.slug}"]`);
     expect(builder.length).toBe(1);
-    expect(builder.is('[data-sveltekit-reload]')).toBe(true);
     expect(row.find(`a[href="/w/${first!.slug}/members"]`).length).toBe(1);
   });
 
@@ -63,7 +62,7 @@ describe('the start page', () => {
       // What was typed is still there to be corrected.
       expect(field.attr('value') ?? '').toBe(name);
     }
-    expect((await person.form('/?/create', {})).status).toBe(400);
+    expect((await person.form('/workspaces', {})).status).toBe(400);
     expect(await owned(person.id)).toHaveLength(0);
 
     expect((await create(person, 'y'.repeat(60))).status).toBe(303);
@@ -86,7 +85,7 @@ describe('the start page', () => {
 
   it('refuses a form sent from another site', async () => {
     const person = await signUp('crossed');
-    const response = await person.request('/?/create', {
+    const response = await person.request('/workspaces', {
       method: 'POST',
       headers: { origin: 'https://elsewhere.example', 'content-type': 'application/x-www-form-urlencoded' },
       body: 'name=Planted',

@@ -1,23 +1,23 @@
 // Someone who signs up with an address that is not theirs gets nothing by it: only who
 // reads the mailbox can choose the password, so only they can ever confirm the account.
 import { describe, expect, it } from 'vitest';
-import { confirm, linkFor, mailCount, newAddress, query, signUp, visitor, type Visitor } from './harness.ts';
+import { confirm, linkFor, mailCount, newAddress, query, register, signUp, visitor, type Visitor } from './harness.ts';
 
 const CONFIRM = /Confirm your email/;
 const THEIRS = 'the-strangers-own-password';
 const MINE = 'the-owners-own-password';
 
-/** Straight to Better Auth, as anyone can. */
+/** The sign-up form, with a password added to it as anyone can add one. */
 const rawSignUp = async (email: string, password: string) =>
-  expect((await visitor().json('POST', '/api/auth/sign-up/email', { email, password, name: 'Somebody' })).status).toBe(200);
-const signIn = (who: Visitor, email: string, password: string) => who.json('POST', '/api/auth/sign-in/email', { email, password });
+  expect((await register(visitor(), email, { password })).status).toBe(200);
+const signIn = (who: Visitor, email: string, password: string) => who.form('/sign-in', { email, password });
 const verified = async (email: string) =>
   (await query<{ email_verified: boolean }>('select email_verified from "user" where email = $1', [email]))[0]?.email_verified;
 
 /** A workspace somebody else added this address to, before its owner had an account. */
 async function invite(email: string): Promise<string> {
   const host = await signUp('host');
-  expect((await host.form('/?/create', { name: 'Shared Work' })).status).toBe(303);
+  expect((await host.form('/workspaces', { name: 'Shared Work' })).status).toBe(303);
   const [row] = await query<{ slug: string; id: string }>(
     'select w.slug, w.id from workspace w join member m on m.workspace_id = w.id where m.user_id = $1',
     [host.id],
@@ -34,7 +34,7 @@ async function ownerWins(email: string, slug: string): Promise<void> {
   const stranger = visitor();
   expect((await signIn(stranger, email, THEIRS)).status).toBe(401);
   expect(stranger.jar.size).toBe(0);
-  expect((await signIn(visitor(), email, MINE)).status).toBe(200);
+  expect((await signIn(visitor(), email, MINE)).status).toBe(303);
 }
 
 describe('an address signed up by a stranger', () => {
@@ -60,8 +60,8 @@ describe('an address signed up by a stranger', () => {
     const email = newAddress('scanned');
     await rawSignUp(email, THEIRS);
     const scanner = visitor();
-    const back = await scanner.request(await linkFor(email, CONFIRM));
-    await scanner.request(back.headers.get('location')!);
+    const link = await linkFor(email, CONFIRM);
+    for (const method of ['GET', 'HEAD', 'GET']) expect((await scanner.request(link, { method })).status).toBe(200);
     expect(await verified(email)).toBe(false);
   });
 
@@ -71,19 +71,17 @@ describe('an address signed up by a stranger', () => {
     const person = visitor();
     await person.form('/forgot-password', { email });
     expect(await mailCount(email, CONFIRM)).toBe(2);
-    const back = await person.request(await linkFor(email, CONFIRM));
-    expect(await (await person.request(back.headers.get('location')!)).text()).toContain('Choose your password');
+    expect(await (await person.request(await linkFor(email, CONFIRM))).text()).toContain('Choose your password');
   });
 
-  it('has no other way to be confirmed', async () => {
-    const email = newAddress('other-way');
+  it('keeps the password a stranger typed nowhere, and takes a link only once', async () => {
+    const email = newAddress('once');
     await rawSignUp(email, THEIRS);
-    expect((await visitor().request('/api/auth/verify-email?token=anything')).status).toBe(404);
-    // Asking for the confirmation again sends the same kind of link.
-    expect((await visitor().json('POST', '/api/auth/send-verification-email', { email })).status).toBe(200);
-    expect(await mailCount(email, CONFIRM)).toBe(2);
-    await confirm(visitor(), email, MINE);
-    expect(await verified(email)).toBe(true);
-    expect((await signIn(visitor(), email, THEIRS)).status).toBe(401);
+    expect((await query<{ kept: boolean }>('select password_hash is not null as kept from "user" where email = $1', [email]))[0]!.kept).toBe(false);
+    const link = new URL(await linkFor(email, CONFIRM));
+    const token = link.searchParams.get('token')!;
+    const tries = await Promise.all([MINE, THEIRS].map((password) => visitor().form('/reset-password', { token, password })));
+    expect(tries.map((t) => t.status).toSorted()).toEqual([303, 400]);
+
   });
 });

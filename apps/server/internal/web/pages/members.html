@@ -1,0 +1,54 @@
+{{define "main"}}
+<main class="page members">
+<p><a href="/">Your workspaces</a></p>
+<h1>Members of {{.D.Workspace.Name}}</h1>
+{{if .D.Done}}<p class="done" role="status">{{.D.Done}}</p>{{end}}
+{{if .D.Elsewhere}}<p class="error" role="alert">{{.D.Message}}</p>{{end}}
+<ul class="card rows">
+{{range .D.Members}}
+<li data-member>
+<div class="who">
+<strong data-email>{{.Email}}</strong>
+{{if .You}}<span class="tag">You</span>{{end}}
+{{if not .Joined}}<span class="tag">Not used the app yet</span>{{end}}
+</div>
+<div class="actions">
+<form class="actions" method="post" action="/w/{{$.D.Workspace.Slug}}/members/role">
+<input type="hidden" name="id" value="{{.ID}}">
+<label class="role">
+<span>Role <span class="visually-hidden">of {{.Email}}</span></span>
+<select name="role">
+<option value="editor"{{if eq .Role "editor"}} selected{{end}}>Editor</option>
+<option value="owner"{{if eq .Role "owner"}} selected{{end}}>Owner</option>
+</select>
+</label>
+<button type="submit">Save <span class="visually-hidden">role of {{.Email}}</span></button>
+</form>
+<form method="post" action="/w/{{$.D.Workspace.Slug}}/members/remove">
+<input type="hidden" name="id" value="{{.ID}}">
+<button type="submit" class="danger">{{if .You}}Leave <span class="visually-hidden">this workspace</span>{{else}}Remove <span class="visually-hidden">{{.Email}}</span>{{end}}</button>
+</form>
+</div>
+{{if eq $.D.About .ID}}<p class="error" role="alert">{{$.D.Message}}</p>{{end}}
+</li>
+{{end}}
+</ul>
+<form class="card stack" method="post" action="/w/{{.D.Workspace.Slug}}/members">
+<h2>Add a member</h2>
+<label class="field">
+Email address
+<input type="email" name="email" required maxlength="254" autocomplete="off" value="{{.D.Email}}"{{if .D.Adding}} aria-invalid="true" aria-describedby="add-problem"{{end}}>
+</label>
+{{if .D.Adding}}<p class="error" id="add-problem" role="alert">{{.D.Message}}</p>{{end}}
+<label class="field">
+Role
+<select name="role">
+<option value="editor"{{if eq .D.Role "editor"}} selected{{end}}>Editor</option>
+<option value="owner"{{if eq .D.Role "owner"}} selected{{end}}>Owner</option>
+</select>
+</label>
+<p class="hint">Editors work on templates. Owners also manage members. A new member gets a short email, unless we have written to them lately. The workspace appears once they sign in, or sign up, with this address.</p>
+<div><button type="submit" class="primary">Add member</button></div>
+</form>
+</main>
+{{end}}

@@ -1,0 +1,82 @@
+/* The pages around the builder: signing in, workspaces and members. The builder has its own
+   styles, in the same colours, and the emails have theirs. */
+:root {
+  --ink: #0f172a;
+  --muted: #526077;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --surface: #fff;
+  --subtle: #f8fafc;
+  --hover: #f1f5f9;
+  --page: #eef1f6;
+  --accent: #0f766e;
+  --accent-strong: #115e59;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --danger-line: #fecdca;
+  --ok: #067647;
+  --ok-soft: #ecfdf3;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 6px 20px rgb(15 23 42 / 0.09);
+  color: var(--ink);
+  background: var(--page);
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 24px; line-height: 1.25; }
+h2 { font-size: 16px; }
+a { color: var(--accent); }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; background: var(--ink); color: #cbd5e1; }
+.top a { color: #fff; font-weight: 600; text-decoration: none; }
+.top form { display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* A long address is cut short, so that the page stays as wide as the window. */
+.top form span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top a, .top button { white-space: nowrap; }
+.top form button { flex: none; }
+.page { display: grid; gap: 20px; width: 100%; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+.page.narrow { max-width: 420px; }
+.card { display: grid; gap: 14px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.hint { color: var(--muted); font-size: 13px; }
+.error, .done { padding: 10px 12px; border: 1px solid; border-radius: var(--radius); }
+.error { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-line); }
+.done { color: var(--ok); background: var(--ok-soft); border-color: #abefc6; }
+
+form.stack { display: grid; gap: 14px; }
+label.field { display: grid; gap: 4px; font-weight: 600; font-size: 13px; }
+input, select { width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-weight: 400; color: inherit; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+button, .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; font: inherit; font-weight: 600; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
+button:hover, .button:hover { background: var(--hover); }
+button.primary, .button.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+button.primary:hover, .button.primary:hover { background: var(--accent-strong); }
+button.danger { color: var(--danger); border-color: var(--danger-line); }
+.top button { min-height: 36px; color: #fff; background: transparent; border-color: #334155; }
+.top button:hover { background: #1e293b; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.rows > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.rows > li:first-child { border-top: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions select { width: auto; }
+.tag { padding: 2px 8px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--subtle); border: 1px solid var(--line); border-radius: 999px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* One labelled input of a form. */
+.input { display: grid; gap: 4px; }
+.input label { font-size: 13px; font-weight: 600; }
+.input input[aria-invalid='true'] { border-color: var(--danger); }
+.input .wrong { font-size: 13px; color: var(--danger); }
+.address { overflow-wrap: anywhere; }
+
+/* Long names and addresses wrap instead of widening the page. */
+.page.home, .page.members { grid-template-columns: minmax(0, 1fr); }
+.page.home ul.card, .page.members ul.card { gap: 0; padding: 8px 24px; }
+.what, .who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.page.members h1, .page.members .done { overflow-wrap: anywhere; }
+.role { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+li > .error { width: 100%; }

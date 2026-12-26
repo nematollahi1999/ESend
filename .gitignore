@@ -16,7 +16,4 @@ tests/smarty/vendor/
 packages/blocks/test/.tmp-*/
 e2e/.tmp-*/
 
-# SvelteKit
-.svelte-kit/
-apps/web/build/
 apps/web/test-results/

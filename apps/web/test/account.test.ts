@@ -1,16 +1,14 @@
 // The account screens, through their forms: what a browser without JavaScript does.
 import { describe, expect, it } from 'vitest';
-import { confirm, linkFor, mailCount, newAddress, ORIGIN, PASSWORD, query, signUp, visitor, type Visitor } from './harness.ts';
+import { confirm, linkFor, mailCount, newAddress, ORIGIN, PASSWORD, query, register, signUp, visitor, type Visitor } from './harness.ts';
 
 const NEW_PASSWORD = 'another-long-password';
 const CONFIRM = /Confirm your email/;
 const RESET = /Set a new password/;
 
-const session = async (person: Visitor) => (await person.request('/api/auth/get-session')).json();
+const session = async (person: Visitor) => (await person.request('/api/session')).json();
 const signIn = (person: Visitor, email: string, password = PASSWORD, next?: string) =>
-  person.form('/sign-in?/signIn', { email, password, ...(next === undefined ? {} : { next }) });
-const register = (person: Visitor, email: string, fields: Record<string, string> = {}) =>
-  person.form('/sign-up', { name: 'A person', email, ...fields });
+  person.form('/sign-in', { email, password, ...(next === undefined ? {} : { next }) });
 const accounts = async (email: string) => (await query('select id from "user" where email = $1', [email])).length;
 
 /** All that an answer says, without the typed address and what differs between any two answers. */
@@ -40,8 +38,7 @@ describe('signing up', () => {
     expect(await made.text()).toContain('Check your email');
     expect(await session(person)).toBeNull();
 
-    const back = await person.request(await linkFor(email, CONFIRM));
-    const page = await person.request(back.headers.get('location')!);
+    const page = await person.request(await linkFor(email, CONFIRM));
     expect(await page.text()).toContain('Choose your password');
     const chosen = await confirm(person, email);
     expect(chosen.status).toBe(303);
@@ -86,7 +83,7 @@ describe('signing up', () => {
     const taken = await signUp('probed');
     const fresh = newAddress('fresh');
     const probe = async (email: string) => {
-      await visitor().json('POST', '/api/auth/sign-up/email', { email, password: PASSWORD + '-probe', name: 'x' });
+      await register(visitor(), email, { password: PASSWORD + '-probe' });
       return answer(await signIn(visitor(), email, PASSWORD + '-probe'), email);
     };
     const known = await probe(taken.email);
@@ -169,14 +166,13 @@ describe('signing in and out', () => {
     const email = newAddress('stale');
     await register(person, email);
     const link = new URL(await linkFor(email, CONFIRM));
-    link.pathname = link.pathname.replace(/[^/]+$/, 'not-a-token');
-    const back = await person.request(link.href);
-    expect(back.status).toBe(302);
-    const page = await person.request(back.headers.get('location')!);
+    link.searchParams.set('token', 'not-a-token');
+    const page = await person.request(link.href);
     expect(page.status).toBe(200);
     const body = await page.text();
     expect(body).toContain('expired or has been used');
     expect(body).toContain('href="/forgot-password"');
+    expect(body).not.toContain('type="password"');
   });
 
   it('sends a signed-in person away from sign-in and sign-up', async () => {
@@ -218,9 +214,8 @@ describe('a forgotten password', () => {
     expect(asked.status).toBe(200);
     expect(await asked.text()).toContain('Check your email');
 
-    const back = await person.request(await linkFor(first.email, RESET));
-    const page = new URL(back.headers.get('location')!, ORIGIN);
-    expect(page.pathname).toBe('/reset-password');
+    const page = new URL(await linkFor(first.email, RESET));
+    expect([page.origin, page.pathname]).toEqual([ORIGIN, '/reset-password']);
     const token = page.searchParams.get('token')!;
     const shown = await person.request(page.pathname + page.search);
     expect(shown.headers.get('cache-control')).toBe('no-store');
@@ -258,10 +253,25 @@ describe('a forgotten password', () => {
     expect(await mailCount(stranger, RESET)).toBe(0);
   });
 
-  it.each(['', '?error=INVALID_TOKEN'])('offers to ask again when the link is no good (%j)', async (search) => {
+  it.each(['', '?token=not-a-token'])('offers to ask again when the link is no good (%j)', async (search) => {
     const body = await (await visitor().request(`/reset-password${search}`)).text();
     expect(body).toContain('expired or has been used');
     expect(body).toContain('href="/forgot-password"');
     expect(body).not.toContain('type="password"');
   });
+});
+
+describe('a link to choose a password that someone has altered', () => {
+  it.each(['https://example.com/', '//example.com', '/.//example.com', '/..//example.com', '/%2e//example.com'])(
+    'never sends the person off the site, to %s',
+    async (next) => {
+      const email = newAddress('altered');
+      await register(visitor(), email);
+      const link = new URL(await linkFor(email, CONFIRM));
+      link.searchParams.set('next', next);
+      const person = visitor();
+      const chosen = await person.form(link.pathname + link.search, { token: link.searchParams.get('token')!, password: PASSWORD });
+      expect([chosen.status, chosen.headers.get('location')]).toEqual([303, '/']);
+    },
+  );
 });

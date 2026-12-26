@@ -2,14 +2,14 @@
 // added is told once.
 import { load } from 'cheerio';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { confirm, linkFor, MAILPIT, newAddress, ORIGIN, PASSWORD, query, signUp, visitor, type Visitor } from './harness.ts';
+import { confirm, linkFor, MAILPIT, newAddress, ORIGIN, query, signUp, visitor, type Visitor } from './harness.ts';
 
 type Person = Awaited<ReturnType<typeof signUp>>;
 
 const ADDED = /added to a workspace/;
 
 async function workspaceOf(owner: Person, name: string): Promise<string> {
-  expect((await owner.form('/?/create', { name })).status).toBe(303);
+  expect((await owner.form('/workspaces', { name })).status).toBe(303);
   const [row] = await query<{ slug: string }>(
     'select w.slug from workspace w join member m on m.workspace_id = w.id where m.user_id = $1 and w.name = $2',
     [owner.id, name],
@@ -25,9 +25,9 @@ const rows = (slug: string) =>
 const idOf = async (slug: string, email: string) => (await rows(slug)).find((row) => row.email === email)!.id;
 
 const path = (slug: string) => `/w/${slug}/members`;
-const add = (who: Visitor, slug: string, email: string, role = 'editor') => who.form(`${path(slug)}?/add`, { email, role });
-const setRole = (who: Visitor, slug: string, id: string, role: string) => who.form(`${path(slug)}?/role`, { id, role });
-const remove = (who: Visitor, slug: string, id: string) => who.form(`${path(slug)}?/remove`, { id });
+const add = (who: Visitor, slug: string, email: string, role = 'editor') => who.form(path(slug), { email, role });
+const setRole = (who: Visitor, slug: string, id: string, role: string) => who.form(`${path(slug)}/role`, { id, role });
+const remove = (who: Visitor, slug: string, id: string) => who.form(`${path(slug)}/remove`, { id });
 
 async function view(who: Visitor, slug: string) {
   const response = await who.request(path(slug));
@@ -57,7 +57,7 @@ const textOf = async (message: Message) => ((await (await fetch(`${MAILPIT}/api/
 /** Signs up with an address chosen beforehand. */
 async function signUpAs(email: string): Promise<Visitor> {
   const person = visitor();
-  expect((await person.json('POST', '/api/auth/sign-up/email', { email, password: PASSWORD, name: 'Later' })).ok).toBe(true);
+  expect((await person.form('/sign-up', { name: 'Later', email })).status).toBe(200);
   expect((await confirm(person, email)).status).toBe(303);
   return person;
 }

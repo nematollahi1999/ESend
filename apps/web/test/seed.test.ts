@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { starters } from '../../../workspaces/jump/starters.ts';
 import { mergeFields } from '../../../workspaces/jump/merge-fields.ts';
 import { describe, expect, it } from 'vitest';
-import { newAddress, PASSWORD, query, signUp, testEnv, visitor } from './harness.ts';
+import { newAddress, query, register, signUp, testEnv, visitor } from './harness.ts';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const seed = (...args: string[]) => spawnSync('pnpm', ['--silent', 'seed:jump', ...args], { cwd: app, env: testEnv(), encoding: 'utf8' });
@@ -52,7 +52,7 @@ describe('the Jump seed', () => {
 
   it('writes nothing for an address without a confirmed account, or without an address', async () => {
     const unconfirmed = newAddress('seed-unconfirmed');
-    await visitor().json('POST', '/api/auth/sign-up/email', { email: unconfirmed, password: PASSWORD, name: 'x' });
+    await register(visitor(), unconfirmed);
     const before = await rows();
     for (const [args, said] of [
       [[newAddress('seed-nobody')], 'No account'],

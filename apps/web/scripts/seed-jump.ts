@@ -3,56 +3,63 @@
 // The templates in workspaces/jump/templates are never read.
 import { randomBytes } from 'node:crypto';
 import { parseDesign } from '@mail/blocks/design/model';
+import { subjectOf } from '@mail/builder/operations';
 import { parseWorkspace } from '@mail/core/workspace';
-import { and, eq, sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import jump from '../../../workspaces/jump/workspace.ts';
-import { designSystem, member, template, templateDraft, user, workspace } from '../src/lib/server/db/schema.ts';
 
 /** A reason to stop that is written to be shown. */
 class Stop extends Error {}
 
 async function seed(address: string): Promise<string> {
   const url = process.env.DATABASE_URL;
-  if (!url) throw new Stop('Set DATABASE_URL. See apps/web/.env.example.');
+  if (!url) throw new Stop('Set DATABASE_URL. See apps/server/.env.example.');
   // Checked before anything is written.
   const settings = parseWorkspace(jump, 'jump');
   const starters = Object.entries(settings.starters).map(([slug, { design, sample }]) => ({ slug, design: parseDesign(design), sample }));
   const slug = `jump-${randomBytes(4).toString('hex')}`;
 
-  const pool = new pg.Pool({ connectionString: url });
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
   try {
-    await drizzle(pool).transaction(async (tx) => {
-      const [person] = await tx
-        .select({ id: user.id, email: user.email, confirmed: user.emailVerified })
-        .from(user)
-        .where(eq(sql`lower(${user.email})`, address.toLowerCase()));
-      if (!person) throw new Stop('No account has that address. Sign up first, then run this again.');
-      if (!person.confirmed) throw new Stop('That account’s address has not been confirmed yet.');
-      const [held] = await tx
-        .select({ id: workspace.id })
-        .from(member)
-        .innerJoin(workspace, eq(workspace.id, member.workspaceId))
-        .where(and(eq(member.userId, person.id), eq(member.role, 'owner'), eq(workspace.name, settings.name)));
-      if (held) throw new Stop(`That account already has a ${settings.name} workspace.`);
+    await client.query('begin');
+    const one = async <T extends pg.QueryResultRow>(sql: string, values: unknown[]) => (await client.query<T>(sql, values)).rows[0];
+    const person = await one<{ id: string; email: string; confirmed: boolean }>(
+      'select id, email, email_verified as confirmed from "user" where email = $1',
+      [address.toLowerCase()],
+    );
+    if (!person) throw new Stop('No account has that address. Sign up first, then run this again.');
+    if (!person.confirmed) throw new Stop('That account’s address has not been confirmed yet.');
+    const held = await one(
+      `select 1 from member m join workspace w on w.id = m.workspace_id where m.user_id = $1 and m.role = 'owner' and w.name = $2`,
+      [person.id, settings.name],
+    );
+    if (held) throw new Stop(`That account already has a ${settings.name} workspace.`);
 
-      const [made] = await tx
-        .insert(workspace)
-        .values({ slug, name: settings.name, mergeFields: settings.mergeFields })
-        .returning({ id: workspace.id });
-      await tx.insert(member).values({ workspaceId: made!.id, userId: person.id, email: person.email.toLowerCase(), role: 'owner' });
-      await tx.insert(designSystem).values({ workspaceId: made!.id, values: settings.designSystem });
-      for (const starter of starters) {
-        const [added] = await tx
-          .insert(template)
-          .values({ workspaceId: made!.id, slug: starter.slug, title: starter.design.title })
-          .returning({ id: template.id });
-        await tx.insert(templateDraft).values({ templateId: added!.id, design: starter.design, sample: starter.sample, editedBy: person.id });
-      }
-    });
+    const made = await one<{ id: string }>(
+      'insert into workspace (slug, name, merge_fields, created_by) values ($1, $2, $3, $4) returning id',
+      [slug, settings.name, JSON.stringify(settings.mergeFields), person.id],
+    );
+    await client.query("insert into member (workspace_id, user_id, email, role) values ($1, $2, $3, 'owner')", [made!.id, person.id, person.email]);
+    await client.query('insert into design_system (workspace_id, values) values ($1, $2)', [made!.id, JSON.stringify(settings.designSystem)]);
+    for (const starter of starters) {
+      const added = await one<{ id: string }>('insert into template (workspace_id, slug, title, subject) values ($1, $2, $3, $4) returning id', [
+        made!.id,
+        starter.slug,
+        starter.design.title,
+        subjectOf(starter.design),
+      ]);
+      await client.query('insert into template_draft (template_id, design, sample, edited_by) values ($1, $2, $3, $4)', [
+        added!.id,
+        JSON.stringify(starter.design),
+        JSON.stringify(starter.sample),
+        person.id,
+      ]);
+    }
+    await client.query('commit');
   } finally {
-    await pool.end();
+    // Ending without a commit rolls back.
+    await client.end();
   }
 
   const lines = [`Made the workspace ${slug} with ${starters.length} templates: ${starters.map((s) => s.slug).join(', ')}.`];

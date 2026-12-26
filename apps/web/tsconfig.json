@@ -1,7 +1,11 @@
 {
-  "extends": "$app/tsconfig",
   "compilerOptions": {
     "target": "es2024",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "noEmit": true,
+    "isolatedModules": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
@@ -10,9 +14,8 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "types": ["$app/types", "node"]
+    "types": ["node"]
   },
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
-  "include": ["src", "test", "e2e", "scripts", "*"],
-  "exclude": ["src/service-worker"]
+  "include": ["src", "test", "e2e", "scripts", "*"]
 }

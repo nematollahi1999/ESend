@@ -1,0 +1,96 @@
+package store
+
+// A workspace's templates. Each has one draft, which the builder edits. Publishing and
+// versions are Milestone 4. A design and its sample data are carried as the JSON they are:
+// the renderer checks them, and nothing here reads into them.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// How many a workspace may hold, so that one cannot fill the database.
+const mostTemplates = 200
+
+func missingTemplate() error { return Refuse(404, "There is no such template.") }
+
+type Listed struct {
+	Name    string
+	Subject string
+	Updated time.Time
+}
+
+// Design is what the list and a save need to know of a checked design.
+type Design struct {
+	Title, Subject string
+	JSON           json.RawMessage
+}
+
+func (s *Store) TemplatesOf(ctx context.Context, scope Scope) ([]Listed, error) {
+	rows, err := s.pool.Query(ctx,
+		`select t.slug, t.subject, d.updated_at from template t join template_draft d on d.template_id = t.id
+		 where t.workspace_id = $1 order by t.slug`, scope.workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Listed])
+}
+
+func (s *Store) ReadTemplate(ctx context.Context, scope Scope, slug string) (design, sample json.RawMessage, err error) {
+	var d, m []byte
+	err = s.pool.QueryRow(ctx,
+		`select d.design, d.sample from template t join template_draft d on d.template_id = t.id
+		 where t.workspace_id = $1 and t.slug = $2`, scope.workspaceID, slug).Scan(&d, &m)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, missingTemplate()
+	}
+	return d, m, err
+}
+
+func (s *Store) CreateTemplate(ctx context.Context, scope Scope, slug string, design Design, sample json.RawMessage) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `select 1 from workspace where id = $1 for update`, scope.workspaceID); err != nil {
+			return err
+		}
+		var held int
+		if err := tx.QueryRow(ctx, `select count(*) from template where workspace_id = $1`, scope.workspaceID).Scan(&held); err != nil {
+			return err
+		}
+		if held >= mostTemplates {
+			return Refuse(409, fmt.Sprintf("A workspace can hold %d templates.", mostTemplates))
+		}
+		var id string
+		err := tx.QueryRow(ctx, `insert into template (workspace_id, slug, title, subject) values ($1, $2, $3, $4) on conflict do nothing returning id`,
+			scope.workspaceID, slug, design.Title, design.Subject).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Refuse(409, fmt.Sprintf("A template called %s already exists.", slug))
+		}
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `insert into template_draft (template_id, design, sample, edited_by) values ($1, $2, $3, $4)`, id, design.JSON, sample, scope.UserID)
+		return err
+	})
+}
+
+func (s *Store) SaveTemplate(ctx context.Context, scope Scope, slug string, design Design, sample json.RawMessage) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var id string
+		err := tx.QueryRow(ctx, `update template set title = $3, subject = $4 where workspace_id = $1 and slug = $2 returning id`,
+			scope.workspaceID, slug, design.Title, design.Subject).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return missingTemplate()
+		}
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `update template_draft set design = $2, sample = $3, edited_by = $4, updated_at = now() where template_id = $1`,
+			id, design.JSON, sample, scope.UserID)
+		return err
+	})
+}
