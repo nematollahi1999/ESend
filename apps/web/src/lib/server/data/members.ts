@@ -30,13 +30,20 @@ const role = (value: unknown): Role => {
 };
 
 /**
+ * One plain address. The marks refused here are those a mailer reads as a name or as a list
+ * of addresses: `a<b@example.com>` would be kept as one address and sent to another.
+ */
+const PART = String.raw`[^\s@<>()\[\]\\,;:"\p{Cc}]+`;
+const ADDRESS = new RegExp(`^${PART}@${PART}\\.${PART}$`, 'u');
+
+/**
  * Adds an address. The person gets the workspace when they next use the app, so nothing
  * here says whether that address has an account. Returns the address, to write to it.
  */
 export async function addMember(scope: Scope, typed: unknown, as: unknown): Promise<{ email: string; added: boolean }> {
   requireOwner(scope);
   const email = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Refused(400, 'Enter an email address.');
+  if (email.length > 254 || !ADDRESS.test(email)) throw new Refused(400, 'Enter an email address.');
   const added = await db()
     .insert(member)
     .values({ workspaceId: scope.workspaceId, email, role: role(as) })
