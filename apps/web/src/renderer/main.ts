@@ -7,6 +7,8 @@ import { questions, refusal, Refused } from './renderer.ts';
 const LIMIT = 3_000_000;
 const host = '127.0.0.1';
 const port = Number(process.env.RENDERER_PORT || 3041);
+/** A web page can point a name of its own at this computer, and would then be let read the answers. */
+const names = new Set([`${host}:${port}`, `localhost:${port}`]);
 
 /** What kind of fault it was and where, never its message: that can hold what was sent. */
 function log(problem: unknown): void {
@@ -22,7 +24,7 @@ const server = createServer((request, response) => {
   };
   const ask = request.method === 'POST' && Object.hasOwn(questions, request.url ?? '') ? questions[request.url!] : undefined;
   // A page in a browser cannot send this kind of body here without asking first.
-  if (!ask || request.headers['content-type'] !== 'application/json') return answer(404, { error: 'There is no such question.' });
+  if (!ask || !names.has(request.headers.host ?? '') || request.headers['content-type'] !== 'application/json') return answer(404, { error: 'There is no such question.' });
 
   const parts: Buffer[] = [];
   let length = 0;
