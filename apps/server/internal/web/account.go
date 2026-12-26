@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/nematollahi1999/ESend/apps/server/internal/auth"
@@ -30,6 +31,18 @@ func emailProblem(email string) string {
 		return "Enter an email address, such as name@example.com."
 	}
 	return ""
+}
+
+// Longer than the work of finding an account and writing it a link takes.
+const answerAfter = 150 * time.Millisecond
+
+// With an account and without, there is different work to do, and the few milliseconds
+// between them can be measured. So neither is answered before the same moment.
+func (c *call) evenly(since time.Time) {
+	select {
+	case <-time.After(time.Until(since.Add(answerAfter))):
+	case <-c.ctx().Done():
+	}
 }
 
 // The part of an address that says where to go on to, or nothing for the front page.
@@ -90,10 +103,12 @@ func (s *Server) signUp(c *call) error {
 	if problems != [2]string{} {
 		return c.signUpView(400, name, email, next, problems, "", "")
 	}
-	// A taken address gets the same answer as a new one.
+	// A taken address gets the same answer as a new one, and no sooner.
+	start := time.Now()
 	if err := s.auth.SignUp(c.ctx(), name, email, next); err != nil {
 		return err
 	}
+	c.evenly(start)
 	return c.signUpView(200, name, email, next, [2]string{}, "", email)
 }
 
@@ -192,10 +207,12 @@ func (s *Server) forgot(c *call) error {
 	if problem := emailProblem(email); problem != "" {
 		return c.forgotView(400, email, problem, "", "")
 	}
-	// The same answer whether or not there is an account.
+	// The same answer whether or not there is an account, and no sooner.
+	start := time.Now()
 	if err := s.auth.SendLink(c.ctx(), email, "/"); err != nil {
 		return err
 	}
+	c.evenly(start)
 	return c.forgotView(200, email, "", "", email)
 }
 

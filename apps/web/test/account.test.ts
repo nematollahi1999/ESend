@@ -292,3 +292,21 @@ describe('the links that are sent to one address', () => {
     expect((await confirm(visitor(), email)).status).toBe(303);
   });
 });
+
+describe('how long an answer about an address takes', () => {
+  // With an account and without, the server has different work to do, a few milliseconds
+  // apart, which can be measured. So neither is answered before a time well past both.
+  it('is no sooner than the same floor, whether or not there is an account', async () => {
+    const known = await signUp('timed');
+    for (const [path, email] of [
+      ['/forgot-password', known.email],
+      ['/forgot-password', newAddress('nobody')],
+      ['/sign-up', known.email],
+      ['/sign-up', newAddress('fresh')],
+    ] as const) {
+      const start = performance.now();
+      expect((await visitor().form(path, { name: 'A person', email })).status).toBe(200);
+      expect(performance.now() - start, `${path} ${email}`).toBeGreaterThanOrEqual(145);
+    }
+  });
+});
