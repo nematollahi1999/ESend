@@ -5,10 +5,12 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./bundle": "./src/bundle.ts"
+    "./bundle": "./src/bundle.ts",
+    "./operations": "./src/operations.ts"
   },
   "dependencies": {
     "@mail/blocks": "workspace:*",
+    "@mail/core": "workspace:*",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "svelte": "^5.63.0",
     "vite": "^8.4.5"

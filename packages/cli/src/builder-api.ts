@@ -3,15 +3,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import { checkDesign, parseDesign, STARTERS, upgradeDesign, type StarterName } from '@mail/blocks/design/model';
+import { parseDesign, STARTERS, upgradeDesign } from '@mail/blocks/design/model';
 import { bundle, type Bundle } from '@mail/builder/bundle';
-import { compile, defaultDesignSystem, fill } from '@mail/core';
+import { BODY_LIMIT, newTemplate, object, parsed, Refused, renderDraft, starterList, subjectOf, taken } from '@mail/builder/operations';
+import { defaultDesignSystem } from '@mail/core';
 import { type Loader } from '@mail/core/loader';
 import { writeExport, TARGETS } from './commands/export.ts';
 import { isVisual, openWorkspace, ownFolder, templatesOf, workspaceIds, type App, type Entry, type Options } from './project.ts';
-
-const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const BODY_LIMIT = 1_000_000;
 
 const PAGE = `<!doctype html>
 <html lang="en">
@@ -39,14 +37,6 @@ const PAGE_RULES = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join('; ');
-
-class Refused extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
 
 function send(response: ServerResponse, status: number, type: string, content: string, headers = {}) {
   response.writeHead(status, {
@@ -91,19 +81,6 @@ function save(path: string, value: unknown) {
   renameSync(`${path}.tmp`, path);
 }
 
-function parsed(design: unknown) {
-  try {
-    return parseDesign(design);
-  } catch (problem) {
-    throw new Refused(400, (problem as Error).message);
-  }
-}
-
-function object(value: unknown, name: string): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Refused(400, `"${name}" must be an object.`);
-  return value as Record<string, unknown>;
-}
-
 export function builderApi(loader: Loader, options: Options) {
   let page: Promise<Bundle> | undefined;
   const built = () => (page ??= bundle().catch((problem) => ((page = undefined), Promise.reject(problem as Error))));
@@ -136,7 +113,7 @@ export function builderApi(loader: Loader, options: Options) {
     try {
       if (drawn) {
         const design = parseDesign(JSON.parse(readFileSync(join(folder, 'design.json'), 'utf8')));
-        subject = design.subject.map((p) => ('text' in p ? p.text : `{${p.field}}`)).join('');
+        subject = subjectOf(design);
       } else {
         const meta = (await loader.module(join(folder, 'meta.ts'))) as { subject: string };
         subject = meta.subject.replace(/\[\[v:([\w.]+)\]\]/g, '{$1}');
@@ -147,18 +124,6 @@ export function builderApi(loader: Loader, options: Options) {
     return { name, visual: drawn, shared, subject, updated: new Date(Math.max(...changed)).toISOString() };
   }
 
-  /** A blank email first, then the workspace's own starting points, then the rest. */
-  const startersOf = (app: App) => {
-    const { blank, ...rest } = STARTERS;
-    return { blank, ...rest, ...app.settings.starters };
-  };
-  const listStarters = (app: App) => {
-    const own = Object.keys(app.settings.starters);
-    const all = startersOf(app) as Record<string, { label: string; about?: string; design: object; sample: object }>;
-    const ids = [...new Set(['blank', ...own, ...Object.keys(STARTERS)])];
-    return ids.map((id) => ({ id, ...all[id]! }));
-  };
-
   /** A workspace whose file has a mistake is still listed, under its folder's name. */
   const listWorkspaces = () =>
     Promise.all(
@@ -168,52 +133,32 @@ export function builderApi(loader: Loader, options: Options) {
       })),
     );
 
-  function create(app: App, { name, starter }: Record<string, unknown>) {
-    if (typeof name !== 'string' || !NAME.test(name)) {
-      throw new Refused(400, 'Use lower-case letters, digits and hyphens for the name, such as order-shipped.');
-    }
-    const starters = startersOf(app);
-    if (typeof starter !== 'string' || !Object.hasOwn(starters, starter)) throw new Refused(400, 'Choose a starting point.');
-    const { design, sample } = starters[starter as StarterName];
-    const checked = parsed(design);
-    const taken = () => new Refused(409, `A template called ${name} already exists.`);
-    if (templatesOf(options, app).some((e) => e.name === name)) throw taken();
+  function create(app: App, wanted: Record<string, unknown>) {
+    const { name, design, sample } = newTemplate(app.settings.starters, wanted);
+    if (templatesOf(options, app).some((e) => e.name === name)) throw taken(name);
     const folder = join(ownFolder(options, app.id), name);
     mkdirSync(ownFolder(options, app.id), { recursive: true });
     try {
       mkdirSync(folder);
     } catch (problem) {
       if ((problem as NodeJS.ErrnoException).code !== 'EEXIST') throw problem;
-      throw taken();
+      throw taken(name);
     }
-    save(join(folder, 'design.json'), checked);
+    save(join(folder, 'design.json'), design);
     save(join(folder, 'sample.json'), sample);
     return { name };
   }
 
-  async function render(app: App | undefined, { name, design, sample }: Record<string, unknown>) {
-    const data = object(sample, 'sample');
-    const checked = parsed(design);
-    const template = await loader.design(String(name), checked, data, { marks: true, components: app?.components, variants: app?.variants });
-    const compiled = await compile(template, app?.designSystem ?? defaultDesignSystem);
-    const problems = checkDesign(checked, app?.variants);
-    let email: { html: string; text: string; subject: string; preview: string } = compiled;
-    try {
-      email = fill(compiled, data);
-    } catch (problem) {
-      // The tokens stay visible. The message names fields, never their values.
-      problems.push({ path: '', message: (problem as Error).message });
-    }
-    return {
-      html: email.html,
-      text: email.text,
-      subject: email.subject,
-      preview: email.preview,
-      size: Buffer.byteLength(email.html.replace(/<!--\/?edit:[^>]*-->/g, ''), 'utf8'),
-      problems,
-      diagnostics: compiled.diagnostics.filter((d) => d.code !== 'design'),
-    };
-  }
+  const render = (app: App | undefined, wanted: Record<string, unknown>) =>
+    renderDraft(
+      {
+        draw: (name, design, sample) =>
+          loader.design(name, design, sample, { marks: true, components: app?.components, variants: app?.variants }),
+        designSystem: app?.designSystem ?? defaultDesignSystem,
+        variants: app?.variants ?? [],
+      },
+      wanted,
+    );
 
   async function exportTo(app: App, name: string, { target }: Record<string, unknown>) {
     if (typeof target !== 'string' || !TARGETS.includes(target)) {
@@ -254,7 +199,7 @@ export function builderApi(loader: Loader, options: Options) {
           workspace: { id: app.id, name: app.name },
           workspaces: await listWorkspaces(),
           templates: await Promise.all(templatesOf(options, app).map(summary)),
-          starters: listStarters(app),
+          starters: starterList(app.settings.starters),
         });
       } else if (method === 'POST' && pathname === '/api/designs') {
         const wanted = await body(request);
