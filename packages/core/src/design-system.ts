@@ -90,6 +90,8 @@ const brand = z.strictObject({
   homeUrl: address.optional(),
   /** A picture behind the top of the email, `width` wide, moved up or down by `offsetY`. */
   backdrop: z.strictObject({ src: picture, width: px(100, 4000), offsetY: px(-4000, 4000) }).optional(),
+  /** A band of colour behind the header, shading from one to the other, and the words on it. */
+  banner: z.strictObject({ from: hex, to: hex, words: hex }).optional(),
   /** A picture under the header. */
   divider: z.strictObject({ src: picture, width: px(8, 900), height: px(1, 100) }).optional(),
   footer: z

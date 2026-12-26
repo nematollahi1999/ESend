@@ -12,6 +12,7 @@ const BRAND: Record<string, string> = {
   'brand.footer.lines': 'Footer lines',
   'brand.lockup': 'Logo and name',
 };
+const BAND: Record<string, string> = { from: 'first colour', to: 'second colour', words: 'words' };
 const PARTS: Record<string, string> = { src: 'picture', width: 'width', height: 'height', offsetY: 'position', alt: 'words', url: 'address', label: 'name', icon: 'picture' };
 
 export function describePath(path: string, variants: { label: string }[], logos: string[] = []): string {
@@ -23,6 +24,8 @@ export function describePath(path: string, variants: { label: string }[], logos:
   }
   const link = /^brand\.footer\.social\.(\d+)\.(\w+)/.exec(path);
   if (link) return `Social link ${Number(link[1]) + 1}: ${PARTS[link[2]!] ?? link[2]}`;
+  const band = /^brand\.banner\.(\w+)/.exec(path);
+  if (band) return `Header band: ${BAND[band[1]!] ?? band[1]}`;
   const logo = /^brand\.(logo|backdrop|divider)\.(\w+)/.exec(path);
   if (logo) {
     const name = { logo: 'Main logo', backdrop: 'Picture behind the header', divider: 'Line picture' }[logo[1] as 'logo'];

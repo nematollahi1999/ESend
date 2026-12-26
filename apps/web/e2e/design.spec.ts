@@ -143,6 +143,34 @@ test('sets up the brand of a new workspace with the wizard', async ({ page }) =>
   expect(trouble).toEqual([]);
 });
 
+test('puts a band of colour behind the header, and takes it away again', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const person = await signedIn(page);
+  const workspace = await makeWorkspace(person, { name: 'Night Shop' });
+  const trouble = watch(page);
+  const band = preview(page).locator('[style*="linear-gradient"]');
+
+  await page.goto(`/builder#/${workspace}/~design`);
+  await expect(preview(page)).toContainText('Night Shop');
+  await expect(band).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Colour behind the header' }).check();
+  await expect(band).toHaveCount(1);
+  await page.getByRole('textbox', { name: 'Second colour', exact: true }).fill('#123456');
+  await page.getByRole('textbox', { name: 'Second colour', exact: true }).press('Enter');
+  await expect(band).toHaveAttribute('style', /linear-gradient\(to right top,|linear-gradient\(to top right,/);
+  await expect(band).toHaveAttribute('style', /#123456|rgb\(18, 52, 86\)/);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved');
+
+  await page.reload();
+  await expect(band).toHaveCount(1);
+  await page.getByRole('checkbox', { name: 'Colour behind the header' }).uncheck();
+  await expect(band).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved');
+  expect(trouble).toEqual([]);
+});
+
 test('shows a change in the preview without a reload, and keeps it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const person = await signedIn(page);

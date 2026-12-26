@@ -7,6 +7,7 @@
   import Controls from './Controls.svelte';
   import type { Draft } from './draft.svelte.ts';
   import { showWanted } from './focus.ts';
+  import BannerFields from './BannerFields.svelte';
   import { saveKey } from './save-key.ts';
   import ExtraPictures from './ExtraPictures.svelte';
   import ImageLibrary from './ImageLibrary.svelte';
@@ -112,6 +113,8 @@
         {#if section.id === 'brand'}
           <NameFields {draft} accent />
           <LogoFields {draft} />
+          <h3 class="sub">Header band</h3>
+          <BannerFields {draft} />
           <h3 class="sub">Header pictures</h3>
           <ExtraPictures {draft} />
         {:else if section.id === 'footer'}

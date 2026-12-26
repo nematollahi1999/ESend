@@ -153,7 +153,7 @@ export default defineWorkspace({
 
 | Group | What it holds |
 |---|---|
-| `brand` | Name, logo, home address, backdrop and divider pictures, footer lines and social links |
+| `brand` | Name, logo, home address, backdrop and divider pictures, the band of colour behind the header, footer lines and social links |
 | `colors` | Six hex digits for each colour role |
 | `fonts` | Body, heading, label and code, each a list from an allowed set, ending in `sans-serif`, `serif` or `monospace` |
 | `type` | Sizes, line heights and weights |

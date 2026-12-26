@@ -9,11 +9,14 @@ describe('a value that needs attention', () => {
     expect(describePath('brand.logos.1.src', [], ['white', 'mark'])).toBe('Logo mark: picture');
     expect(describePath('brand.footer.social.0.url', [])).toBe('Social link 1: address');
     expect(describePath('brand.name', [])).toBe('Brand name');
+    expect(describePath('brand.banner.from', [])).toBe('Header band: first colour');
+    expect(describePath('brand.banner.words', [])).toBe('Header band: words');
     expect(describePath('variants.0.style.shape.radius.button', [{ label: 'Square' }])).toBe('Style Square: Button');
   });
   it('is found on its page of the design system, and on its step of the wizard', () => {
     expect(partOf('brand.logo.src')).toEqual({ section: 'brand', step: 'logos' });
     expect(partOf('brand.name')).toEqual({ section: 'brand', step: 'footer' });
+    expect(partOf('brand.banner.from')).toEqual({ section: 'brand', step: 'logos' });
     expect(partOf('brand.footer.lines.0')).toEqual({ section: 'footer', step: 'footer' });
     expect(partOf('components.social.gap')).toEqual({ section: 'components', step: 'footer' });
     expect(partOf('colors.brand')).toEqual({ section: 'colors', step: 'colours' });
