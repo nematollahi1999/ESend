@@ -15,6 +15,9 @@ export const ORIGIN = `http://localhost:${PORT}`;
 /** The environment the tested app and its scripts run in. */
 export const testEnv = (): NodeJS.ProcessEnv => ({
   ...process.env,
+  // Not vitest's own: seeing a test, Better Auth leaves out its check of origins and callbacks.
+  NODE_ENV: 'production',
+  TEST: '',
   DATABASE_URL,
   BETTER_AUTH_SECRET: 'a-secret-for-the-tests-only-0123456789',
   ORIGIN,
