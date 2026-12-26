@@ -33,6 +33,7 @@ func (s *Server) createWorkspace(c *call) error {
 		return err
 	}
 	typed := field("name")
+	var slug string
 	err = func() error {
 		name, err := store.WorkspaceName(typed)
 		if err != nil {
@@ -45,7 +46,7 @@ func (s *Server) createWorkspace(c *call) error {
 		if err := s.render.Ask(c.ctx(), "/design-system", map[string]string{"name": name}, &plain); err != nil {
 			return err
 		}
-		_, err = s.store.CreateWorkspace(c.ctx(), c.user.ID, c.user.Email, name, plain.DesignSystem)
+		slug, err = s.store.CreateWorkspace(c.ctx(), c.user.ID, c.user.Email, name, plain.DesignSystem)
 		return err
 	}()
 	var refused *store.Refused
@@ -55,8 +56,9 @@ func (s *Server) createWorkspace(c *call) error {
 	if err != nil {
 		return err
 	}
-	// So that loading the page again does not make a second one.
-	return c.redirect("/")
+	// On to setting up its look. A redirect also means that loading the page again does not
+	// make a second one.
+	return c.redirect("/builder#/" + slug + "/~setup")
 }
 
 type membersData struct {

@@ -37,7 +37,10 @@ describe('the start page', () => {
     for (const name of ['Harbour Shop', 'Meadow Books']) {
       const response = await create(person, name);
       expect(response.status).toBe(303);
-      expect(response.headers.get('location')).toBe('/');
+      // On to setting up its look.
+      const made = (await owned(person.id)).at(-1)!;
+      expect(made.name).toBe(name);
+      expect(response.headers.get('location')).toBe(`/builder#/${made.slug}/~setup`);
     }
     expect(await namesOf(person)).toEqual(['Harbour Shop', 'Meadow Books']);
 
@@ -48,6 +51,9 @@ describe('the start page', () => {
     const builder = row.find(`a[href="/builder#/${first!.slug}"]`);
     expect(builder.length).toBe(1);
     expect(row.find(`a[href="/w/${first!.slug}/members"]`).length).toBe(1);
+    const design = row.find(`a[href="/builder#/${first!.slug}/~design"]`);
+    expect(design.length).toBe(1);
+    expect(design.text().replace(/\s+/g, ' ').trim()).toBe('Design system of Harbour Shop');
   });
 
   it('takes a name of 1 to 60 characters and says so next to the field otherwise', async () => {
@@ -68,6 +74,19 @@ describe('the start page', () => {
     expect((await create(person, 'y'.repeat(60))).status).toBe(303);
     expect((await create(person, ' z ')).status).toBe(303);
     expect((await owned(person.id)).map((w) => w.name)).toEqual(['y'.repeat(60), 'z']);
+  });
+
+  it('offers the design system to an editor too', async () => {
+    const owner = await signUp('owns');
+    const editor = await signUp('edits');
+    await create(owner, 'Shared Shop');
+    const [made] = await owned(owner.id);
+    await query(
+      "insert into member (workspace_id, email, user_id, role) select id, $2, $3, 'editor' from workspace where slug = $1",
+      [made!.slug, editor.email, editor.id],
+    );
+    const $ = await page(editor);
+    expect($(`[data-workspace] a[href="/builder#/${made!.slug}/~design"]`).length).toBe(1);
   });
 
   it('shows each account its own workspaces and no other', async () => {
