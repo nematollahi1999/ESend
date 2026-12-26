@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { parseDesign } from '@mail/blocks/design/model';
 import { subjectOf } from '@mail/builder/operations';
+import { variantsSchema } from '@mail/core/variants';
 import { parseWorkspace } from '@mail/core/workspace';
 import pg from 'pg';
 import jump from '../../../workspaces/jump/workspace.ts';
@@ -42,6 +43,15 @@ async function seed(address: string): Promise<string> {
     );
     await client.query("insert into member (workspace_id, user_id, email, role) values ($1, $2, $3, 'owner')", [made!.id, person.id, person.email]);
     await client.query('insert into design_system (workspace_id, values) values ($1, $2)', [made!.id, JSON.stringify(settings.designSystem)]);
+    for (const [position, style] of variantsSchema.parse(jump.variants).entries()) {
+      await client.query('insert into variant (workspace_id, position, block, name, settings) values ($1, $2, $3, $4, $5)', [
+        made!.id,
+        position,
+        style.block,
+        style.name,
+        JSON.stringify(style),
+      ]);
+    }
     for (const starter of starters) {
       const added = await one<{ id: string }>('insert into template (workspace_id, slug, title, subject) values ($1, $2, $3, $4) returning id', [
         made!.id,
@@ -63,9 +73,6 @@ async function seed(address: string): Promise<string> {
   }
 
   const lines = [`Made the workspace ${slug} with ${starters.length} templates: ${starters.map((s) => s.slug).join(', ')}.`];
-  if (settings.variants.length) {
-    lines.push(`Not imported: ${settings.variants.length} saved block styles. The database has no place for them yet.`);
-  }
   lines.push(`Open /builder#/${slug}`);
   return lines.join('\n');
 }
