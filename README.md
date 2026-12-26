@@ -35,18 +35,20 @@ both. Commit these folders like any other source.
 
 It has no sign-in, database or history, answers only to this computer, and is not yet the
 web app in the PRD. It does not yet do: converting a design to code, loops other than a
-table's rows, bold or links inside a sentence, image upload, theme editing, or renaming and
+table's rows, bold or links inside a sentence, image upload, design system editing, or renaming and
 deleting templates (rename or delete the folder). Coded templates are preview only.
 
 ## Workspaces
 
-A workspace is one app: its look, its templates and its own blocks. Choose it at the top
+A workspace is one app: its design system, its templates and its saved styles. Choose it at the top
 left of the builder. `jump` holds the OperaVPS emails.
 
 ```
 workspaces/jump/
-  workspace.ts          name, theme, starting points, merge fields, field mappings
-  theme.ts              colours, fonts, logo, footer
+  workspace.ts          name, design system, saved styles, starting points, merge fields,
+                        field mappings
+  design-system.ts      brand, colours, fonts, type scale, spacing, shape, components
+  images/               PNG copies of the SVG images, not yet hosted
   merge-fields.ts       data its app sends, besides a ready list such as WHMCS
   starters.ts           what "New template" offers besides the common ones
   templates/<name>/     this app's emails
@@ -63,28 +65,58 @@ import { defineWorkspace } from '@mail/core/workspace';
 export default defineWorkspace({ name: 'Qobly' });
 ```
 
-**Give it a design system**, as far as it needs:
+**Its design system** holds every brand and visual value its emails are drawn with. Blocks
+write no size, spacing or corner of their own. Set only what differs from the plain one; a
+change reaches every template of the workspace and no other.
 
-1. **Theme.** Set only what differs from the plain one. A change reaches every template of
-   the workspace and no other.
+```ts
+export default defineWorkspace({
+  name: 'Qobly',
+  designSystem: {
+    brand: { logo: { src: 'https://qobly.example/logo.png', width: 40, alt: 'Qobly' } },
+    colors: { brand: '#7c3aed' },
+    fonts: { heading: ['Georgia', 'serif'] },
+    spacing: { section: { x: 28 } },
+    shape: { radius: { card: 4, button: 0 } },
+  },
+});
+```
 
-   ```ts
-   export default defineWorkspace({
-     name: 'Qobly',
-     theme: {
-       colors: { brand: '#7c3aed' },
-       logo: { src: 'https://qobly.example/logo.png', width: 40, alt: 'Qobly' },
-       footer: { lines: ['1 Example Street'], social: [] },
-     },
-   });
-   ```
+| Group | What it holds |
+|---|---|
+| `brand` | Name, logo, home address, backdrop and divider pictures, footer lines and social links |
+| `colors` | Six hex digits for each colour role |
+| `fonts` | Body, heading, label and code, each a list from an allowed set, ending in `sans-serif`, `serif` or `monospace` |
+| `type` | Sizes, line heights and weights |
+| `spacing` | The spacer's scale, the email's width, the card's padding and the space under blocks |
+| `shape` | Corner radius and border widths |
+| `components` | Card, button, badge, notice, table, code box, divider, link list and footer |
 
-   `packages/core/src/theme.ts` lists everything a theme holds. Colours are six hex digits.
+`packages/core/src/design-system.ts` lists every value and its limits, and the plain values.
+A value outside them stops the build with a message that names it.
 
-2. **Own blocks.** A file in `blocks/` replaces the built-in block of the same name in that
-   workspace's visual templates. It takes the same properties as the one in
-   `packages/blocks/src`. These can be replaced: Container, Header, Section, Footer, Heading,
-   Text, Button, CodeBox, Notice, LinkList, LinkNote, Image, Divider and Spacer.
+**Saved styles** change one block without code. The builder lists them under "Style".
+
+```ts
+  variants: [
+    {
+      block: 'Button',
+      name: 'pill',
+      label: 'Pill',
+      base: 'secondary', // optional: the built-in style it starts from
+      style: { shape: { radius: { button: 22 } } },
+    },
+  ],
+```
+
+A style can change `type`, `shape`, `components` and `spacing.gap`, `.header` and `.footer`,
+for that block only. Colours, fonts and the email's width stay the workspace's. It can be
+saved for Header, Footer, Heading, Text, Button, CodeBox, Table, Divider, Notice and Links.
+
+**Own blocks**, for what data cannot say. A file in `blocks/` replaces the built-in block of
+the same name in that workspace's visual templates. It takes the same properties as the one
+in `packages/blocks/src`. These can be replaced: Container, Header, Section, Footer, Heading,
+Text, Button, CodeBox, Notice, LinkList, LinkNote, Image, Divider and Spacer.
 
 Not possible yet: a workspace block of a new kind, with its own entry in the builder's
 panel, and replacing the parts of a table. Coded templates import `@mail/blocks` directly,
