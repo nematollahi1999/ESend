@@ -31,9 +31,11 @@ type Design struct {
 	JSON           json.RawMessage
 }
 
+// TemplatesOf gives the start of each subject only: one can be as large as a design, and
+// this is a list of all of them.
 func (s *Store) TemplatesOf(ctx context.Context, scope Scope) ([]Listed, error) {
 	rows, err := s.pool.Query(ctx,
-		`select t.slug, t.subject, d.updated_at from template t join template_draft d on d.template_id = t.id
+		`select t.slug, left(t.subject, 200), d.updated_at from template t join template_draft d on d.template_id = t.id
 		 where t.workspace_id = $1 order by t.slug`, scope.workspaceID)
 	if err != nil {
 		return nil, err

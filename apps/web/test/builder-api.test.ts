@@ -176,6 +176,18 @@ describe('the builder’s server', () => {
     expect(await query('select * from template_draft order by template_id')).toEqual(before);
   });
 
+  // A subject can be a megabyte, a workspace holds 200 templates and one request lists them.
+  it('lists the start of a very long subject, and keeps the whole of it', async () => {
+    const workspace = await makeWorkspace(owner, { name: 'Long' });
+    await owner.json('POST', at('/api/designs', workspace), { name: 'long', starter: 'blank' });
+    const { sample } = STARTERS.blank;
+    const design = { ...STARTERS.blank.design, subject: [{ text: 'é'.repeat(5000) }] };
+    expect((await owner.json('PUT', at('/api/designs/long', workspace), { design, sample })).status).toBe(200);
+    const list = await read(await owner.request(at('/api/templates', workspace)));
+    expect(list.templates[0].subject).toBe('é'.repeat(200));
+    expect((await read(await owner.request(at('/api/designs/long', workspace)))).design.subject).toEqual(design.subject);
+  });
+
   it('has no address that exports', async () => {
     const answer = await owner.json('POST', at('/api/designs/receipt/export', shop), { target: 'html' });
     expect(answer.status).toBe(404);
