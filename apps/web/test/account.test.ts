@@ -275,3 +275,20 @@ describe('a link to choose a password that someone has altered', () => {
     },
   );
 });
+
+describe('the links that are sent to one address', () => {
+  // Anyone can ask for them, for any address: without a limit for each, a stranger can
+  // fill someone's mailbox. A link lasts an hour, so who asked five has some that work.
+  it('are five an hour, however they are asked for, with the same answer after that', async () => {
+    const email = newAddress('flooded');
+    const first = await answer(await register(visitor(), email), email);
+    for (let n = 0; n < 4; n++) expect((await register(visitor(), email)).status).toBe(200);
+    expect(await answer(await register(visitor(), email), email)).toEqual(first);
+    for (let n = 0; n < 4; n++) expect((await visitor().form('/forgot-password', { email })).status).toBe(200);
+    expect(await mailCount(email, CONFIRM)).toBe(5);
+    expect(await query('select 1 from email_token t join "user" u on u.id = t.user_id where u.email = $1', [email])).toHaveLength(5);
+
+    // The newest that arrived is still good.
+    expect((await confirm(visitor(), email)).status).toBe(303);
+  });
+});

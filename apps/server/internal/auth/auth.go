@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/nematollahi1999/ESend/apps/server/internal/limit"
 	"github.com/nematollahi1999/ESend/apps/server/internal/mail"
 )
 
@@ -25,6 +26,8 @@ const (
 	MinPassword = 10
 	MaxPassword = 128
 	linkLife    = time.Hour
+	// Links that one address is sent in that time.
+	linksEach   = 5
 	SessionLife = 7 * 24 * time.Hour
 )
 
@@ -39,10 +42,14 @@ type Service struct {
 	pool   *pgxpool.Pool
 	mail   *mail.Mailer
 	origin string
+	// How often an address is written to. Anyone can ask for a link to any address, so
+	// this is what keeps a stranger from filling someone's mailbox.
+	links *limit.Limiter
 }
 
 func New(pool *pgxpool.Pool, mailer *mail.Mailer, origin string) *Service {
-	return &Service{pool, mailer, origin}
+	// Not longer than a link lasts: who is refused one has one that still works.
+	return &Service{pool, mailer, origin, limit.New(linksEach, linkLife)}
 }
 
 // PasswordProblem says what is wrong with a new password, or nothing.
@@ -100,6 +107,10 @@ func (s *Service) SendLink(ctx context.Context, email, next string) error {
 }
 
 func (s *Service) writeLink(ctx context.Context, userID, email string, verified bool, next string) error {
+	// Said to nobody: the answer is the same as when a link is sent.
+	if !s.links.Allow(email) {
+		return nil
+	}
 	token := random()
 	if _, err := s.pool.Exec(ctx, `insert into email_token (token_hash, user_id, expires_at) values ($1, $2, $3)`,
 		digest(token), userID, time.Now().Add(linkLife)); err != nil {
