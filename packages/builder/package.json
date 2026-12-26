@@ -11,6 +11,8 @@
     "./host": "./src/host.ts",
     "./api": "./src/api.ts",
     "./bundle": "./src/bundle.ts",
+    "./queue": "./src/queue.ts",
+    "./Designer.svelte": "./src/design/Designer.svelte",
     "./operations": "./src/operations.ts"
   },
   "dependencies": {

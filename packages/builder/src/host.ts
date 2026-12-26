@@ -29,6 +29,21 @@ export interface Host {
     | { html: (template: string, workspace: string) => Promise<string> };
   /** Without one, nothing can be exported from here and there is no Export button. */
   exportDialog?: Component<{ editor: Editor; onclose: () => void }>;
+  /**
+   * The pages where a workspace's design system is set up and edited. Without one there
+   * are none, and no image library or saved sections either: the command line, where a
+   * design system is written in workspace.ts.
+   */
+  designer?: Component<DesignerProps>;
+}
+
+export interface DesignerProps {
+  workspace: string;
+  page: 'setup' | 'design';
+  /** The step of the wizard, or the section of the page. Empty for the first. */
+  part: string;
+  /** Says how to tell whether leaving would lose something. */
+  onunsaved: (check: () => boolean) => void;
 }
 
 const KEY = Symbol('host');

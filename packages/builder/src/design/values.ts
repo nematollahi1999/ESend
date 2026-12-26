@@ -1,8 +1,8 @@
 // Reading, changing and checking a design system that is being edited. It may be
 // unfinished for a while, such as a social link with no address yet, so nothing here
 // needs it to be valid.
-import { designFields } from '@mail/core/design-fields';
 import { designSystemSchema, type DesignSystem, type DesignSystemChanges, type FontName } from '@mail/core/design-system';
+import { designValues } from './paths.ts';
 
 const isGroup = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -38,9 +38,11 @@ export const stable = (value: unknown): string =>
     isGroup(item) ? Object.fromEntries(Object.entries(item).toSorted(([a], [b]) => (a < b ? -1 : 1))) : item,
   );
 
-/** Every value a set of changes gives, with its path. A list is one value. */
+/** Every value a set of changes gives, with its path. A list is one value, and so is a shadow. */
 function leaves(changes: object, at = ''): [string, unknown][] {
-  return Object.entries(changes).flatMap(([key, value]) => (isGroup(value) ? leaves(value, `${at}${key}.`) : [[`${at}${key}`, value]]));
+  return Object.entries(changes).flatMap(([key, value]) =>
+    isGroup(value) && key !== 'shadow' ? leaves(value, `${at}${key}.`) : [[`${at}${key}`, value]],
+  );
 }
 
 export const applyChanges = (system: DesignSystem, changes: DesignSystemChanges): DesignSystem =>
@@ -66,7 +68,7 @@ function explain(issue: Issue, path: string, value: unknown): string {
     const low = issue.code === 'too_small';
     if (issue.origin === 'string') return low ? 'This cannot be empty.' : `Use at most ${issue.maximum} characters.`;
     if (issue.origin === 'array') return low ? 'Add at least one.' : `There can be at most ${issue.maximum}.`;
-    const info = designFields().find((field) => field.path === path);
+    const info = designValues().find((field) => field.path === path);
     if (info?.min !== undefined) return `Use a number from ${info.min} to ${info.max}.`;
     return low ? `Use at least ${issue.minimum}.` : `Use at most ${issue.maximum}.`;
   }

@@ -24,10 +24,13 @@ import {
   type TableColumn,
   type Spot,
 } from '@mail/blocks/design/model';
+import type { ImageBases } from '@mail/core/images';
 import type { MergeField, MergeGroup } from '@mail/core/workspace';
 import { api, scoped } from './api.ts';
+import type { DesignSystemAnswer, Section } from './design-api.ts';
 import { dropSpot, type Where } from './drop.ts';
 import { setAt, type Sample } from './sample.ts';
+import { insertSection } from './sections.ts';
 
 export interface Rendered {
   html: string;
@@ -59,6 +62,14 @@ export interface SavedStyle {
   label: string;
 }
 
+/** What the editor offers from a workspace's design system, where one is edited here. */
+export interface Brand {
+  /** The further logos a header can show. */
+  logos: string[];
+  social: { label: string }[];
+  imageBases: ImageBases;
+}
+
 export class Editor {
   readonly workspace: string;
   readonly name: string;
@@ -77,10 +88,14 @@ export class Editor {
   saveError = $state('');
   saving = $state(false);
   dragged = $state.raw<Dragged>();
+  /** Goes up when a section is saved, so that the list of them is asked for again. */
+  sectionsVersion = $state(0);
   /** What the workspace's app can send. */
   readonly mergeFields: MergeGroup[];
   /** The styles the workspace has saved for blocks. */
   readonly variants: SavedStyle[];
+  /** Unknown to the command line's builder. */
+  readonly brand?: Brand;
   #saved = $state('');
   #lastGroup = '';
   #lastTime = 0;
@@ -92,7 +107,16 @@ export class Editor {
   /** False for the moment in which the preview still shows the blocks as they were. */
   previewIsCurrent = $derived.by(() => !!this.rendered && this.rendered.shape === shapeOf(this.design.root));
 
-  constructor(workspace: string, name: string, design: Design, sample: Sample, mergeFields: MergeGroup[] = [], variants: SavedStyle[] = []) {
+  constructor(
+    workspace: string,
+    name: string,
+    design: Design,
+    sample: Sample,
+    mergeFields: MergeGroup[] = [],
+    variants: SavedStyle[] = [],
+    brand?: Brand,
+  ) {
+    this.brand = brand;
     this.mergeFields = mergeFields;
     this.variants = variants;
     this.workspace = workspace;
@@ -102,15 +126,25 @@ export class Editor {
     this.#saved = this.#snapshot();
   }
 
-  static async open(workspace: string, name: string) {
+  /** `designed`: the workspace's design system can be asked for. */
+  static async open(workspace: string, name: string, designed = false) {
     interface Opened {
       design: Design;
       sample: Sample;
       mergeFields: MergeGroup[];
       variants: SavedStyle[];
     }
-    const { design, sample, mergeFields, variants } = await api<Opened>('GET', scoped(`/api/designs/${name}`, workspace));
-    return new Editor(workspace, name, design, sample, mergeFields, variants);
+    const [{ design, sample, mergeFields, variants }, system] = await Promise.all([
+      api<Opened>('GET', scoped(`/api/designs/${name}`, workspace)),
+      // Without it the email can still be edited.
+      designed ? api<DesignSystemAnswer>('GET', scoped('/api/design-system', workspace)).catch(() => undefined) : undefined,
+    ]);
+    const brand = system && {
+      logos: (system.designSystem.brand.logos ?? []).map((logo) => logo.name),
+      social: system.designSystem.brand.footer?.social ?? [],
+      imageBases: system.imageBases,
+    };
+    return new Editor(workspace, name, design, sample, mergeFields, system?.variants ?? variants, brand);
   }
 
   /** An address of the server's, for the workspace of this template. */
@@ -179,6 +213,18 @@ export class Editor {
     const { root, path } = addBlock(this.design.root, this.selected, block, this.design.fields, this.branch);
     this.#tree(root, path);
     this.select(path);
+  }
+
+  sectionsChanged() {
+    this.sectionsVersion++;
+  }
+
+  /** A copy of a saved section where the selection is, as one step to undo. Says which fields had to be renamed. */
+  insert(section: Omit<Section, 'id'>): [string, string][] {
+    const { design, sample, path, renamed } = insertSection(this.design, this.sample, this.selected, section, this.branch);
+    this.change({ design, sample });
+    this.select(path);
+    return renamed;
   }
 
   /** Changes some of a block's settings. A setting given as undefined is removed. */

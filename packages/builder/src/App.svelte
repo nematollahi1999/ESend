@@ -13,50 +13,80 @@
   // svelte-ignore state_referenced_locally
   whenUnreachable(host.unreachable);
 
-  // The address is #/<workspace>, or #/<workspace>/<template> while one is open.
+  // The address is #/<workspace>, #/<workspace>/<template> while one is open, or
+  // #/<workspace>/~design/<section> and #/<workspace>/~setup/<step>. No template's name
+  // starts with ~.
   const fromHash = () => {
-    const [workspace = '', name = ''] = location.hash.replace(/^#\/?/, '').split('/');
-    return { workspace, name };
+    const [workspace = '', name = '', part = ''] = location.hash.replace(/^#\/?/, '').split('/');
+    return { workspace, name, part };
   };
-  const hashOf = ({ workspace, name }: ReturnType<typeof fromHash>) => `/${workspace}${name ? `/${name}` : ''}`;
+  const hashOf = ({ workspace, name, part }: ReturnType<typeof fromHash>) =>
+    `/${workspace}${name ? `/${name}` : ''}${part ? `/${part}` : ''}`;
+  /** Which of the designer's pages an address is for, if the host has them. */
+  const designPage = (name: string) =>
+    host.designer && (name === '~setup' || name === '~design') ? (name.slice(1) as 'setup' | 'design') : undefined;
 
   let route = $state.raw(fromHash());
   let editor = $state.raw<Editor>();
   let error = $state('');
+  /** Set by the designer while it is open. */
+  let designUnsaved = () => false;
+  const page = $derived(designPage(route.name));
+  const home = $derived(!route.name || (route.name.startsWith('~') && !page));
+  // Only another template opens anew. A step of the wizard does not.
+  const opened = $derived(route.name.startsWith('~') ? '' : `${route.workspace}/${route.name}`);
 
   $effect(() => {
-    const wanted = route;
+    const wanted = opened;
     error = '';
-    if (!wanted.name) {
+    const [workspace = '', name = ''] = wanted.split('/');
+    if (!name) {
       editor = undefined;
       return;
     }
-    Editor.open(wanted.workspace, wanted.name).then(
-      (opened) => wanted === route && (editor = opened),
+    Editor.open(workspace, name, !!host.designer).then(
+      (found) => wanted === opened && (editor = found),
       (problem: Error) => (error = problem.message),
     );
   });
 
   function hashchange() {
     const next = fromHash();
-    if (next.workspace === route.workspace && next.name === route.name) return;
+    if (hashOf(next) === hashOf(route)) return;
     commitTyping();
-    if (editor?.dirty && !confirm('You have unsaved changes. Leave without saving?')) {
+    const stays = next.workspace === route.workspace && next.name === route.name;
+    // The wizard and the design system page share what is being edited.
+    const between = next.workspace === route.workspace && !!page && !!designPage(next.name);
+    const question = stays || between
+      ? ''
+      : editor?.dirty
+        ? 'You have unsaved changes. Leave without saving?'
+        : page && designUnsaved()
+          ? 'You have unsaved changes to the design system. Leave without saving?'
+          : '';
+    if (question && !confirm(question)) {
       location.hash = hashOf(route);
       return;
     }
-    editor = undefined;
+    if (!stays && !between) {
+      editor = undefined;
+      designUnsaved = () => false;
+    }
     route = next;
   }
 </script>
 
 <svelte:window
   onhashchange={hashchange}
-  onbeforeunload={(event) => (commitTyping(), editor?.dirty && event.preventDefault())}
+  onbeforeunload={(event) => (commitTyping(), (editor?.dirty || (page && designUnsaved())) && event.preventDefault())}
 />
 
-{#if !route.name}
+{#if home}
   {#key route.workspace}<Home workspace={route.workspace} />{/key}
+{:else if page && host.designer}
+  {#key route.workspace}
+    <host.designer workspace={route.workspace} {page} part={route.part} onunsaved={(check) => (designUnsaved = check)} />
+  {/key}
 {:else if error}
   <main class="state page">
     <p role="alert" class="error">{error}</p>
