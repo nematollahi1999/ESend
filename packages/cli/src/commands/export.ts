@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ExportError, exportFilled, exportTemplate, FillError, type Language, type Loader } from '@mail/core';
+import { ExportError, exportFilled, exportTemplate, FillError, type Language } from '@mail/core';
+import { type Loader } from '@mail/core/loader';
 import { buildTemplate, outputPath, report, selectTemplate, withLoader, type Entry, type Options } from '../project.ts';
 
 export const TARGETS = ['handlebars', 'liquid', 'html'];

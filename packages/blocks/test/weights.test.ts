@@ -2,7 +2,8 @@
 // headings, body and small text.
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { changeDesignSystem, compile, createLoader, defaultDesignSystem, type DesignSystemChanges, type Loader } from '@mail/core';
+import { changeDesignSystem, compile, defaultDesignSystem, type DesignSystemChanges } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 
 const root = join(import.meta.dirname, '../../..');
 let loader: Loader;

@@ -3,7 +3,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultDesignSystem, exportTemplate, fill, type Compiled, type Loader } from '@mail/core';
+import { compile, defaultDesignSystem, exportTemplate, fill, type Compiled } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 import { checkDesign, fieldsInUse, parseDesign, renameField, type Design, type Words } from '@mail/blocks/design/model';
 
 const root = join(import.meta.dirname, '../../..');

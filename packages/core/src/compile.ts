@@ -3,7 +3,7 @@ import { changeDesignSystem, designCss, type DesignSystem } from './design-syste
 import { error, unique, type Diagnostic } from './diagnostics.ts';
 import { toFields, type Fields } from './schema.ts';
 import { buildCss, flattenCss } from './css/stylesheet.ts';
-import type { LoadedTemplate } from './pipeline/load.ts';
+import type { LoadedTemplate } from './pipeline/template.ts';
 import { renderTemplate } from './pipeline/render.ts';
 import { removeMarkerComments } from './pipeline/markers.ts';
 import { collectClasses } from './pipeline/classes.ts';

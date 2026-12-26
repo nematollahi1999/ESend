@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'cheerio';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultDesignSystem, fill, type Loader } from '@mail/core';
+import { compile, defaultDesignSystem, fill } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 import {
   checkDesign,
   fieldsInUse,

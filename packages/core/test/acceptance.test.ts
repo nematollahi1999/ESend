@@ -1,7 +1,8 @@
 // One test for each "Done when" item of Phase 1.
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, fill, type Loader } from '@mail/core';
+import { compile, fill } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '../../..');

@@ -1,6 +1,6 @@
 // Step 2: server rendering.
 import { DESIGN_KEY, type DesignSystem } from '../design-system.ts';
-import type { LoadedTemplate } from './load.ts';
+import type { LoadedTemplate } from './template.ts';
 
 export function renderTemplate(template: LoadedTemplate, design: DesignSystem): string {
   const { body } = template.render(template.component, {

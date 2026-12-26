@@ -2,7 +2,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, fill, type Loader } from '@mail/core';
+import { compile, fill } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 import { fieldsInUse, renameField, type Design } from '@mail/blocks/design/model';
 import { starters } from '../../../workspaces/jump/starters.ts';
 import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';

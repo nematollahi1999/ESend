@@ -2,7 +2,8 @@
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, fill, type Loader } from '@mail/core';
+import { compile, fill } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 import { checkDesign, parseDesign, STARTERS, type Design } from '@mail/blocks/design/model';
 import { normalizeHtml, normalizeText } from '../../core/test/normalize.ts';
 import { starters } from '../../../workspaces/jump/starters.ts';

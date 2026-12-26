@@ -5,7 +5,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { checkDesign, parseDesign, STARTERS, upgradeDesign, type StarterName } from '@mail/blocks/design/model';
 import { bundle, type Bundle } from '@mail/builder/bundle';
-import { compile, defaultDesignSystem, fill, type Loader } from '@mail/core';
+import { compile, defaultDesignSystem, fill } from '@mail/core';
+import { type Loader } from '@mail/core/loader';
 import { writeExport, TARGETS } from './commands/export.ts';
 import { isVisual, openWorkspace, ownFolder, templatesOf, workspaceIds, type App, type Entry, type Options } from './project.ts';
 

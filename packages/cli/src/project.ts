@@ -3,18 +3,17 @@ import { join, resolve } from 'node:path';
 import { REPLACEABLE, variantProblems } from '@mail/blocks/design/model';
 import {
   compile,
-  createLoader,
   defaultDesignSystem,
   parseWorkspace,
   type Compiled,
   type Diagnostic,
   type DrawOptions,
   type LoadedTemplate,
-  type Loader,
   type ParsedWorkspace,
   type Variant,
   type DesignSystem,
 } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 
 export interface Options {
   /** The repository. */

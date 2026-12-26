@@ -2,7 +2,8 @@
 // in the emails they replace.
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { compile, createLoader, fill, type Loader } from '@mail/core';
+import { compile, fill } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 import { stubImages } from './images.ts';
 import { starters } from '../workspaces/jump/starters.ts';
 import { designSystem as jumpDesign } from '../workspaces/jump/design-system.ts';

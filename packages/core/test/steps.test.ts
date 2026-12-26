@@ -1,7 +1,8 @@
 // Each step of PRD section 7 on its own.
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createLoader, designCss, type LoadedTemplate, type Loader } from '@mail/core';
+import { designCss, type LoadedTemplate } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 import { buildCss, flattenCss } from '../src/css/stylesheet.ts';
 import { checkClassRules, checkInlineStyles } from '../src/pipeline/check.ts';
 import { collectClasses } from '../src/pipeline/classes.ts';

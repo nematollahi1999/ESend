@@ -5,9 +5,10 @@ import Handlebars from 'handlebars';
 import { Liquid } from 'liquidjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  compile, createLoader, exportFilled, exportTemplate, fill,
+  compile, exportFilled, exportTemplate, fill,
   type Compiled, type Language, type Mapping,
 } from '@mail/core';
+import { createLoader } from '@mail/core/loader';
 import { normalizeHtml, normalizeText } from './normalize.ts';
 import { BUILD_TIMEOUT, buildSmarty, renderSmarty } from './smarty.ts';
 import { starters } from '../../../workspaces/jump/starters.ts';

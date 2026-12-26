@@ -2,7 +2,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultDesignSystem, fill, parseWorkspace, type Loader, type MergeField } from '@mail/core';
+import { compile, defaultDesignSystem, fill, parseWorkspace, type MergeField } from '@mail/core';
+import { createLoader, type Loader } from '@mail/core/loader';
 import { whmcsMergeFields } from '@mail/core/catalogs/whmcs';
 import { designSchema, fieldsInUse, parseDesign, STARTERS, withMergeField, type Design, type DesignField } from '@mail/blocks/design/model';
 import jump from '../../../workspaces/jump/workspace.ts';

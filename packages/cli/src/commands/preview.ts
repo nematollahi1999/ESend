@@ -1,5 +1,6 @@
 import { createServer, type ServerResponse } from 'node:http';
-import { fill, createLoader } from '@mail/core';
+import { fill } from '@mail/core';
+import { createLoader } from '@mail/core/loader';
 import { escapeHtml } from '@mail/core/html';
 import { builderApi } from '../builder-api.ts';
 import { buildTemplate, openWorkspace, templatesOf, workspaceIds, type Entry, type Options } from '../project.ts';

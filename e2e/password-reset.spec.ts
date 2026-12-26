@@ -1,7 +1,8 @@
 // The long reset address must not push the layout off a phone screen.
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { compile, createLoader, fill } from '@mail/core';
+import { compile, fill } from '@mail/core';
+import { createLoader } from '@mail/core/loader';
 import { designSystem as jumpDesign } from '../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '..');
