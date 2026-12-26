@@ -11,7 +11,8 @@
     "lint": "oxlint",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && pnpm --filter @mail/web typecheck",
     "test": "vitest run",
-    "test:visual": "playwright test"
+    "test:visual": "playwright test",
+    "test:web": "pnpm --filter @mail/web test"
   },
   "devDependencies": {
     "@mail/blocks": "workspace:*",
