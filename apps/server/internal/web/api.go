@@ -3,6 +3,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/nematollahi1999/ESend/apps/server/internal/limit"
 	"github.com/nematollahi1999/ESend/apps/server/internal/store"
 )
 
@@ -41,6 +43,22 @@ func (c *call) body() (map[string]json.RawMessage, error) {
 		return nil, store.Refuse(400, "The request is not valid JSON.")
 	}
 	return object, nil
+}
+
+// Asks the renderer to work on a design. It draws everyone's on one thread, so one account
+// has one such question there at a time and cannot fill the queue in front of the others.
+func (c *call) askInTurn(path string, question, answer any) error {
+	done, err := c.s.turns.Take(c.ctx(), c.user.ID)
+	if errors.Is(err, limit.ErrFull) {
+		return store.Refuse(429, "Too much at once. Wait a moment, then try again.")
+	}
+	if err != nil {
+		return err
+	}
+	defer done()
+	// The renderer goes on with a question whose asker has left, so the turn is held until
+	// it answers, or until the client gives up on it.
+	return c.s.render.Ask(context.WithoutCancel(c.ctx()), path, question, answer)
 }
 
 func (s *Server) session(c *call) error {
@@ -127,7 +145,7 @@ func (s *Server) openDesign(c *call) error {
 		return err
 	}
 	var opened checked
-	if err := s.render.Ask(c.ctx(), "/open", map[string]any{"design": design}, &opened); err != nil {
+	if err := c.askInTurn("/open", map[string]any{"design": design}, &opened); err != nil {
 		return err
 	}
 	fields, err := s.store.MergeFieldsOf(c.ctx(), c.scope)
@@ -144,7 +162,7 @@ func (s *Server) saveDesign(c *call) error {
 		return err
 	}
 	var saved checked
-	if err := s.render.Ask(c.ctx(), "/check", map[string]any{"design": wanted["design"], "sample": wanted["sample"]}, &saved); err != nil {
+	if err := c.askInTurn("/check", map[string]any{"design": wanted["design"], "sample": wanted["sample"]}, &saved); err != nil {
 		return err
 	}
 	if err := s.store.SaveTemplate(c.ctx(), c.scope, c.r.PathValue("name"), saved.design(), wanted["sample"]); err != nil {
@@ -163,7 +181,7 @@ func (s *Server) renderDraft(c *call) error {
 		return err
 	}
 	var drawn json.RawMessage
-	err = s.render.Ask(c.ctx(), "/render", map[string]any{
+	err = c.askInTurn("/render", map[string]any{
 		"designSystem": system, "workspaceName": c.scope.Name,
 		"name": wanted["name"], "design": wanted["design"], "sample": wanted["sample"],
 	}, &drawn)

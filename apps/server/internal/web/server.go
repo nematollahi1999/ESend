@@ -32,10 +32,12 @@ type Server struct {
 	mail   *mail.Mailer
 	tries  *limit.Limiter
 	notes  *limit.Notes
+	// Whose turn it is at the renderer, by account.
+	turns *limit.Turns
 }
 
 func New(c config.Config, a *auth.Service, s *store.Store, r *render.Client, m *mail.Mailer) *Server {
-	return &Server{config: c, auth: a, store: s, render: r, mail: m, tries: limit.New(3, 10*time.Second), notes: limit.NewNotes()}
+	return &Server{config: c, auth: a, store: s, render: r, mail: m, tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), turns: limit.NewTurns(8)}
 }
 
 // Who may reach a route.
