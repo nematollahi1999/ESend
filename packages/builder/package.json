@@ -5,6 +5,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./App.svelte": "./src/App.svelte",
+    "./app.css": "./src/app.css",
+    "./host": "./src/host.ts",
+    "./api": "./src/api.ts",
     "./bundle": "./src/bundle.ts",
     "./operations": "./src/operations.ts"
   },

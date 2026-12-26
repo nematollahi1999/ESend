@@ -1,8 +1,17 @@
 <script lang="ts">
+  import { whenUnreachable } from './api.ts';
   import { commitTyping } from './commit.ts';
   import { Editor } from './editor.svelte.ts';
   import EditorView from './EditorView.svelte';
   import Home from './Home.svelte';
+  import { provideHost, type Host } from './host.ts';
+
+  let { host }: { host: Host } = $props();
+  // The host stays the same for as long as the builder is on the page.
+  // svelte-ignore state_referenced_locally
+  provideHost(host);
+  // svelte-ignore state_referenced_locally
+  whenUnreachable(host.unreachable);
 
   // The address is #/<workspace>, or #/<workspace>/<template> while one is open.
   const fromHash = () => {

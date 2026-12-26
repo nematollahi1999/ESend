@@ -6,7 +6,7 @@
   import DataPanel from './DataPanel.svelte';
   import type { Editor, Tab } from './editor.svelte.ts';
   import EmailPanel from './EmailPanel.svelte';
-  import ExportDialog from './ExportDialog.svelte';
+  import { useHost } from './host.ts';
   import Icon from './Icon.svelte';
   import Settings from './Settings.svelte';
   import Tree from './Tree.svelte';
@@ -16,6 +16,7 @@
   // svelte-ignore state_referenced_locally
   setContext('editor', editor);
 
+  const host = useHost();
   let device = $state<'desktop' | 'mobile'>('desktop');
   let exporting = $state(false);
 
@@ -82,7 +83,9 @@
       </span>
     </div>
     <div class="group end">
-      <button type="button" onclick={() => (exporting = true)}><Icon name="share" /> Export</button>
+      {#if host.exportDialog}
+        <button type="button" onclick={() => (exporting = true)}><Icon name="share" /> Export</button>
+      {/if}
       <button type="button" class="primary" title="Save (Ctrl+S)" onclick={() => editor.save()} disabled={editor.saving}><Icon name="check" /> Save</button>
     </div>
   </header>
@@ -153,7 +156,7 @@
           <ul>
             {#each warnings as diagnostic (diagnostic.message)}<li>{diagnostic.message}</li>{/each}
           </ul>
-          <p>Gmail cuts off emails over 100 KB. This preview is a browser, not an email client: send a test to check.</p>
+          <p>Gmail cuts off emails over 100 KB. {host.previewNote}</p>
         </details>
       {/if}
     </main>
@@ -175,4 +178,4 @@
   </div>
 </div>
 
-{#if exporting}<ExportDialog {editor} onclose={() => (exporting = false)} />{/if}
+{#if exporting && host.exportDialog}<host.exportDialog {editor} onclose={() => (exporting = false)} />{/if}

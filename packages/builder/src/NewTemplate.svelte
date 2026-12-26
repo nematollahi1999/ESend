@@ -1,10 +1,12 @@
 <script lang="ts">
   import { api, scoped } from './api.ts';
+  import { useHost } from './host.ts';
   import Thumbnail from './Thumbnail.svelte';
   import type { StartingPoint } from './templates.ts';
 
   let { workspace, starters, onclose }: { workspace: string; starters: StartingPoint[]; onclose: () => void } = $props();
 
+  const host = useHost();
   let dialog: HTMLDialogElement;
   let name = $state('');
   let starter = $state('blank');
@@ -44,7 +46,7 @@
     <label>
       Name
       <input bind:value={name} required pattern="[a-z0-9][a-z0-9\-]*" maxlength="64" placeholder="order-shipped" />
-      <span class="hint">Lower-case letters, digits and hyphens. It is also the folder name.</span>
+      <span class="hint">{host.nameHint}</span>
     </label>
     <fieldset class="starters">
       <legend>Start from</legend>

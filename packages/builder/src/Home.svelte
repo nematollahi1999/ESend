@@ -1,6 +1,7 @@
 <!-- The dashboard: every template, and the way to make a new one. -->
 <script lang="ts">
   import { api, scoped } from './api.ts';
+  import { useHost } from './host.ts';
   import Icon, { type IconName } from './Icon.svelte';
   import NewTemplate from './NewTemplate.svelte';
   import TemplateCard from './TemplateCard.svelte';
@@ -9,6 +10,7 @@
   type Kind = 'all' | 'visual' | 'code';
 
   let { workspace }: { workspace: string } = $props();
+  const host = useHost();
 
   let list = $state.raw<TemplateList>();
   let kind = $state<Kind>('all');
@@ -44,6 +46,9 @@
 <div class="dashboard">
   <aside class="sidebar">
     <p class="brand"><span class="mark"><Icon name="mail" size={18} /></span> Email builder</p>
+    {#if host.home}
+      <a class="home" href={host.home.href} data-sveltekit-reload><Icon name="back" /> {host.home.label}</a>
+    {/if}
     {#if list}
       <label class="switch">
         Workspace
@@ -52,18 +57,20 @@
         </select>
       </label>
     {/if}
-    <nav aria-label="Filter templates">
-      {#each FILTERS as filter (filter.id)}
-        <button type="button" aria-pressed={kind === filter.id} onclick={() => (kind = filter.id)}>
-          <Icon name={filter.icon} />
-          <span>{filter.label}</span>
-          <span class="count">{list ? ofKind(filter.id).length : ''}</span>
-        </button>
-      {/each}
-    </nav>
+    {#if host.codeTemplates}
+      <nav aria-label="Filter templates">
+        {#each FILTERS as filter (filter.id)}
+          <button type="button" aria-pressed={kind === filter.id} onclick={() => (kind = filter.id)}>
+            <Icon name={filter.icon} />
+            <span>{filter.label}</span>
+            <span class="count">{list ? ofKind(filter.id).length : ''}</span>
+          </button>
+        {/each}
+      </nav>
+    {/if}
     <p class="sidebar-note">
-      Runs only on this computer.
-      {#if list}Templates are saved in <code>workspaces/{list.workspace.id}/templates</code>.{/if}
+      {host.note}
+      {#if list && host.folder}Templates are saved in <code>{host.folder(list.workspace.id)}</code>.{/if}
     </p>
   </aside>
 
@@ -71,7 +78,7 @@
     <header class="page-head">
       <div>
         <h1>Templates</h1>
-        <p>Design an email once, then export it for any app.</p>
+        <p>{host.intro}</p>
       </div>
       <button type="button" class="primary large" onclick={() => (creating = true)}><Icon name="plus" /> New template</button>
     </header>
