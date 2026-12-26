@@ -16,8 +16,8 @@
   let section: HTMLElement;
 
   const used = (ref: string) => JSON.stringify(brand).includes(ref);
-  /** A logo starts no wider than looks right in a header. */
-  const widthFor = (image?: Image) => Math.min(400, Math.max(8, Math.min(image?.width ?? 140, 160)));
+  /** A logo starts no wider than fits a header on a phone, beside the name. */
+  const widthFor = (image?: Image) => Math.max(8, Math.min(image?.width ?? 140, 140));
 
   function picture(at: string, current: { src?: string } | undefined, src?: string, image?: Image) {
     if (current) draft.set(`${at}.src`, src);

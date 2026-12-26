@@ -221,9 +221,20 @@ test('uploads a picture and reorders links with the keyboard alone', async ({ pa
   await expect(page.getByRole('status')).toHaveText('Saved');
   await page.reload();
   await expect(names).toHaveText(['X', 'GitHub']);
+
+  // Ctrl+S takes what is still being typed in a number box.
+  await page.goto(`/builder#/${workspace}/~design/shape`);
+  const corner = page.getByRole('spinbutton', { name: 'Card', exact: true }).first();
+  await corner.focus();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('7');
+  await page.keyboard.press('Control+s');
+  await expect(page.getByRole('status')).toHaveText('Saved');
+  await page.reload();
+  await expect(corner).toHaveValue('7');
 });
 
-test('saves a block style and a section, and uses them in an email', async ({ page }) => {
+test('uses a block style, a section, a logo and a picture in an email', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const person = await signedIn(page);
   const workspace = await makeWorkspace(person);
@@ -256,6 +267,29 @@ test('saves a block style and a section, and uses them in an email', async ({ pa
   await page.getByRole('button', { name: 'Save section' }).click();
   await page.getByRole('list', { name: 'Saved sections' }).getByRole('button', { name: 'Greeting' }).click();
   await expect(page.locator('.tree').getByRole('button', { name: /^Text Hi/ })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved');
+
+  // A further logo, and a header that shows it.
+  await page.goto(`/builder#/${workspace}/~design/brand`);
+  await page.getByLabel('Name of another logo').fill('White');
+  await page.getByRole('button', { name: 'Add logo' }).click();
+  await page.getByLabel('Logo white file').setInputFiles(picture('white.png', 90, 30));
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved');
+  await page.goto(`/builder#/${workspace}/welcome`);
+  await page.locator('.tree').getByRole('button', { name: 'Header' }).click();
+  await settings.getByLabel('Logo').selectOption('white');
+  await expect(email(page).locator('img[width="90"]')).toBeAttached();
+  // A picture from the library in an Image block, chosen with the keyboard.
+  await page.locator('.tree').getByRole('button', { name: /^Text Hi/ }).first().click();
+  await page.locator('.palette').getByRole('button', { name: 'Image', exact: true }).click();
+  await tabTo(page, page.getByRole('button', { name: 'Choose from library' }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('button', { name: 'Use white.png' }));
+  await page.keyboard.press('Enter');
+  await expect(settings.getByText('A picture from the library')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose from library' })).toBeFocused();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Saved');
 

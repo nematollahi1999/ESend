@@ -5,6 +5,7 @@
   import ColorPick from './ColorPick.svelte';
   import Controls from './Controls.svelte';
   import type { Draft } from './draft.svelte.ts';
+  import { saveKey } from './save-key.ts';
   import ExtraPictures from './ExtraPictures.svelte';
   import ImageLibrary from './ImageLibrary.svelte';
   import LogoFields from './LogoFields.svelte';
@@ -54,9 +55,7 @@
   const used = (ref: string) => JSON.stringify(draft.system.brand).includes(ref);
 </script>
 
-<svelte:window
-  onkeydown={(event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && (event.preventDefault(), draft.save())}
-/>
+<svelte:window onkeydown={(event) => saveKey(event, draft)} />
 
 <div class="designer page-view">
   <header class="designer-bar">

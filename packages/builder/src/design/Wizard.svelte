@@ -6,6 +6,7 @@
   import ColorPick from './ColorPick.svelte';
   import Controls from './Controls.svelte';
   import type { Draft } from './draft.svelte.ts';
+  import { saveKey } from './save-key.ts';
   import LogoFields from './LogoFields.svelte';
   import NameFields from './NameFields.svelte';
   import Presets from './Presets.svelte';
@@ -53,9 +54,7 @@
   }
 </script>
 
-<svelte:window
-  onkeydown={(event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && (event.preventDefault(), draft.save())}
-/>
+<svelte:window onkeydown={(event) => saveKey(event, draft)} />
 
 <div class="designer wizard">
   <header class="designer-bar">

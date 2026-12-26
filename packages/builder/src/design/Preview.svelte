@@ -33,7 +33,11 @@
   const width = $derived(
     device === 'phone' ? 375 : Math.max(660, (draft.system.spacing.emailWidth || 0) + 2 * (draft.system.spacing.page.x || 0)),
   );
-  const scale = $derived(room ? Math.min(1, room / width) : 1);
+  /** How wide the email really is, which can be more than the screen it is shown for. */
+  let content = $state(0);
+  // As a phone's email app does, one that does not fit is shown smaller, all of it.
+  const shownWidth = $derived(Math.max(width, content));
+  const scale = $derived(room ? Math.min(1, room / shownWidth) : 1);
 
   const body = $derived.by((): PreviewRequest | undefined => {
     const designSystem = previewable(draft.system);
@@ -75,7 +79,16 @@
     if (!html || !document) return;
     const next = new DOMParser().parseFromString(html, 'text/html');
     document.replaceChild(document.adoptNode(next.documentElement), document.documentElement);
-    const observer = new ResizeObserver(() => (height = Math.max(200, document.body.scrollHeight)));
+    const screen = width;
+    const observer = new ResizeObserver(() => {
+      // Measured at the width of the screen, so that a fix is noticed too.
+      const element = frame!;
+      const before = element.style.width;
+      element.style.width = `${screen}px`;
+      content = document.documentElement.scrollWidth;
+      element.style.width = before;
+      height = Math.max(200, document.body.scrollHeight);
+    });
     observer.observe(document.body);
     return () => observer.disconnect();
   });
@@ -97,7 +110,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex: it is scrolled with the arrow keys -->
   <div class="preview-scroll" role="region" aria-label="Email preview, scrolls with the arrow keys" tabindex="0" aria-busy={waiting}>
     <div class="preview-room" bind:clientWidth={room}>
-      <div class="preview-sizer" style:width={`${width * scale}px`} style:height={`${height * scale}px`}>
+      <div class="preview-sizer" style:width={`${shownWidth * scale}px`} style:height={`${height * scale}px`}>
         <!-- The email is to be looked at: its links are not to be clicked or tabbed to. -->
         <iframe
           bind:this={frame}
@@ -105,7 +118,7 @@
           sandbox="allow-same-origin"
           inert
           srcdoc="<!doctype html><html><body></body></html>"
-          style:width={`${width}px`}
+          style:width={`${shownWidth}px`}
           style:height={`${height}px`}
           style:transform={`scale(${scale})`}
           onload={() => (loaded = true)}
@@ -113,5 +126,8 @@
       </div>
     </div>
   </div>
+  {#if device === 'phone' && content > width}
+    <p class="warn">This email is wider than a phone screen. A narrower logo, or “Logo only”, helps.</p>
+  {/if}
   <p class="hint">This is a browser, not an email client.</p>
 </section>

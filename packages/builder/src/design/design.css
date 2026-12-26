@@ -169,6 +169,8 @@ label.preset:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acce
 .section-foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
 
 /* ---- In the email editor ---- */
+/* A dialog opened from a side panel keeps the dialog's heading, not the panel's. */
+.modal .modal-head h2 { margin: 0; font-size: 18px; }
 .saved-sections { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .saved-sections button { justify-content: flex-start; width: 100%; overflow: hidden; background: var(--subtle); border-color: var(--line); box-shadow: none; font-weight: 500; text-overflow: ellipsis; }
 .asset { display: flex; align-items: center; gap: 8px; min-width: 0; }
