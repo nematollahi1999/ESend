@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeWorkspace } from '../test/builder-workspace.ts';
 import { ORIGIN, query, signUp } from '../test/harness.ts';
+import { png, upload } from '../test/pictures.ts';
 
 const email = (page: Page) => page.frameLocator('iframe[title="Email preview"]').locator('body');
 const settings = (page: Page) => page.getByRole('complementary', { name: 'Settings' });
@@ -94,6 +95,33 @@ test('builds an email, saves it, reloads and finds it', async ({ page }) => {
     [workspace],
   );
   expect(row!.total).toBe('1');
+  expect(trouble).toEqual([]);
+});
+
+// The page's security policy and the sandboxed frames both have a say in this.
+test('shows an uploaded logo in the preview and in the thumbnail', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const person = await signedIn(page);
+  const workspace = await makeWorkspace(person, { name: 'Logo Shop' });
+  const image = await upload(person, workspace, png(40, 40));
+  const at = (path: string) => `${path}?workspace=${workspace}`;
+  const current = (await (await person.request(at('/api/design-system'))).json()) as { designSystem: { brand: object }; revision: string };
+  const designSystem = { ...current.designSystem, brand: { ...current.designSystem.brand, logo: { src: image.ref, width: 40, alt: '' } } };
+  expect((await person.json('PUT', at('/api/design-system'), { designSystem, variants: [], revision: current.revision })).status).toBe(200);
+  expect((await person.json('POST', at('/api/designs'), { name: 'hello', starter: 'blank' })).status).toBe(201);
+  const trouble = watch(page);
+
+  /** How wide the picture itself is: nothing, while it has not loaded. */
+  const logo = (frame: string) =>
+    page
+      .frameLocator(`iframe[title="${frame}"]`)
+      .locator(`img[src="${image.url}"]`)
+      .evaluate((img: HTMLImageElement) => img.naturalWidth);
+
+  await page.goto(`/builder#/${workspace}/hello`);
+  await expect.poll(() => logo('Email preview')).toBe(40);
+  await page.getByRole('link', { name: 'Templates' }).click();
+  await expect.poll(() => logo('hello thumbnail')).toBe(40);
   expect(trouble).toEqual([]);
 });
 

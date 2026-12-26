@@ -29,6 +29,8 @@ type Listed struct {
 type Design struct {
 	Title, Subject string
 	JSON           json.RawMessage
+	// The ids of the uploaded pictures it shows.
+	Images []string
 }
 
 // TemplatesOf gives the start of each subject only: one can be as large as a design, and
@@ -59,7 +61,7 @@ func (s *Store) ReadTemplate(ctx context.Context, scope Scope, slug string) (des
 
 func (s *Store) CreateTemplate(ctx context.Context, scope Scope, slug string, design Design, sample json.RawMessage) error {
 	return unstorable(pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `select 1 from workspace where id = $1 for update`, scope.workspaceID); err != nil {
+		if err := lock(ctx, tx, scope); err != nil {
 			return err
 		}
 		var held int
@@ -88,6 +90,12 @@ func (s *Store) SaveTemplate(ctx context.Context, scope Scope, slug string, desi
 		return missingTemplate()
 	}
 	return unstorable(pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := lock(ctx, tx, scope); err != nil {
+			return err
+		}
+		if err := ownImages(ctx, tx, scope, design.Images); err != nil {
+			return err
+		}
 		var id string
 		err := tx.QueryRow(ctx, `update template set title = $3, subject = $4 where workspace_id = $1 and slug = $2 returning id`,
 			scope.workspaceID, slug, design.Title, design.Subject).Scan(&id)

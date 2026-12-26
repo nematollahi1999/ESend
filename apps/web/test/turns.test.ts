@@ -27,7 +27,7 @@ let twos: string;
 
 const { design, sample } = STARTERS.blank;
 const answers: Record<string, unknown> = {
-  '/render': { html: '', text: '', subject: '', preview: '', size: 0, problems: [], diagnostics: [] },
+  '/render': { html: '', text: '', subject: '', preview: '', size: 0, problems: [], diagnostics: [], images: [] },
   '/check': { name: '', title: 'x', subject: 'x', design },
 };
 

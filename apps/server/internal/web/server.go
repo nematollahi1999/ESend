@@ -19,10 +19,11 @@ import (
 	"github.com/nematollahi1999/ESend/apps/server/internal/logx"
 	"github.com/nematollahi1999/ESend/apps/server/internal/mail"
 	"github.com/nematollahi1999/ESend/apps/server/internal/render"
+	"github.com/nematollahi1999/ESend/apps/server/internal/storage"
 	"github.com/nematollahi1999/ESend/apps/server/internal/store"
 )
 
-//go:embed pages/*.html static/web.css
+//go:embed pages/*.html static/web.css icons/*.png
 var files embed.FS
 
 type Server struct {
@@ -35,10 +36,17 @@ type Server struct {
 	notes  *limit.Notes
 	// Whose turn it is at the renderer, by account.
 	turns *limit.Turns
+	// The files of uploaded pictures.
+	files storage.Storage
+	// Looking through a picture takes memory, so only a few are looked through at once.
+	looking chan struct{}
 }
 
-func New(c config.Config, a *auth.Service, s *store.Store, r *render.Client, m *mail.Mailer) *Server {
-	return &Server{config: c, auth: a, store: s, render: r, mail: m, tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), turns: limit.NewTurns(8)}
+func New(c config.Config, a *auth.Service, s *store.Store, r *render.Client, m *mail.Mailer, f storage.Storage) *Server {
+	return &Server{
+		config: c, auth: a, store: s, render: r, mail: m, files: f,
+		tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), turns: limit.NewTurns(8), looking: make(chan struct{}, 2),
+	}
 }
 
 // Who may reach a route.
@@ -91,6 +99,17 @@ func (s *Server) Routes() []Route {
 		{Method: "GET", Path: "/api/designs/{name}", Access: Member, handle: s.openDesign},
 		{Method: "PUT", Path: "/api/designs/{name}", Access: Member, handle: s.saveDesign},
 		{Method: "POST", Path: "/api/render", Access: Member, handle: s.renderDraft},
+		{Method: "GET", Path: "/api/design-system", Access: Member, handle: s.designSystem},
+		{Method: "PUT", Path: "/api/design-system", Access: Member, handle: s.saveDesignSystem},
+		{Method: "GET", Path: "/api/images", Access: Member, handle: s.images},
+		{Method: "POST", Path: "/api/images", Access: Member, handle: s.uploadImage},
+		{Method: "DELETE", Path: "/api/images/{id}", Access: Member, handle: s.deleteImage},
+		{Method: "GET", Path: "/api/sections", Access: Member, handle: s.sections},
+		{Method: "POST", Path: "/api/sections", Access: Member, handle: s.addSection},
+		{Method: "DELETE", Path: "/api/sections/{id}", Access: Member, handle: s.deleteSection},
+		// What emails show. Whoever reads one is signed in to nothing.
+		{Method: "GET", Path: "/images/{id}", Access: Public, handle: s.image},
+		{Method: "GET", Path: "/icons/{file}", Access: Public, handle: s.icon},
 	}
 }
 
@@ -264,8 +283,11 @@ func (s *Server) Handler() http.Handler {
 			}
 		}()
 
-		// The files of the app itself are the same for everyone.
-		if r.URL.Path == "/assets/web.css" || strings.HasPrefix(r.URL.Path, "/builder/") {
+		// The files of the app itself, and the pictures of emails, are the same for everyone.
+		// No session is looked at for them, so that no cookie is sent with what may be cached.
+		reading := r.Method == http.MethodGet || r.Method == http.MethodHead
+		if r.URL.Path == "/assets/web.css" || strings.HasPrefix(r.URL.Path, "/builder/") ||
+			reading && (strings.HasPrefix(r.URL.Path, "/images/") || strings.HasPrefix(r.URL.Path, "/icons/")) {
 			mux.ServeHTTP(w, r)
 			return
 		}

@@ -1,7 +1,7 @@
 // The renderer: a private service that only the server reaches, on this computer alone. It
 // has no database and no secrets, and nothing it is sent is ever written to a log.
 import { createServer } from 'node:http';
-import { questions, refusal, Refused } from './renderer.ts';
+import { DesignSystemError, questions, refusal, Refused } from './renderer.ts';
 
 /** A design and its sample data are at most 1 MB each way, a design system far less. */
 const LIMIT = 3_000_000;
@@ -38,6 +38,8 @@ const server = createServer((request, response) => {
       answer(200, await ask(JSON.parse(Buffer.concat(parts).toString('utf8'))));
     } catch (problem) {
       if (problem instanceof Refused) return answer(problem.status, { error: refusal(problem) });
+      // It names the value that is wrong.
+      if (problem instanceof DesignSystemError) return answer(400, { error: refusal(problem) });
       log(problem);
       answer(500, { error: 'The email could not be drawn.' });
     }

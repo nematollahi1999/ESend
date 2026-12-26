@@ -118,10 +118,11 @@ type checked struct {
 	Subject string          `json:"subject"`
 	Design  json.RawMessage `json:"design"`
 	Sample  json.RawMessage `json:"sample"`
+	Images  []string        `json:"images"`
 }
 
 func (c checked) design() store.Design {
-	return store.Design{Title: c.Title, Subject: c.Subject, JSON: c.Design}
+	return store.Design{Title: c.Title, Subject: c.Subject, JSON: c.Design, Images: c.Images}
 }
 
 func (s *Server) newDesign(c *call) error {
@@ -152,8 +153,11 @@ func (s *Server) openDesign(c *call) error {
 	if err != nil {
 		return err
 	}
-	// Saved styles of blocks come with a later milestone.
-	return c.json(200, map[string]any{"design": opened.Design, "sample": sample, "mergeFields": fields, "variants": []any{}})
+	look, err := s.store.LookOf(c.ctx(), c.scope)
+	if err != nil {
+		return err
+	}
+	return c.json(200, map[string]any{"design": opened.Design, "sample": sample, "mergeFields": fields, "variants": look.Variants})
 }
 
 func (s *Server) saveDesign(c *call) error {
@@ -171,23 +175,41 @@ func (s *Server) saveDesign(c *call) error {
 	return c.json(200, map[string]bool{"saved": true})
 }
 
+// Draws a design that may not be saved, with the saved design system and styles or with
+// ones that are not saved either.
 func (s *Server) renderDraft(c *call) error {
 	wanted, err := c.body()
 	if err != nil {
 		return err
 	}
-	system, err := s.store.DesignSystemOf(c.ctx(), c.scope)
+	look, err := s.store.LookOf(c.ctx(), c.scope)
 	if err != nil {
 		return err
 	}
-	var drawn json.RawMessage
+	given := func(key string, stored json.RawMessage) json.RawMessage {
+		if value, ok := wanted[key]; ok && string(value) != "null" {
+			return value
+		}
+		return stored
+	}
+	var drawn map[string]json.RawMessage
 	err = c.askInTurn("/render", map[string]any{
-		"designSystem": system, "workspaceName": c.scope.Name,
+		"designSystem": given("designSystem", look.DesignSystem), "variants": given("variants", look.Variants),
+		"workspaceName": c.scope.Name, "imageBases": s.imageBases(),
 		"name": wanted["name"], "design": wanted["design"], "sample": wanted["sample"],
 	}, &drawn)
 	if err != nil {
 		return err
 	}
+	// The pictures that were drawn. None of another workspace is shown to this one.
+	var images []string
+	if err := json.Unmarshal(drawn["images"], &images); err != nil {
+		return err
+	}
+	if err := s.store.OwnImages(c.ctx(), c.scope, images); err != nil {
+		return err
+	}
+	delete(drawn, "images")
 	return c.json(200, drawn)
 }
 

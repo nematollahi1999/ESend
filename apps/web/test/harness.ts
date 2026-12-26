@@ -31,6 +31,13 @@ export const testEnv = (): NodeJS.ProcessEnv => ({
   SMTP_USER: '',
   SMTP_PASSWORD: '',
   RATE_LIMIT: 'off',
+  // Never a developer's own pictures: a folder of the tests, or a bucket named for them.
+  IMAGE_DIR: `${app}dist/test-images`,
+  S3_ENDPOINT: process.env.TEST_S3_ENDPOINT ?? '',
+  S3_BUCKET: process.env.TEST_S3_BUCKET ?? '',
+  S3_REGION: 'us-east-1',
+  S3_ACCESS_KEY_ID: process.env.TEST_S3_ACCESS_KEY_ID ?? '',
+  S3_SECRET_ACCESS_KEY: process.env.TEST_S3_SECRET_ACCESS_KEY ?? '',
 });
 
 export async function query<T extends pg.QueryResultRow = pg.QueryResultRow>(sql: string, values: unknown[] = []): Promise<T[]> {

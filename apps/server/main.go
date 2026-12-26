@@ -24,6 +24,7 @@ import (
 	"github.com/nematollahi1999/ESend/apps/server/internal/logx"
 	"github.com/nematollahi1999/ESend/apps/server/internal/mail"
 	"github.com/nematollahi1999/ESend/apps/server/internal/render"
+	"github.com/nematollahi1999/ESend/apps/server/internal/storage"
 	"github.com/nematollahi1999/ESend/apps/server/internal/store"
 	"github.com/nematollahi1999/ESend/apps/server/internal/web"
 )
@@ -83,9 +84,14 @@ func serve(ctx context.Context) error {
 		return errors.New("the database does not answer. Is it running? See apps/server/.env.example")
 	}
 
+	images, err := storage.Open(c.Images)
+	if err != nil {
+		return err
+	}
+
 	mailer := mail.New(c.SMTP)
 	accounts := auth.New(pool, mailer, c.Origin)
-	app := web.New(c, accounts, store.New(pool), render.New(c.RendererURL), mailer)
+	app := web.New(c, accounts, store.New(pool), render.New(c.RendererURL), mailer, images)
 
 	go func() {
 		for {

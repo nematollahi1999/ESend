@@ -17,3 +17,5 @@ packages/blocks/test/.tmp-*/
 e2e/.tmp-*/
 
 apps/web/test-results/
+# Uploaded pictures, where they are kept on this computer.
+apps/server/data/

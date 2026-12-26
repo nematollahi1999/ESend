@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nematollahi1999/ESend/apps/server/internal/mail"
+	"github.com/nematollahi1999/ESend/apps/server/internal/storage"
 )
 
 type Config struct {
@@ -27,6 +28,8 @@ type Config struct {
 	// Off only for the tests, which sign many accounts up from one address.
 	RateLimit bool
 	SMTP      mail.Config
+	// Where uploaded pictures are kept.
+	Images storage.Config
 }
 
 func env(name, fallback string) string {
@@ -61,8 +64,25 @@ func Load() (Config, error) {
 			Password: os.Getenv("SMTP_PASSWORD"),
 			From:     env("MAIL_FROM", "Email templates <templates@localhost>"),
 		},
+		Images: storage.Config{
+			Dir: env("IMAGE_DIR", "data/images"),
+			S3: storage.S3Config{
+				Endpoint: os.Getenv("S3_ENDPOINT"),
+				Bucket:   os.Getenv("S3_BUCKET"),
+				Region:   env("S3_REGION", "us-east-1"),
+				KeyID:    os.Getenv("S3_ACCESS_KEY_ID"),
+				Secret:   os.Getenv("S3_SECRET_ACCESS_KEY"),
+			},
+		},
 	}
 	var missing []string
+	if c.Images.S3.Bucket != "" {
+		for _, name := range []string{"S3_ENDPOINT", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"} {
+			if os.Getenv(name) == "" {
+				missing = append(missing, name)
+			}
+		}
+	}
 	if c.DatabaseURL == "" {
 		missing = append(missing, "DATABASE_URL")
 	}

@@ -9,6 +9,7 @@ import { STARTERS } from '@mail/blocks/design/model';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeWorkspace } from './builder-workspace.ts';
 import { newAddress, ORIGIN, query, signUp, visitor, type Visitor } from './harness.ts';
+import { png, send, upload } from './pictures.ts';
 
 interface Route {
   method: string;
@@ -32,6 +33,10 @@ const PUBLIC = [
   'GET /reset-password',
   'POST /reset-password',
   'GET /api/session',
+  // Emails are read by people who are signed in to nothing. An image is served to whoever
+  // has its address, which holds a random id.
+  'GET /images/{id}',
+  'GET /icons/{file}',
 ];
 
 type Person = Awaited<ReturnType<typeof signUp>>;
@@ -42,6 +47,8 @@ interface Target {
   id: string;
   ownerRow: string;
   editorRow: string;
+  imageId: string;
+  sectionId: string;
 }
 
 let owner: Person;
@@ -49,12 +56,21 @@ let editor: Person;
 let stranger: Person;
 /** The stranger's own workspace, which holds no template. */
 let own: Target;
-const marks = { name: 'Secret-Harbour', subject: 'Secret-Subject', sample: 'Secret-Sample', field: 'secret_merge_field' };
+const marks = {
+  name: 'Secret-Harbour',
+  subject: 'Secret-Subject',
+  sample: 'Secret-Sample',
+  field: 'secret_merge_field',
+  style: 'Secret-Style',
+  section: 'Secret-Section',
+  picture: 'Secret-Picture.png',
+};
 
 const memberRow = async (workspace: string, user: string) =>
   (await query<{ id: string }>('select id from member where workspace_id = $1 and user_id = $2', [workspace, user]))[0]!.id;
 
-async function targetOf(person: Person, name: string, helper?: Person): Promise<Target> {
+/** `named` is what its style, saved section and picture are called. */
+async function targetOf(person: Person, name: string, helper?: Person, named = marks): Promise<Target> {
   const slug = await makeWorkspace(person, {
     name,
     mergeFields: [{ name: 'Orders', fields: [{ name: marks.field, label: 'Order', type: 'text', example: '7' }] }],
@@ -63,8 +79,28 @@ async function targetOf(person: Person, name: string, helper?: Person): Promise<
   if (helper) {
     await query("insert into member (workspace_id, user_id, email, role) values ($1, $2, $3, 'editor')", [id, helper.id, helper.email]);
   }
-  await query('insert into asset (workspace_id, url, width, height) values ($1, $2, 10, 10)', [id, `https://example.com/${slug}.png`]);
-  return { slug, id, ownerRow: await memberRow(id, person.id), editorRow: helper ? await memberRow(id, helper.id) : '' };
+  const image = await upload(person, slug, png(), 'image/png', named.picture);
+  await query('insert into variant (workspace_id, position, block, name, settings) values ($1, 0, $2, $3, $4)', [
+    id,
+    'Button',
+    'mine',
+    JSON.stringify({ block: 'Button', name: 'mine', label: named.style }),
+  ]);
+  const [section] = await query<{ id: string }>('insert into section (workspace_id, name, node, fields, sample) values ($1, $2, $3, $4, $5) returning id', [
+    id,
+    named.section,
+    JSON.stringify({ block: 'Divider' }),
+    '[]',
+    '{}',
+  ]);
+  return {
+    slug,
+    id,
+    ownerRow: await memberRow(id, person.id),
+    editorRow: helper ? await memberRow(id, helper.id) : '',
+    imageId: image.id,
+    sectionId: section!.id,
+  };
 }
 
 const design = () => ({ ...STARTERS.blank.design, subject: [{ text: marks.subject }] });
@@ -101,6 +137,8 @@ const held = (workspace: string) =>
      union all select 'template', to_jsonb(t)::text from template t where workspace_id = $1
      union all select 'draft', to_jsonb(d)::text from template_draft d join template t on t.id = d.template_id where t.workspace_id = $1
      union all select 'asset', to_jsonb(a)::text from asset a where workspace_id = $1
+     union all select 'variant', to_jsonb(v)::text from variant v where workspace_id = $1
+     union all select 'section', to_jsonb(s)::text from section s where workspace_id = $1
      union all select 'user', to_jsonb(u)::text from "user" u where id in (select user_id from member where workspace_id = $1)
      order by 1, 2`,
     [workspace],
@@ -109,13 +147,28 @@ const held = (workspace: string) =>
 /** An answer holds nothing that only a member may know. */
 async function saysNothing(response: Response, target: Target) {
   const said = `${await response.clone().text()} ${JSON.stringify([...response.headers])}`;
-  const secrets = [marks.name, marks.subject, marks.sample, marks.field, target.slug, target.id, target.editorRow, owner.email, editor.email];
+  const secrets = [...Object.values(marks), target.slug, target.id, target.editorRow, target.imageId, target.sectionId, owner.email, editor.email];
   for (const secret of secrets) expect(said, `the answer holds ${secret}`).not.toContain(secret);
 }
 
 const at = (path: string, workspace: string) => `${path}?workspace=${workspace}`;
 const members = (slug: string) => `/w/${slug}/members`;
 const counted = async (sql: string, values: unknown[]) => Number((await query<{ n: string }>(`select count(*) as n ${sql}`, values))[0]!.n);
+/** The file is still there, whatever was tried. */
+const served = async (imageId: string) => expect((await visitor().request(`/images/${imageId}`)).status).toBe(200);
+
+const picture = (imageId: string) => ({ block: 'Image', props: { src: { url: `asset:${imageId}` }, alt: '' } });
+/** A design system that shows a picture, as the editor would send it. The first save says revision 1. */
+const showing = (imageId: string) => ({
+  designSystem: { brand: { name: 'Mine', logo: { src: `asset:${imageId}`, width: 40, alt: '' } } },
+  variants: [],
+  revision: '1',
+});
+const withPicture = (imageId: string) => {
+  const email = structuredClone(STARTERS.blank.design) as any;
+  email.root.children[1].children.push(picture(imageId));
+  return email;
+};
 
 interface Case {
   access: Exclude<Route['access'], 'public'>;
@@ -238,6 +291,79 @@ const CASES: Record<string, Case> = {
       status: 200,
     },
   },
+  'GET /api/design-system': {
+    access: 'member',
+    send: (who, target) => who.request(at('/api/design-system', target.slug)),
+    done: async (response) => expect(await response.text()).toContain(marks.style),
+    crossed: { send: () => stranger.request(at('/api/design-system', own.slug)), status: 200 },
+  },
+  'PUT /api/design-system': {
+    access: 'member',
+    send: (who, target) =>
+      who.json('PUT', at('/api/design-system', target.slug), { designSystem: { brand: { name: 'Changed' } }, variants: [], revision: '1' }),
+    done: async (response, target) => {
+      expect(response.status).toBe(200);
+      expect(await counted("from design_system where workspace_id = $1 and values->'brand'->>'name' = 'Changed'", [target.id])).toBe(1);
+      expect(await counted('from variant where workspace_id = $1', [target.id])).toBe(0);
+    },
+    // A picture of theirs cannot be taken into one's own.
+    crossed: { send: (target) => stranger.json('PUT', at('/api/design-system', own.slug), showing(target.imageId)), status: 400 },
+  },
+  'GET /api/images': {
+    access: 'member',
+    send: (who, target) => who.request(at('/api/images', target.slug)),
+    done: async (response) => expect(await response.text()).toContain(marks.picture),
+    crossed: { send: () => stranger.request(at('/api/images', own.slug)), status: 200 },
+  },
+  'POST /api/images': {
+    access: 'member',
+    send: (who, target) => send(who, target.slug, png()),
+    done: async (response, target) => {
+      expect(response.status).toBe(201);
+      expect(await counted('from asset where workspace_id = $1', [target.id])).toBe(2);
+    },
+    crossed: {
+      send: (target) => send(stranger, `${own.slug}&workspaceId=${target.id}`, png()),
+      status: 201,
+    },
+  },
+  'DELETE /api/images/{id}': {
+    access: 'member',
+    send: (who, target) => who.json('DELETE', at(`/api/images/${target.imageId}`, target.slug)),
+    done: async (response, target) => {
+      expect(response.status).toBe(200);
+      expect(await counted('from asset where id = $1', [target.imageId])).toBe(0);
+    },
+    crossed: { send: (target) => stranger.json('DELETE', at(`/api/images/${target.imageId}`, own.slug)), status: 404 },
+  },
+  'GET /api/sections': {
+    access: 'member',
+    send: (who, target) => who.request(at('/api/sections', target.slug)),
+    done: async (response) => expect(await response.text()).toContain(marks.section),
+    crossed: { send: () => stranger.request(at('/api/sections', own.slug)), status: 200 },
+  },
+  'POST /api/sections': {
+    access: 'member',
+    send: (who, target) => who.json('POST', at('/api/sections', target.slug), { name: 'Added', node: { block: 'Divider' }, fields: [], sample: {} }),
+    done: async (response, target) => {
+      expect(response.status).toBe(201);
+      expect(await counted("from section where workspace_id = $1 and name = 'Added'", [target.id])).toBe(1);
+    },
+    crossed: {
+      send: (target) =>
+        stranger.json('POST', at('/api/sections', own.slug), { name: 'Theirs', node: picture(target.imageId), fields: [], sample: {} }),
+      status: 400,
+    },
+  },
+  'DELETE /api/sections/{id}': {
+    access: 'member',
+    send: (who, target) => who.json('DELETE', at(`/api/sections/${target.sectionId}`, target.slug)),
+    done: async (response, target) => {
+      expect(response.status).toBe(200);
+      expect(await counted('from section where id = $1', [target.sectionId])).toBe(0);
+    },
+    crossed: { send: (target) => stranger.json('DELETE', at(`/api/sections/${target.sectionId}`, own.slug)), status: 404 },
+  },
 };
 
 /** Signed out in each of the ways there are: no cookie, a made-up one, and one that was ended. */
@@ -256,7 +382,7 @@ beforeAll(async () => {
   owner = await signUp('iso-owner');
   editor = await signUp('iso-editor');
   stranger = await signUp('iso-stranger');
-  own = await targetOf(stranger, 'Strangers Own');
+  own = await targetOf(stranger, 'Strangers Own', undefined, { ...marks, style: 'Own-Style', section: 'Own-Section', picture: 'Own-Picture.png' });
   // A person's first request can change what is stored: have each made one beforehand.
   for (const person of [owner, editor, stranger]) expect((await person.request('/')).status).toBe(200);
 });
@@ -269,12 +395,22 @@ describe('the route table', () => {
     expect(guarded).toEqual(Object.fromEntries(Object.entries(CASES).map(([key, c]) => [key, c.access])));
   });
 
+  // What `held` compares is listed by hand, and a table left out of it is not compared.
+  it('has here every table that holds a workspace’s data', async () => {
+    const tables = await query<{ table_name: string }>(
+      "select table_name from information_schema.columns where table_schema = 'public' and column_name = 'workspace_id' order by 1",
+    );
+    const kinds = new Set((await held((await victim()).id)).map((row) => row.kind));
+    expect(tables.map((t) => t.table_name).filter((name) => !kinds.has(name))).toEqual([]);
+  });
+
   it('refuses every request that changes something and does not come from a page of the app', async () => {
     const target = await victim();
     const changing = table().filter((r) => r.method !== 'GET');
     const before = await everything();
     for (const route of changing) {
-      const path = route.path.replace('{slug}', target.slug).replace('{name}', 'receipt');
+      const id = route.path.includes('/images/') ? target.imageId : target.sectionId;
+      const path = route.path.replace('{slug}', target.slug).replace('{name}', 'receipt').replace('{id}', id);
       for (const origin of ['https://evil.example', 'null', `${ORIGIN}.evil.example`, `${ORIGIN}/`, undefined]) {
         const response = await owner.request(at(path, target.slug), {
           method: route.method,
@@ -319,6 +455,7 @@ describe.each(Object.entries(CASES))('%s', (key, route) => {
     }
     await saysNothing(response, target);
     expect(await held(target.id)).toEqual(before);
+    await served(target.imageId);
   });
 
   if (route.crossed) {
@@ -330,6 +467,7 @@ describe.each(Object.entries(CASES))('%s', (key, route) => {
       expect(response.status).toBe(crossed.status);
       await saysNothing(response, target);
       expect(await held(target.id)).toEqual(before);
+      await served(target.imageId);
     });
   }
 
@@ -352,12 +490,42 @@ describe.each(Object.entries(CASES))('%s', (key, route) => {
   });
 });
 
+describe('another’s picture', () => {
+  it('cannot be drawn or saved into anything of one’s own', async () => {
+    const target = await victim();
+    await stranger.json('POST', at('/api/designs', own.slug), { name: `used-${target.imageId}`, starter: 'blank' });
+    const taken = withPicture(target.imageId);
+    const name = `used-${target.imageId}`;
+    const before = await everything();
+    const answers = [
+      await stranger.json('PUT', at(`/api/designs/${name}`, own.slug), { design: taken, sample: {} }),
+      await stranger.json('POST', at('/api/render', own.slug), { name, design: taken, sample: STARTERS.blank.sample }),
+      await stranger.json('POST', at('/api/render', own.slug), {
+        name,
+        design: STARTERS.blank.design,
+        sample: STARTERS.blank.sample,
+        designSystem: showing(target.imageId).designSystem,
+      }),
+      await stranger.json('PUT', at('/api/design-system', own.slug), showing(target.imageId)),
+      await stranger.json('POST', at('/api/sections', own.slug), { name: 'Taken', node: picture(target.imageId), fields: [], sample: {} }),
+    ];
+    // The same words as for a picture that is nowhere.
+    for (const answer of answers) {
+      expect([answer.status, await answer.json()]).toEqual([
+        400,
+        { error: 'A picture used here is not one of this workspace\'s. Upload it, or choose another.' },
+      ]);
+    }
+    expect(await everything()).toEqual(before);
+  });
+});
+
 describe('the public routes', () => {
   it('say nothing of anyone’s workspace to who is not in it', async () => {
     const target = await victim();
     const paths = table()
       .filter((r) => r.method === 'GET' && r.access === 'public')
-      .map((r) => r.path.replace('{$}', ''));
+      .map((r) => r.path.replace('{$}', '').replace('{id}', target.imageId).replace('{file}', 'website.png'));
     for (const who of [visitor(), stranger]) {
       for (const path of paths) await saysNothing(await who.request(at(path, target.slug)), target);
     }

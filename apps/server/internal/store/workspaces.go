@@ -35,11 +35,16 @@ func (s *Store) WorkspacesOf(ctx context.Context, userID string) ([]Workspace, e
 }
 
 // WorkspaceName checks a typed name and returns it as it will be kept.
-func WorkspaceName(typed string) (string, error) {
+func WorkspaceName(typed string) (string, error) { return shortName(typed, "workspace") }
+
+// SectionName does the same for a saved section.
+func SectionName(typed string) (string, error) { return shortName(typed, "section") }
+
+func shortName(typed, what string) (string, error) {
 	name := strings.TrimSpace(typed)
 	n := utf8.RuneCountInString(name)
 	if n == 0 || n > 60 || !utf8.ValidString(name) || strings.ContainsFunc(name, unicode.IsControl) {
-		return "", Refuse(400, "Give the workspace a name of 1 to 60 characters.")
+		return "", Refuse(400, "Give the "+what+" a name of 1 to 60 characters.")
 	}
 	return name, nil
 }
@@ -95,31 +100,8 @@ func (s *Store) Claim(ctx context.Context, userID, email string) error {
 	return err
 }
 
-// DesignSystemOf is what is stored, as it is. The renderer lays it over the plain one.
-func (s *Store) DesignSystemOf(ctx context.Context, scope Scope) (json.RawMessage, error) {
-	var values []byte
-	err := s.pool.QueryRow(ctx, `select coalesce((select values from design_system where workspace_id = $1), '{}')`, scope.workspaceID).Scan(&values)
-	return values, err
-}
-
 func (s *Store) MergeFieldsOf(ctx context.Context, scope Scope) (json.RawMessage, error) {
 	var fields []byte
 	err := s.pool.QueryRow(ctx, `select merge_fields from workspace where id = $1`, scope.workspaceID).Scan(&fields)
 	return fields, err
-}
-
-// Asset is an image of a workspace. They are uploaded from Milestone 3.
-type Asset struct {
-	ID            string
-	URL           string
-	Width, Height int
-	Alt           string
-}
-
-func (s *Store) AssetsOf(ctx context.Context, scope Scope) ([]Asset, error) {
-	rows, err := s.pool.Query(ctx, `select id, url, width, height, alt from asset where workspace_id = $1 order by created_at`, scope.workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[Asset])
 }

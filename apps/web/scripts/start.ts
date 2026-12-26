@@ -1,6 +1,7 @@
 // Starts the app as built by `pnpm build`: brings the database up to date, then runs the
 // renderer and the server together, and stops both when either stops.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
@@ -10,6 +11,8 @@ const env = {
   RENDERER_PORT: port,
   RENDERER_URL: `http://127.0.0.1:${port}`,
   BUILDER_DIR: `${app}dist/builder`,
+  // A folder that is not written out in full is meant beside the server's .env.
+  IMAGE_DIR: resolve(app, '../server', process.env.IMAGE_DIR || 'data/images'),
 };
 
 try {
