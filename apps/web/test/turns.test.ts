@@ -71,9 +71,11 @@ const draw = (who: Person, workspace: string, signal?: AbortSignal) => send(who,
 const pause = (ms = 500) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Answers whatever arrives until all of these are over. */
 async function answerAll<T>(requests: Promise<T>[]): Promise<T[]> {
-  let over = false;
-  const all = Promise.all(requests).finally(() => (over = true));
-  while (!over) {
+  const state = { over: false };
+  const all = Promise.all(requests);
+  const ended = () => (state.over = true);
+  void all.then(ended, ended);
+  while (!state.over) {
     for (const question of waiting.splice(0)) question.answer();
     await pause(20);
   }

@@ -21,9 +21,10 @@ async function meanwhile() {
 
 /** Waits for a query of the app to stand at a lock, or for its answer if it never does. */
 async function waitsOrAnswers(request: Promise<Response>): Promise<void> {
-  let answered = false;
-  void request.finally(() => (answered = true));
-  for (let tries = 0; tries < 200 && !answered; tries++) {
+  const state = { answered: false };
+  const ended = () => (state.answered = true);
+  void request.then(ended, ended);
+  for (let tries = 0; tries < 200 && !state.answered; tries++) {
     const [{ n }] = (await query<{ n: string }>(
       "select count(*) as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
     )) as [{ n: string }];
@@ -82,7 +83,8 @@ describe('the last owner', () => {
         const slug = await makeWorkspace(first, {});
         const id = await workspaceId(slug);
         await addAs(id, second, 'owner');
-        const answers = await Promise.all([act(first, slug, await rowOf(id, second)), act(second, slug, await rowOf(id, first))]);
+        const [firsts, seconds] = [await rowOf(id, first), await rowOf(id, second)];
+        const answers = await Promise.all([act(first, slug, seconds), act(second, slug, firsts)]);
         for (const answer of answers) expect(answer.status).toBeLessThan(500);
         expect(await owners(id)).toBeGreaterThan(0);
       }

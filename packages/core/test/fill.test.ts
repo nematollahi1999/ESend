@@ -116,11 +116,11 @@ describe('data that would fill more than memory', () => {
 
   it('takes a time that grows with the list, not with all else in the data as well', () => {
     const list = one('<!--tpl:each items item-->[[v:item.a]]<!--tpl:/each-->', z.object({ items: z.array(z.object({ a: z.string() })) }));
-    const data: Record<string, unknown> = { items: Array.from({ length: 20_000 }, () => ({ a: 'x' })) };
+    const wide: Record<string, unknown> = { items: Array.from({ length: 20_000 }, () => ({ a: 'x' })) };
     // Data may hold more than the template asks for.
-    for (let i = 0; i < 20_000; i++) data[`unused${i}`] = 1;
+    for (let i = 0; i < 20_000; i++) wide[`unused${i}`] = 1;
     const started = performance.now();
-    expect(fill(list, data).html).toHaveLength(20_000);
+    expect(fill(list, wide).html).toHaveLength(20_000);
     expect(performance.now() - started).toBeLessThan(5_000);
   });
 
