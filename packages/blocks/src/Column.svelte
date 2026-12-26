@@ -20,7 +20,9 @@
     class?: string;
   } = $props();
 
-  const row = widthsOf(useDesign()).columns;
+  const design = useDesign();
+  const row = widthsOf(design).columns;
+  const { base } = design.type;
 
   // Applies while the columns sit side by side. Stacked on a phone, text stays left.
   const ALIGN = { left: '', center: 'sm:text-center', right: 'sm:text-right' };
@@ -37,8 +39,8 @@
 </script>
 
 {@html mso`<td width="${pixels()}" align="${align}" valign="top">`}
-<!-- text-[16px] is the browser's own size, set again after the row's text-[0px]. -->
-<div class={['inline-block w-full align-top text-[16px] leading-[1.5]', most()]} style="max-width: {pixels()}px;">
+<!-- A size is set again after the row's text-[0px]. -->
+<div class={[`inline-block w-full align-top text-[${base.size}px] leading-[${base.line}]`, most()]} style="max-width: {pixels()}px;">
   <div class={['font-sans', ALIGN[align], className]}>{@render children?.()}</div>
 </div>
 {@html mso`</td>`}

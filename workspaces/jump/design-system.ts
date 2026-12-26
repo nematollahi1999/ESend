@@ -56,6 +56,7 @@ export const designSystem: DesignSystem = {
     code: ['Geist', 'monospace'],
   },
   type: {
+    base: { size: 16, line: 1.5 },
     h1: { size: 28, weight: 700 },
     h2: { size: 20, weight: 700 },
     h3: { size: 16, weight: 700 },

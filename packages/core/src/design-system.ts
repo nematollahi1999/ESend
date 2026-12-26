@@ -83,6 +83,8 @@ const running = z.strictObject({ size: fontSize, line });
 const label = z.strictObject({ size: fontSize, weight });
 
 const type = z.strictObject({
+  /** Text that sets no size of its own, such as what stands in a column. */
+  base: running,
   h1: heading,
   h2: heading,
   h3: heading,
@@ -194,6 +196,7 @@ export const defaultDesignSystem: DesignSystem = {
     code: ['Courier New', 'monospace'],
   },
   type: {
+    base: { size: 16, line: 1.5 },
     h1: { size: 28, weight: 700 },
     h2: { size: 20, weight: 700 },
     h3: { size: 16, weight: 700 },
