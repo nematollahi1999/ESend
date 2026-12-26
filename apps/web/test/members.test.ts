@@ -281,3 +281,21 @@ describe('the members of a workspace', () => {
     expect(await rows(elsewhere)).toEqual(before);
   });
 });
+
+describe('the size of a workspace', () => {
+  it('stops at 100 members', async () => {
+    const owner = await signUp('full');
+    const slug = await workspaceOf(owner, 'Full House');
+    await query(
+      "insert into member (workspace_id, email, role) select w.id, 'filler-' || n || '@example.com', 'editor' from workspace w, generate_series(1, 98) n where w.slug = $1",
+      [slug],
+    );
+    expect((await add(owner, slug, newAddress('hundredth'))).status).toBe(200);
+    const over = await add(owner, slug, newAddress('over'));
+    expect(over.status).toBe(409);
+    expect(await over.text()).toContain('100 members');
+    expect(await rows(slug)).toHaveLength(100);
+    // Adding someone already there still says so, and is no error.
+    expect((await add(owner, slug, 'filler-1@example.com')).status).toBe(200);
+  });
+});

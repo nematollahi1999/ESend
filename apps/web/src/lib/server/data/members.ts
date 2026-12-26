@@ -1,9 +1,12 @@
 // The people of a workspace. Only its owners see or change them.
 import { Refused } from '@mail/builder/operations';
-import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, count, eq, isNotNull } from 'drizzle-orm';
 import { requireOwner, type Scope } from '../access.ts';
 import { db } from '../db/index.ts';
-import { member, ROLES, type Role } from '../db/schema.ts';
+import { member, ROLES, workspace, type Role } from '../db/schema.ts';
+
+/** How many a workspace holds, joined or not, so that one cannot fill the database. */
+const MOST = 100;
 
 export interface Member {
   id: string;
@@ -44,12 +47,19 @@ export async function addMember(scope: Scope, typed: unknown, as: unknown): Prom
   requireOwner(scope);
   const email = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
   if (email.length > 254 || !ADDRESS.test(email)) throw new Refused(400, 'Enter an email address.');
-  const added = await db()
-    .insert(member)
-    .values({ workspaceId: scope.workspaceId, email, role: role(as) })
-    .onConflictDoNothing()
-    .returning({ id: member.id });
-  return { email, added: added.length > 0 };
+  const given = role(as);
+  const added = await db().transaction(async (tx) => {
+    // Locked, so that additions sent together cannot pass the limit.
+    await tx.select({ id: workspace.id }).from(workspace).where(eq(workspace.id, scope.workspaceId)).for('update');
+    const here = eq(member.workspaceId, scope.workspaceId);
+    const [already] = await tx.select({ id: member.id }).from(member).where(and(here, eq(member.email, email)));
+    if (already) return false;
+    const [before] = await tx.select({ total: count() }).from(member).where(here);
+    if (before!.total >= MOST) throw new Refused(409, `A workspace can have ${MOST} members.`);
+    await tx.insert(member).values({ workspaceId: scope.workspaceId, email, role: given });
+    return true;
+  });
+  return { email, added };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

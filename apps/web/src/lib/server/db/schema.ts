@@ -17,6 +17,8 @@ export const workspace = pgTable('workspace', {
   status: text('status').notNull().default('active'),
   /** The data this workspace's app can send, offered in the builder. PRD section 12 names no place for it. */
   mergeFields: jsonb('merge_fields').$type<MergeGroup[]>().notNull().default([]),
+  /** Who made it. It counts towards that account's limit, whoever owns it now. */
+  createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
   createdAt: at('created_at').notNull().defaultNow(),
 });
 

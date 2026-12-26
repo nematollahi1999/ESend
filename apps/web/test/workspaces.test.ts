@@ -95,3 +95,33 @@ describe('the start page', () => {
     expect(await owned(person.id)).toHaveLength(0);
   });
 });
+
+describe('what one account can create', () => {
+  /** A workspace that someone else made and added this person to as an owner. */
+  const givenTo = async (person: { id: string; email: string }, slug: string) => {
+    const [made] = await query<{ id: string }>('insert into workspace (slug, name) values ($1, $1) returning id', [slug]);
+    await query("insert into member (workspace_id, email, user_id, role) values ($1, $2, $3, 'owner')", [made!.id, person.email, person.id]);
+  };
+
+  it('is not used up by workspaces that others added them to', async () => {
+    const person = await signUp('crowded');
+    for (let n = 0; n < 20; n++) await givenTo(person, `given-${n}-${person.id.toLowerCase()}`);
+    expect((await create(person, 'Still Mine')).status).toBe(303);
+  });
+
+  it('stops at 20, also when the requests come at once, and leaving one frees no place', async () => {
+    const person = await signUp('greedy');
+    const made = await Promise.all(Array.from({ length: 25 }, (_, n) => create(person, `Burst ${n}`)));
+    expect(made.map((response) => response.status).toSorted()).toEqual([...Array<number>(20).fill(303), ...Array<number>(5).fill(409)]);
+    await query('delete from member where user_id = $1', [person.id]);
+    expect((await create(person, 'One More')).status).toBe(409);
+  });
+
+  it('refuses a name with a control character', async () => {
+    const person = await signUp('controls');
+    for (const name of ['Nul\u0000Name', 'Line\nName', 'Tab\tName']) {
+      expect((await create(person, name)).status).toBe(400);
+    }
+    expect(await owned(person.id)).toHaveLength(0);
+  });
+});

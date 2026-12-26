@@ -3,12 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { Refused } from '@mail/builder/operations';
 import { changeDesignSystem, defaultDesignSystem, type DesignSystem } from '@mail/core';
 import type { MergeGroup } from '@mail/core/workspace';
-import { and, asc, count, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
 import type { Scope } from '../access.ts';
 import { db } from '../db/index.ts';
 import { asset, designSystem, member, workspace, type Role } from '../db/schema.ts';
 
-/** How many an account may own, so that one cannot fill the database. */
+/** How many an account may create, so that one cannot fill the database. */
 const MOST = 20;
 
 export interface MyWorkspace {
@@ -39,17 +39,16 @@ function slugFor(name: string): string {
 
 export async function createWorkspace(person: { id: string; email: string }, typed: string): Promise<MyWorkspace> {
   const name = typed.trim();
-  if (!name || name.length > 60) throw new Refused(400, 'Give the workspace a name of 1 to 60 characters.');
-  const [owned] = await db()
-    .select({ total: count() })
-    .from(member)
-    .where(and(eq(member.userId, person.id), eq(member.role, 'owner')));
-  if (owned!.total >= MOST) throw new Refused(409, `An account can own ${MOST} workspaces.`);
+  if (!name || name.length > 60 || /\p{Cc}/u.test(name)) throw new Refused(400, 'Give the workspace a name of 1 to 60 characters.');
 
   const slug = slugFor(name);
   const values = changeDesignSystem(defaultDesignSystem, { brand: { name } });
   await db().transaction(async (tx) => {
-    const [made] = await tx.insert(workspace).values({ slug, name }).returning({ id: workspace.id });
+    // One at a time for each account, so that requests sent together cannot pass the limit.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${person.id}, 0))`);
+    const [before] = await tx.select({ total: count() }).from(workspace).where(eq(workspace.createdBy, person.id));
+    if (before!.total >= MOST) throw new Refused(409, `An account can create ${MOST} workspaces.`);
+    const [made] = await tx.insert(workspace).values({ slug, name, createdBy: person.id }).returning({ id: workspace.id });
     await tx.insert(member).values({ workspaceId: made!.id, userId: person.id, email: person.email.toLowerCase(), role: 'owner' });
     await tx.insert(designSystem).values({ workspaceId: made!.id, values });
   });
