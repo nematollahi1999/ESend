@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -202,14 +203,29 @@ func (s *Server) clientAddress(r *http.Request) string {
 	if s.config.ProxyHeader != "" {
 		values := strings.Split(strings.Join(r.Header.Values(s.config.ProxyHeader), ","), ",")
 		if last := strings.TrimSpace(values[len(values)-1]); last != "" {
-			return last
+			return counted(last)
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}
-	return host
+	return counted(host)
+}
+
+// One visitor has a whole network of IPv6 addresses, and could try from a new one each
+// time. So it is the network, the first 64 bits, that is counted.
+func counted(address string) string {
+	parsed, err := netip.ParseAddr(address)
+	if err != nil {
+		return address
+	}
+	parsed = parsed.Unmap()
+	if parsed.Is4() {
+		return parsed.String()
+	}
+	network, _ := parsed.Prefix(64)
+	return network.String()
 }
 
 const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; " +
