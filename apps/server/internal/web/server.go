@@ -38,15 +38,23 @@ type Server struct {
 	turns *limit.Turns
 	// The files of uploaded pictures.
 	files storage.Storage
+	// Where the pictures and icons that emails show are read from.
+	assets string
+	icons  string
 	// Looking through a picture takes memory, so only a few are looked through at once.
 	looking chan struct{}
 }
 
 func New(c config.Config, a *auth.Service, s *store.Store, r *render.Client, m *mail.Mailer, f storage.Storage) *Server {
-	return &Server{
+	server := &Server{
 		config: c, auth: a, store: s, render: r, mail: m, files: f,
+		assets: c.Origin + "/images/", icons: c.Origin + "/icons/",
 		tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), turns: limit.NewTurns(8), looking: make(chan struct{}, 2),
 	}
+	if store, ok := f.(published); ok && store.PublicBase() != "" {
+		server.assets = store.PublicBase()
+	}
+	return server
 }
 
 // Who may reach a route.

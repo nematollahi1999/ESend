@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const port = process.env.RENDERER_PORT || '3041';
-const env = {
+const env: NodeJS.ProcessEnv = {
   ...process.env,
   RENDERER_PORT: port,
   RENDERER_URL: `http://127.0.0.1:${port}`,
@@ -22,8 +22,11 @@ try {
   process.exit(1);
 }
 
+// The renderer holds no secrets, so it is not handed the server's.
+const rendererEnv = Object.fromEntries(['PATH', 'NODE_ENV', 'TZ', 'RENDERER_PORT'].flatMap((name) => (env[name] === undefined ? [] : [[name, env[name]]])));
+
 const running: ChildProcess[] = [
-  spawn(process.execPath, [`${app}dist/renderer/main.js`], { env, stdio: 'inherit' }),
+  spawn(process.execPath, [`${app}dist/renderer/main.js`], { env: rendererEnv, stdio: 'inherit' }),
   spawn(`${app}dist/server`, { env, stdio: 'inherit' }),
 ];
 const stop = () => running.forEach((child) => child.kill());

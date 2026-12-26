@@ -92,6 +92,11 @@ func serve(ctx context.Context) error {
 	mailer := mail.New(c.SMTP)
 	accounts := auth.New(pool, mailer, c.Origin)
 	app := web.New(c, accounts, store.New(pool), render.New(c.RendererURL), mailer, images)
+	publishing, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	if err := app.PublishIcons(publishing); err != nil {
+		logx.Problem("publishing the built-in icons, which emails will ask the app for", err)
+	}
 
 	go func() {
 		for {

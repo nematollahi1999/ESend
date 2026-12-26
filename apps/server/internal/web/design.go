@@ -13,7 +13,7 @@ const sectionLimit = 100_000
 
 // Where the pictures that a design names are served.
 func (s *Server) imageBases() map[string]string {
-	return map[string]string{"asset": s.config.Origin + "/images/", "icon": s.config.Origin + "/icons/"}
+	return map[string]string{"asset": s.assets, "icon": s.icons}
 }
 
 func (s *Server) designSystem(c *call) error {

@@ -193,6 +193,37 @@ func (s *Server) image(c *call) error {
 	return c.send(kind, "public, max-age=31536000, immutable", data)
 }
 
+// A store that anyone can read, at an address of its own.
+type published interface {
+	PublicBase() string
+	Publish(ctx context.Context, name, contentType string, data []byte) error
+}
+
+// PublishIcons puts the built-in icons beside the uploaded pictures where the store has a
+// public address, so that an email shows them without asking the app. Until all of them are
+// there, emails name the app's own. Call it before serving.
+func (s *Server) PublishIcons(ctx context.Context) error {
+	store, ok := s.files.(published)
+	if !ok || store.PublicBase() == "" {
+		return nil
+	}
+	icons, err := files.ReadDir("icons")
+	if err != nil {
+		return err
+	}
+	for _, icon := range icons {
+		data, err := files.ReadFile("icons/" + icon.Name())
+		if err != nil {
+			return err
+		}
+		if err := store.Publish(ctx, "icons/"+icon.Name(), "image/png", data); err != nil {
+			return err
+		}
+	}
+	s.icons = store.PublicBase() + "icons/"
+	return nil
+}
+
 var iconFile = regexp.MustCompile(`^[a-z-]+\.png$`)
 
 func (s *Server) icon(c *call) error {

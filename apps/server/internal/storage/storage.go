@@ -35,6 +35,9 @@ func Open(c Config) (Storage, error) {
 	if c.S3.Bucket != "" {
 		return NewS3(c.S3)
 	}
+	if c.S3.PublicURL != "" {
+		return nil, errors.New("S3_PUBLIC_URL needs S3_BUCKET")
+	}
 	if err := os.MkdirAll(c.Dir, 0o750); err != nil {
 		return nil, errors.New("IMAGE_DIR is not a folder that can be made")
 	}

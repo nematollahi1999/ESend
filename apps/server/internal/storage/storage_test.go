@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -98,11 +99,13 @@ func TestFolderKeepsFiles(t *testing.T) {
 }
 
 // Against a real store, where one is named: TEST_S3_ENDPOINT, TEST_S3_BUCKET (which
-// exists), TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY. It must check signatures.
+// exists), TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY, and if wanted
+// TEST_S3_REGION and TEST_S3_PREFIX. It must check signatures.
 func TestS3KeepsFiles(t *testing.T) {
 	config := S3Config{
-		Endpoint: os.Getenv("TEST_S3_ENDPOINT"), Bucket: os.Getenv("TEST_S3_BUCKET"), Region: "us-east-1",
-		KeyID: os.Getenv("TEST_S3_ACCESS_KEY_ID"), Secret: os.Getenv("TEST_S3_SECRET_ACCESS_KEY"),
+		Endpoint: os.Getenv("TEST_S3_ENDPOINT"), Bucket: os.Getenv("TEST_S3_BUCKET"), Region: cmp.Or(os.Getenv("TEST_S3_REGION"), "us-east-1"),
+		Prefix: os.Getenv("TEST_S3_PREFIX"),
+		KeyID:  os.Getenv("TEST_S3_ACCESS_KEY_ID"), Secret: os.Getenv("TEST_S3_SECRET_ACCESS_KEY"),
 	}
 	if config.Endpoint == "" {
 		t.Skip("set TEST_S3_ENDPOINT to try an S3-compatible store")

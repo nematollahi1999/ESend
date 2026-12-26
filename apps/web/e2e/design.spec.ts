@@ -320,6 +320,8 @@ test('uses a block style, a section, a logo and a picture in an email', async ({
   await page.getByLabel('Name of another logo').fill('White');
   await page.getByRole('button', { name: 'Add logo' }).click();
   await page.getByLabel('Logo white file').setInputFiles(picture('white.png', 90, 30));
+  // Saving before the upload has ended would leave the picture out.
+  await expect(page.getByRole('img', { name: 'Logo white now' })).toBeVisible();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Saved');
   await page.goto(`/builder#/${workspace}/welcome`);

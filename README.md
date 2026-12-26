@@ -52,22 +52,30 @@ million pixels, 100 of them or 50 MB in all. SVG and WebP are refused: not every
 is judged by what it holds and kept as it was sent, so what a camera wrote into it is still
 there.
 
-Each is served to anyone who has its address, `ORIGIN/images/<id>`, because whoever reads an
-email is signed in to nothing. So `ORIGIN` must be an address that readers of your emails can
-reach, and emails sent before it changes lose their pictures.
+Each is served to anyone who has its address, because whoever reads an email is signed in to
+nothing. Without a public address for the store (below) that is `ORIGIN/images/<id>`, so
+`ORIGIN` must be an address that readers of your emails can reach, and emails sent before it
+changes lose their pictures.
 
 They are kept in `apps/server/data/images`, or in the folder `IMAGE_DIR` names. To keep them
 in an S3-compatible store instead, set `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`,
 `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` (see `apps/server/.env.example`). Changing
-where they are kept does not move the pictures already there.
+where they are kept does not move the pictures already there. [Garage](https://garagehq.deuxfleurs.fr)
+is one such store.
+
+`S3_PREFIX` puts every file under a folder of its own, so that a bucket can be shared. Where
+anyone can read the bucket, set `S3_PUBLIC_URL` to the address: emails then name each picture
+there, `<S3_PUBLIC_URL>/<S3_PREFIX><id>`, and the built-in icons are copied there when the app
+starts. A deleted picture can stay readable for as long as a CDN keeps its copy.
 
 The icons for social links are drawn by `pnpm --filter @mail/web icons` and built into the
-server, at `ORIGIN/icons/<name>.png`.
+server, at `ORIGIN/icons/<name>.png`, and at the store's public address where it has one.
 
 `pnpm test:web` tests it. It needs `docker compose up -d` and, once,
 `pnpm --filter @mail/web exec playwright install chromium`. It empties the `mail_test`
 database. To run it against an S3-compatible store instead of a folder, set `TEST_S3_ENDPOINT`,
-`TEST_S3_BUCKET`, `TEST_S3_ACCESS_KEY_ID` and `TEST_S3_SECRET_ACCESS_KEY`.
+`TEST_S3_BUCKET`, `TEST_S3_ACCESS_KEY_ID` and `TEST_S3_SECRET_ACCESS_KEY`, and if the store
+wants them `TEST_S3_REGION` and `TEST_S3_PREFIX`.
 
 ## Command line
 

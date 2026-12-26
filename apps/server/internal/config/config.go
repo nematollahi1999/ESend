@@ -67,11 +67,13 @@ func Load() (Config, error) {
 		Images: storage.Config{
 			Dir: env("IMAGE_DIR", "data/images"),
 			S3: storage.S3Config{
-				Endpoint: os.Getenv("S3_ENDPOINT"),
-				Bucket:   os.Getenv("S3_BUCKET"),
-				Region:   env("S3_REGION", "us-east-1"),
-				KeyID:    os.Getenv("S3_ACCESS_KEY_ID"),
-				Secret:   os.Getenv("S3_SECRET_ACCESS_KEY"),
+				Endpoint:  os.Getenv("S3_ENDPOINT"),
+				Bucket:    os.Getenv("S3_BUCKET"),
+				Region:    env("S3_REGION", "us-east-1"),
+				KeyID:     os.Getenv("S3_ACCESS_KEY_ID"),
+				Secret:    os.Getenv("S3_SECRET_ACCESS_KEY"),
+				Prefix:    os.Getenv("S3_PREFIX"),
+				PublicURL: os.Getenv("S3_PUBLIC_URL"),
 			},
 		},
 	}

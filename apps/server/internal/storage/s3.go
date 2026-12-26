@@ -14,6 +14,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -26,7 +27,21 @@ type S3Config struct {
 	Region   string
 	KeyID    string
 	Secret   string
+	// What every key is put under, such as studio/, so that a bucket can be shared.
+	Prefix string
+	// Where anyone can read the bucket, such as https://cdn.example.com. Empty where the
+	// bucket is private and the app serves the pictures itself.
+	PublicURL string
 }
+
+// An email client is sent to the public address, so it is https and nothing but a place.
+var (
+	folders       = regexp.MustCompile(`^([A-Za-z0-9_-]+/)*$`)
+	publicAddress = regexp.MustCompile(`^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)*$`)
+)
+
+// What an id names never changes, so it can be kept for as long as anyone likes.
+const forEver = "public, max-age=31536000, immutable"
 
 type S3 struct {
 	config S3Config
@@ -44,6 +59,13 @@ func NewS3(c S3Config) (*S3, error) {
 	if err != nil || address.Host == "" || (address.Scheme != "http" && address.Scheme != "https") {
 		return nil, errors.New("S3_ENDPOINT is not an address, such as https://s3.eu-central-1.amazonaws.com")
 	}
+	if !folders.MatchString(c.Prefix) {
+		return nil, errors.New("S3_PREFIX is not folders each ending in a slash, such as studio/")
+	}
+	c.PublicURL = strings.TrimRight(c.PublicURL, "/")
+	if c.PublicURL != "" && !publicAddress.MatchString(c.PublicURL) {
+		return nil, errors.New("S3_PUBLIC_URL is not an https address, such as https://cdn.example.com")
+	}
 	return &S3{c, &http.Client{
 		Timeout: 30 * time.Second,
 		// A signed request is for the address it was signed for, and no other.
@@ -51,16 +73,25 @@ func NewS3(c S3Config) (*S3, error) {
 	}}, nil
 }
 
-func (s *S3) do(ctx context.Context, method, key, contentType string, data []byte) (*http.Response, error) {
-	if err := checked(key); err != nil {
-		return nil, err
+// PublicBase is what a key is added to for the address anyone can read it at. It is empty
+// where there is none.
+func (s *S3) PublicBase() string {
+	if s.config.PublicURL == "" {
+		return ""
 	}
-	request, err := http.NewRequestWithContext(ctx, method, s.config.Endpoint+"/"+s.config.Bucket+"/"+key, bytes.NewReader(data))
+	return s.config.PublicURL + "/" + s.config.Prefix
+}
+
+// do sends a request about one object. The name is one that was checked; headers come in
+// pairs.
+func (s *S3) do(ctx context.Context, method, name string, data []byte, headers ...string) (*http.Response, error) {
+	address := s.config.Endpoint + "/" + s.config.Bucket + "/" + s.config.Prefix + name
+	request, err := http.NewRequestWithContext(ctx, method, address, bytes.NewReader(data))
 	if err != nil {
 		return nil, err
 	}
-	if contentType != "" {
-		request.Header.Set("Content-Type", contentType)
+	for i := 0; i+1 < len(headers); i += 2 {
+		request.Header.Set(headers[i], headers[i+1])
 	}
 	sign(request, hashed(data), s.config, time.Now())
 	return s.http.Do(request)
@@ -77,7 +108,26 @@ func done(response *http.Response) error {
 }
 
 func (s *S3) Put(ctx context.Context, key, contentType string, data []byte) error {
-	response, err := s.do(ctx, http.MethodPut, key, contentType, data)
+	if err := checked(key); err != nil {
+		return err
+	}
+	return s.put(ctx, key, contentType, forEver, data)
+}
+
+// A file the app comes with, in a folder of its own: a plain name and an ending.
+var publishedName = regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9-]+\.[a-z]+$`)
+
+// Publish puts a file the app comes with where the public can read it. A later version can
+// write it anew, so it is not kept for ever.
+func (s *S3) Publish(ctx context.Context, name, contentType string, data []byte) error {
+	if !publishedName.MatchString(name) {
+		return errors.New("that is not a name to publish under")
+	}
+	return s.put(ctx, name, contentType, "public, max-age=2592000", data)
+}
+
+func (s *S3) put(ctx context.Context, name, contentType, caching string, data []byte) error {
+	response, err := s.do(ctx, http.MethodPut, name, data, "Content-Type", contentType, "Cache-Control", caching)
 	if err != nil {
 		return err
 	}
@@ -87,7 +137,10 @@ func (s *S3) Put(ctx context.Context, key, contentType string, data []byte) erro
 // Get tells a missing file by the status 404. AWS answers 403 instead to a key that may not
 // list the bucket, so the key needs that permission as well.
 func (s *S3) Get(ctx context.Context, key string) ([]byte, error) {
-	response, err := s.do(ctx, http.MethodGet, key, "", nil)
+	if err := checked(key); err != nil {
+		return nil, err
+	}
+	response, err := s.do(ctx, http.MethodGet, key, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +155,10 @@ func (s *S3) Get(ctx context.Context, key string) ([]byte, error) {
 }
 
 func (s *S3) Delete(ctx context.Context, key string) error {
-	response, err := s.do(ctx, http.MethodDelete, key, "", nil)
+	if err := checked(key); err != nil {
+		return err
+	}
+	response, err := s.do(ctx, http.MethodDelete, key, nil)
 	if err != nil {
 		return err
 	}

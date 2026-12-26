@@ -35,7 +35,9 @@ export const testEnv = (): NodeJS.ProcessEnv => ({
   IMAGE_DIR: `${app}dist/test-images`,
   S3_ENDPOINT: process.env.TEST_S3_ENDPOINT ?? '',
   S3_BUCKET: process.env.TEST_S3_BUCKET ?? '',
-  S3_REGION: 'us-east-1',
+  S3_REGION: process.env.TEST_S3_REGION ?? 'us-east-1',
+  S3_PREFIX: process.env.TEST_S3_PREFIX ?? '',
+  S3_PUBLIC_URL: '',
   S3_ACCESS_KEY_ID: process.env.TEST_S3_ACCESS_KEY_ID ?? '',
   S3_SECRET_ACCESS_KEY: process.env.TEST_S3_SECRET_ACCESS_KEY ?? '',
 });
