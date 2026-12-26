@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { ALIGNS, TONES, type CellAlign, type CellTone } from './table.ts';
+  import { useDesign } from './use-design.ts';
+
+  const design = useDesign();
 
   let {
     children,
@@ -25,7 +28,7 @@
   width={narrow ? '35%' : undefined}
   valign="top"
   align={align === 'left' ? undefined : align}
-  class={[narrow && 'w-[35%]', 'p-[10px] text-[12px]', TONES[tone], align !== 'left' && ALIGNS[align], line && 'border-t border-row-line']}
+  class={[narrow && 'w-[35%]', `p-[${design.components.table.cell}px] text-[${design.type.table.size}px]`, TONES[tone], align !== 'left' && ALIGNS[align], line && `border-t-[${design.shape.border.box}px] border-row-line`]}
   style={tone === 'label' ? undefined : 'word-break: break-word;'}>
   {#if href}<a {href} class="font-sans font-bold text-brand no-underline">{@render children?.()}</a>{:else}{@render children?.()}{/if}
 </td>

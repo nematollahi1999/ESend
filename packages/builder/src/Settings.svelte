@@ -152,8 +152,8 @@
             value={value(setting) as number}
             onchange={(event) => {
               const typed = Math.round(event.currentTarget.valueAsNumber);
-              const next = Number.isNaN(typed) ? setting.initial : Math.min(setting.max, Math.max(setting.min, typed));
-              event.currentTarget.value = String(next);
+              const next = Number.isNaN(typed) ? undefined : Math.min(setting.max, Math.max(setting.min, typed));
+              event.currentTarget.value = String(next ?? '');
               set(setting.key, next);
             }}
           />

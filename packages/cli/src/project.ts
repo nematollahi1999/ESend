@@ -4,16 +4,15 @@ import { REPLACEABLE } from '@mail/blocks/design/model';
 import {
   compile,
   createLoader,
-  defaultTheme,
+  defaultDesignSystem,
   parseWorkspace,
-  workspaceTheme,
   type Compiled,
   type Diagnostic,
   type DrawOptions,
   type LoadedTemplate,
   type Loader,
   type ParsedWorkspace,
-  type Theme,
+  type DesignSystem,
 } from '@mail/core';
 
 export interface Options {
@@ -44,12 +43,12 @@ const templatesIn = (dir: string) => folders(dir, ['template.svelte', 'design.js
 
 export const workspaceIds = (options: Options) => folders(workspacesDir(options), ['workspace.ts']);
 
-/** One app: what its workspace.ts says, and the look that follows from it. */
+/** One app: what its workspace.ts says. */
 export interface App {
   id: string;
   name: string;
   settings: ParsedWorkspace;
-  theme: Theme;
+  designSystem: DesignSystem;
   /** The app's own blocks, from its blocks/ folder. */
   components: NonNullable<DrawOptions['components']>;
 }
@@ -70,7 +69,7 @@ export async function openWorkspace(loader: Loader, options: Options, id: string
     }
     components[name] = (await loader.module(join(blocks, file))) as App['components'][string];
   }
-  return { id, name: settings.name, settings, theme: workspaceTheme(settings), components };
+  return { id, name: settings.name, settings, designSystem: settings.designSystem, components };
 }
 
 /** A template, and the app it is being built for. Without one it has the plain look. */
@@ -149,7 +148,7 @@ export async function buildTemplate(loader: Loader, entry: Entry): Promise<Build
   let template: LoadedTemplate | undefined;
   try {
     template = await loader.load(entry.folder, { components: entry.app?.components });
-    const compiled = await compile(template, entry.app?.theme ?? defaultTheme);
+    const compiled = await compile(template, entry.app?.designSystem ?? defaultDesignSystem);
     const ok = !compiled.diagnostics.some((d) => d.severity === 'error');
     return { ok, template, compiled, diagnostics: compiled.diagnostics };
   } catch (problem) {

@@ -1,17 +1,21 @@
 <script lang="ts">
   import Wordmark from './Wordmark.svelte';
-  import { useTheme } from './theme.ts';
+  import { useDesign } from './use-design.ts';
 
   // `title` replaces the brand name. `badge` is the label at the top right.
   let { title, badge }: { title?: string; badge?: string } = $props();
 
-  const theme = useTheme();
+  const design = useDesign();
+  const { brand, type, spacing, components } = design;
+  const space = spacing.header;
+  const corner = design.shape.radius.badge;
+  const line = design.shape.border.badge;
 </script>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="w-full">
   <tbody>
     <tr>
-      <td class="px-[35px] pt-[40px] pb-[30px] font-sans max-sm:px-[20px]">
+      <td class="px-[{space.x}px] pt-[{space.top}px] pb-[{space.bottom}px] font-sans max-sm:px-[{spacing.phoneX}px]">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="w-full">
           <tbody>
             <tr>
@@ -19,18 +23,18 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tbody>
                     <tr>
-                      {#if theme.logo}
+                      {#if brand.logo}
                         <!-- Decoration: the name stands beside it. -->
-                        <td valign="middle" class="pr-[12px]"><a href={theme.homeUrl}><img src={theme.logo.src} alt="" width={theme.logo.width} class="block border-0" style="width: {theme.logo.width}px;" /></a></td>
+                        <td valign="middle" class="pr-[{space.logoGap}px]"><a href={brand.homeUrl}><img src={brand.logo.src} alt="" width={brand.logo.width} class="block border-0" style="width: {brand.logo.width}px;" /></a></td>
                       {/if}
-                      <td valign="middle"><a href={theme.homeUrl} class="no-underline"><span class="font-sans text-[22px] leading-[40px] font-bold">{#if title}<span class="text-name">{title}</span>{:else}<Wordmark />{/if}</span></a></td>
+                      <td valign="middle"><a href={brand.homeUrl} class="no-underline"><span class="font-sans text-[{type.name.size}px] leading-[{type.name.line}] font-[{type.name.weight}]">{#if title}<span class="text-name">{title}</span>{:else}<Wordmark />{/if}</span></a></td>
                     </tr>
                   </tbody>
                 </table>
               </td>
               {#if badge}
-                <td align="right" valign="middle" class="pl-[12px]">
-                  <div class="inline-block rounded-[6px] border border-badge px-[12px] py-[4px] leading-none whitespace-nowrap"><span class="font-label text-[11px] font-medium text-badge">{badge}</span></div>
+                <td align="right" valign="middle" class="pl-[{space.badgeGap}px]">
+                  <div class="inline-block rounded-[{corner}px] border-[{line}px] border-badge px-[{components.badge.x}px] py-[{components.badge.y}px] leading-none whitespace-nowrap"><span class="font-label text-[{type.badge.size}px] font-[{type.badge.weight}] text-badge">{badge}</span></div>
                 </td>
               {/if}
             </tr>
@@ -38,9 +42,9 @@
         </table>
       </td>
     </tr>
-    {#if theme.divider}
+    {#if brand.divider}
       <tr>
-        <td align="left" class="px-[35px] pb-[30px] max-sm:px-[20px]"><img src={theme.divider.src} alt="" width={theme.divider.width} class="block border-0" style="width: 100%; max-width: {theme.divider.width}px; height: {theme.divider.height}px;" /></td>
+        <td align="left" class="px-[{space.x}px] pb-[{space.bottom}px] max-sm:px-[{spacing.phoneX}px]"><img src={brand.divider.src} alt="" width={brand.divider.width} class="block border-0" style="width: 100%; max-width: {brand.divider.width}px; height: {brand.divider.height}px;" /></td>
       </tr>
     {/if}
   </tbody>

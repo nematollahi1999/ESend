@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compile, createLoader, type Compiled, type Loader } from '@mail/core';
 import { starters } from '../../../workspaces/jump/starters.ts';
-import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';
 import { look } from './look.ts';
 
 const root = join(import.meta.dirname, '../../..');
@@ -28,9 +28,9 @@ beforeAll(async () => {
     mkdirSync(directory);
     writeFileSync(join(directory, 'design.json'), JSON.stringify(starter.design));
     writeFileSync(join(directory, 'sample.json'), JSON.stringify(starter.sample));
-    built.set(name, await compile(await loader.load(directory), jumpTheme));
+    built.set(name, await compile(await loader.load(directory), jumpDesign));
   }
-  for (const [name, directory] of Object.entries(coded)) built.set(name, await compile(await loader.load(directory), jumpTheme));
+  for (const [name, directory] of Object.entries(coded)) built.set(name, await compile(await loader.load(directory), jumpDesign));
 });
 afterAll(async () => {
   await loader.close();

@@ -11,7 +11,7 @@ const workspacesDir = join(temporary, 'workspaces');
 const templatesDir = join(workspacesDir, 'demo/templates');
 const workspaceFile = join(workspacesDir, 'demo/workspace.ts');
 const workspace = (colour: string, mergeFields: unknown[] = []) =>
-  `import { defineWorkspace } from '@mail/core/workspace';\nexport default defineWorkspace({ name: 'Demo', theme: { colors: { brand: '${colour}' } }, mergeFields: ${JSON.stringify(mergeFields)} });\n`;
+  `import { defineWorkspace } from '@mail/core/workspace';\nexport default defineWorkspace({ name: 'Demo', designSystem: { colors: { brand: '${colour}' } }, mergeFields: ${JSON.stringify(mergeFields)} });\n`;
 const options = { root, workspacesDir, templatesDir: join(temporary, 'shared'), outDir: join(temporary, 'dist'), log: () => {} };
 let server: Preview;
 let origin = '';
@@ -214,7 +214,7 @@ describe('workspaces', () => {
     await expect.poll(async () => (await loadDesign('welcome')).mergeFields, { timeout: 10_000 }).toEqual([{ name: 'Orders', fields: [field] }]);
   });
 
-  it('draws with the theme of the workspace, as it is now', async () => {
+  it('draws with the design system of the workspace, as it is now', async () => {
     const { design, sample } = await loadDesign('welcome');
     const colour = async () => (await send('POST', '/api/render', { name: 'welcome', design, sample })).body.html as string;
     expect(await colour()).toContain('#aa00aa');

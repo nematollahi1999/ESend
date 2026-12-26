@@ -8,7 +8,7 @@
     ".": "./src/index.ts",
     "./tokens": "./src/tokens/index.ts",
     "./schema": "./src/schema.ts",
-    "./theme": "./src/theme.ts",
+    "./design-system": "./src/design-system.ts",
     "./outlook": "./src/outlook.ts",
     "./html": "./src/html.ts",
     "./workspace": "./src/workspace.ts",

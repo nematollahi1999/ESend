@@ -16,7 +16,7 @@ const trouble: string[] = [];
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
   mkdirSync(templatesDir, { recursive: true });
-  for (const file of ['workspace.ts', 'theme.ts', 'starters.ts', 'merge-fields.ts']) {
+  for (const file of ['workspace.ts', 'design-system.ts', 'starters.ts', 'merge-fields.ts']) {
     cpSync(join(root, 'workspaces/jump', file), join(workspacesDir, 'jump', file));
   }
   mkdirSync(join(workspacesDir, 'plain'));

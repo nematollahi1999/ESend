@@ -1,13 +1,13 @@
 // What each block is, which settings it has and where it may go. The editor's side
 // panel and the validation on the server both read this, so they cannot disagree.
-import { CONTENT_WIDTH } from '../layout.ts';
-import type { BlockName, RowLayout, TableSource, Tone } from './types.ts';
+import type { BlockName, RowLayout, SpaceStep, TableSource, Tone } from './types.ts';
 
 /** `source`: the setting only matters for a table whose rows come from there. */
 export type Setting = { key: string; label: string; hint?: string; source?: TableSource } & (
   | { kind: 'rich' | 'plain' | 'link' | 'image' | 'condition' | 'list' | 'columns' | 'rows' | 'links' }
   | { kind: 'choice'; options: { value: string | number; label: string }[]; initial: string | number }
-  | { kind: 'number'; min: number; max: number; initial: number }
+  /** Left empty, the workspace's design system decides. */
+  | { kind: 'number'; min: number; max: number }
 );
 
 export interface BlockInfo {
@@ -16,6 +16,18 @@ export interface BlockInfo {
   description: string;
   settings: Setting[];
 }
+
+/** No design system gives a block more room than this. */
+const WIDEST = 900;
+
+export const SPACE_STEPS: Record<SpaceStep, string> = {
+  xs: 'Extra small',
+  s: 'Small',
+  m: 'Medium',
+  l: 'Large',
+  xl: 'Extra large',
+  xxl: 'Huge',
+};
 
 export const TONE_NAMES: Record<Tone, string> = {
   normal: 'Normal',
@@ -42,13 +54,11 @@ const ALIGN: Setting = {
   ],
 };
 
-export { CONTENT_WIDTH };
-
-export const ROW_LAYOUTS: Record<RowLayout, { label: string; widths: number[] }> = {
-  half: { label: 'Two equal columns', widths: [299, 299] },
-  'wide-left': { label: 'Wide left, narrow right', widths: [399, 199] },
-  'wide-right': { label: 'Narrow left, wide right', widths: [199, 399] },
-  thirds: { label: 'Three columns', widths: [199, 200, 199] },
+export const ROW_LAYOUTS: Record<RowLayout, { label: string; columns: number }> = {
+  half: { label: 'Two equal columns', columns: 2 },
+  'wide-left': { label: 'Wide left, narrow right', columns: 2 },
+  'wide-right': { label: 'Narrow left, wide right', columns: 2 },
+  thirds: { label: 'Three columns', columns: 3 },
 };
 
 export const BLOCKS: Record<BlockName, BlockInfo> = {
@@ -155,9 +165,8 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
         label: 'Width in classic Outlook (px)',
         kind: 'number',
         min: 80,
-        max: CONTENT_WIDTH,
-        initial: 200,
-        hint: 'Other email clients size the button to its label.',
+        max: 600,
+        hint: 'Other email clients size the button to its label. Leave empty for the usual width.',
       },
     ],
   },
@@ -168,7 +177,7 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
     settings: [
       { key: 'src', label: 'Image address', kind: 'image' },
       { key: 'alt', label: 'Description for people who cannot see it', kind: 'plain' },
-      { key: 'width', label: 'Width (px)', kind: 'number', min: 16, max: CONTENT_WIDTH, initial: CONTENT_WIDTH },
+      { key: 'width', label: 'Width (px)', kind: 'number', min: 16, max: WIDEST, hint: 'Leave empty to fill the space.' },
     ],
   },
   Divider: { label: 'Divider', group: 'content', description: 'A thin line.', settings: [] },
@@ -178,11 +187,11 @@ export const BLOCKS: Record<BlockName, BlockInfo> = {
     description: 'Empty space.',
     settings: [
       {
-        key: 'height',
+        key: 'size',
         label: 'Height',
         kind: 'choice',
-        initial: 16,
-        options: [8, 16, 24, 32, 40, 48].map((value) => ({ value, label: `${value}px` })),
+        initial: 's',
+        options: Object.entries(SPACE_STEPS).map(([value, label]) => ({ value, label })),
       },
     ],
   },

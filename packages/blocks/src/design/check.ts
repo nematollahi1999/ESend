@@ -87,7 +87,7 @@ export function checkDesign(design: Design): Problem[] {
       say(props.field && !fields.has(props.field) ? missing(props.field) : 'Choose the true/false field this condition uses.');
     }
     if (node.block === 'Row') {
-      const wanted = ROW_LAYOUTS[props.layout ?? 'half'].widths.length;
+      const wanted = ROW_LAYOUTS[props.layout ?? 'half'].columns;
       if (node.children?.length !== wanted) say(`These columns should be ${wanted} in number.`);
     }
 

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'cheerio';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultTheme, fill, type Loader } from '@mail/core';
+import { compile, createLoader, defaultDesignSystem, fill, type Loader } from '@mail/core';
 import {
   checkDesign,
   fieldsInUse,
@@ -62,7 +62,7 @@ async function build(value: unknown) {
   mkdirSync(directory);
   writeFileSync(join(directory, 'design.json'), JSON.stringify(value));
   writeFileSync(join(directory, 'sample.json'), JSON.stringify(sample));
-  const compiled = await compile(await loader.load(directory), defaultTheme);
+  const compiled = await compile(await loader.load(directory), defaultDesignSystem);
   expect(compiled.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const email = fill(compiled, sample);
   return { email, $: load(email.html) };
@@ -122,8 +122,8 @@ describe('a table typed by hand', () => {
     expect(style('$5')).toContain('text-align: center');
     expect(style('$50')).toContain('text-align: right');
     expect(style('$50')).toContain('monospace');
-    expect(style('Free')).toContain(defaultTheme.colors.brand);
-    expect(style('CPU')).toContain(defaultTheme.colors.muted);
+    expect(style('Free')).toContain(defaultDesignSystem.colors.brand);
+    expect(style('CPU')).toContain(defaultDesignSystem.colors.muted);
     expect(style('CPU')).toContain('width: 35%');
   });
 
@@ -152,7 +152,7 @@ describe('a table filled from a list', () => {
     mkdirSync(directory);
     writeFileSync(join(directory, 'design.json'), JSON.stringify(design(listed)));
     writeFileSync(join(directory, 'sample.json'), JSON.stringify(sample));
-    const compiled = await compile(await loader.load(directory), defaultTheme);
+    const compiled = await compile(await loader.load(directory), defaultDesignSystem);
     expect(compiled.html).toContain('<!--tpl:each lines item-->');
     expect(compiled.text).toContain('[[v:item.price]]');
   });

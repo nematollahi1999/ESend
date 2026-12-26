@@ -228,7 +228,7 @@ const reinstall: Starter = {
             ],
           },
         },
-        { block: 'Spacer', props: { height: 40 } },
+        { block: 'Spacer', props: { size: 'xl' } },
         { block: 'Button', props: { label: [t('Access Dashboard\u00a0 →')], link: { url: 'https://dash.operavps.com/' }, width: 220 } },
         needHelp,
       ),

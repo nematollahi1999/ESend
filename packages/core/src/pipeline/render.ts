@@ -1,11 +1,11 @@
 // Step 2: server rendering.
-import { THEME_KEY, type Theme } from '../theme.ts';
+import { DESIGN_KEY, type DesignSystem } from '../design-system.ts';
 import type { LoadedTemplate } from './load.ts';
 
-export function renderTemplate(template: LoadedTemplate, theme: Theme): string {
+export function renderTemplate(template: LoadedTemplate, design: DesignSystem): string {
   const { body } = template.render(template.component, {
     props: template.props,
-    context: new Map([[THEME_KEY, theme]]),
+    context: new Map([[DESIGN_KEY, design]]),
   });
   return body;
 }

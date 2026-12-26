@@ -129,7 +129,7 @@ export const STARTERS = {
               t('.'),
             ),
             { block: 'Button', props: { label: [t('Choose a new password')], link: { field: 'reset.url' }, width: 240 } },
-            { block: 'Spacer', props: { height: 16 } },
+            { block: 'Spacer', props: { size: 's' } },
             text('small', t('If the button does not work, copy this address into your browser: '), f('reset.url')),
             text('small', t('If you did not ask for this, you can ignore this email. Your password stays the same.')),
           ],

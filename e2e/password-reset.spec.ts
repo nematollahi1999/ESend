@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { compile, createLoader, fill } from '@mail/core';
-import { theme as jumpTheme } from '../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '..');
 let html = '';
@@ -10,7 +10,7 @@ let html = '';
 test.beforeAll(async () => {
   const loader = await createLoader(root);
   const template = await loader.load(join(root, 'workspaces/jump/templates/password-reset'));
-  html = fill(await compile(template, jumpTheme), template.sample).html;
+  html = fill(await compile(template, jumpDesign), template.sample).html;
   await loader.close();
 });
 

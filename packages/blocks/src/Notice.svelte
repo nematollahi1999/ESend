@@ -1,13 +1,22 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useDesign } from './use-design.ts';
+
+  const design = useDesign();
+  const notice = design.components.notice;
+  const { gap } = design.spacing;
+  const corner = design.shape.radius.notice;
+  const warning = design.shape.radius.warning;
+  const { small, caption } = design.type;
+  const plain = `rounded-[${corner}px] px-[${notice.x}px] py-[${notice.y}px] text-muted`;
 
   const BOXES = {
-    note: { space: 'mb-[30px]', box: 'rounded-[10px] bg-panel px-[20px] py-[16px] text-muted', align: 'left' },
-    tint: { space: '', box: 'rounded-[10px] bg-support px-[20px] py-[16px] text-muted', align: 'left' },
-    help: { space: 'mt-[30px]', box: 'rounded-[10px] bg-panel px-[20px] py-[16px] text-center text-muted', align: 'center' },
+    note: { space: `mb-[${gap.block}px]`, box: `${plain} bg-panel`, align: 'left' },
+    tint: { space: '', box: `${plain} bg-support`, align: 'left' },
+    help: { space: `mt-[${gap.block}px]`, box: `${plain} bg-panel text-center`, align: 'center' },
     danger: {
-      space: 'mb-[25px]',
-      box: 'rounded-tr-[12px] rounded-br-[12px] border border-l-4 border-danger-line border-l-danger bg-danger-surface px-[20px] py-[18px] text-danger-ink',
+      space: `mb-[${gap.table}px]`,
+      box: `rounded-tr-[${warning}px] rounded-br-[${warning}px] border-[${design.shape.border.box}px] border-l-[${notice.warningBar}px] border-danger-line border-l-danger bg-danger-surface px-[${notice.x}px] py-[${notice.warningY}px] text-danger-ink`,
       align: 'left',
     },
   } as const;
@@ -36,9 +45,9 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class={['w-full', BOXES[variant].space]}>
   <tbody>
     <tr>
-      <td align={BOXES[variant].align} class={['font-sans text-[13px] leading-[1.6]', BOXES[variant].box]}>
-        {#if title && variant === 'danger'}<strong class="mb-[4px] block text-[11px] tracking-[0.8px] text-danger">{title}</strong>{:else if title && variant === 'help'}<strong>{title}</strong>{' '}{:else if title}<strong>{title}</strong><br />{/if}{@render children?.()}{#if href && linkLabel}{' '}<a {href} class="text-brand underline">{linkLabel}</a>.{/if}
-        {#if extra || extraTitle}<div class={variant === 'tint' ? '' : 'pt-[20px]'}>{#if extraTitle}<strong>{extraTitle}</strong>{' '}{/if}{@render extra?.()}</div>{/if}
+      <td align={BOXES[variant].align} class={[`font-sans text-[${small.size}px] leading-[${small.line}]`, BOXES[variant].box]}>
+        {#if title && variant === 'danger'}<strong class="mb-[{notice.titleGap}px] block text-[{caption.size}px] tracking-[{notice.titleTracking}px] text-danger">{title}</strong>{:else if title && variant === 'help'}<strong>{title}</strong>{' '}{:else if title}<strong>{title}</strong><br />{/if}{@render children?.()}{#if href && linkLabel}{' '}<a {href} class="text-brand underline">{linkLabel}</a>.{/if}
+        {#if extra || extraTitle}<div class={variant === 'tint' ? '' : `pt-[${notice.paragraphGap}px]`}>{#if extraTitle}<strong>{extraTitle}</strong>{' '}{/if}{@render extra?.()}</div>{/if}
       </td>
     </tr>
   </tbody>

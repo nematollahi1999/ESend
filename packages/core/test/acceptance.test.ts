@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compile, createLoader, fill, type Loader } from '@mail/core';
-import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const fixtures = join(import.meta.dirname, 'fixtures');
@@ -20,20 +20,20 @@ const errors = (d: { severity: string; message: string }[]) =>
 
 describe('Phase 1 done when', () => {
   it('a template with class="flex" fails with a helpful message', async () => {
-    const result = await compile(await loader.load(join(fixtures, 'flex')), jumpTheme);
+    const result = await compile(await loader.load(join(fixtures, 'flex')), jumpDesign);
     const [message] = errors(result.diagnostics);
     expect(message).toContain('"flex"');
     expect(message).toContain('Row and Column');
   });
 
   it('an unknown field name fails the build and names the field', async () => {
-    const result = await compile(await loader.load(join(fixtures, 'unknown-field')), jumpTheme);
+    const result = await compile(await loader.load(join(fixtures, 'unknown-field')), jumpDesign);
     expect(errors(result.diagnostics).join('\n')).toContain('"nickname"');
   });
 
   it('the filled invoice is under 100 KB with 20 items', async () => {
     const template = await loader.load(join(root, 'workspaces/jump/templates/invoice'));
-    const compiled = await compile(template, jumpTheme);
+    const compiled = await compile(template, jumpDesign);
     expect(errors(compiled.diagnostics)).toEqual([]);
 
     const sample = template.sample as { items: unknown[] };

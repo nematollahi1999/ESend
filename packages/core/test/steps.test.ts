@@ -1,7 +1,7 @@
 // Each step of PRD section 7 on its own.
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createLoader, themeCss, type LoadedTemplate, type Loader } from '@mail/core';
+import { createLoader, designCss, type LoadedTemplate, type Loader } from '@mail/core';
 import { buildCss, flattenCss } from '../src/css/stylesheet.ts';
 import { checkClassRules, checkInlineStyles } from '../src/pipeline/check.ts';
 import { collectClasses } from '../src/pipeline/classes.ts';
@@ -13,7 +13,7 @@ import { renderTemplate } from '../src/pipeline/render.ts';
 import { splitCss } from '../src/pipeline/split.ts';
 import { toPlainText } from '../src/pipeline/text.ts';
 import { wrapDocument } from '../src/pipeline/wrap.ts';
-import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '../../..');
 let loader: Loader;
@@ -38,8 +38,8 @@ describe('1 load', () => {
 });
 
 describe('2 render', () => {
-  it('gives the blocks the theme', () => {
-    const html = renderTemplate(invoice, { ...jumpTheme, brandName: 'Another Name' });
+  it('gives the blocks the design system', () => {
+    const html = renderTemplate(invoice, { ...jumpDesign, brand: { ...jumpDesign.brand, name: 'Another Name' } });
     expect(html).toContain('Another Name');
   });
 });
@@ -53,10 +53,10 @@ describe('3 remove markers', () => {
 });
 
 describe('4 collect classes and build CSS', () => {
-  it('finds each class once and builds CSS with the theme', async () => {
+  it('finds each class once and builds CSS with the design system', async () => {
     const classes = collectClasses('<p class="a bg-brand"></p><p class="bg-brand"></p>');
     expect(classes).toEqual(['a', 'bg-brand']);
-    const css = await buildCss(classes, themeCss(jumpTheme));
+    const css = await buildCss(classes, designCss(jumpDesign));
     expect(css).toContain('--color-brand: #2bab89');
     expect(css).toContain('.bg-brand');
   });
@@ -143,7 +143,7 @@ describe('10 wrap', () => {
   it('sets language, direction, color-scheme and hidden preview text, all escaped', () => {
     const html = wrapDocument(
       { body: '<p>b</p>', title: 'A & B', preview: '<peek>', mediaCss: '', lang: 'fa', dir: 'rtl' },
-      jumpTheme,
+      jumpDesign,
     );
     expect(html).toMatch(/^<!DOCTYPE html>\n<html lang="fa" dir="rtl"/);
     expect(html).toContain('<meta name="color-scheme" content="light">');

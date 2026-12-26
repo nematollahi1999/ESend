@@ -4,10 +4,12 @@
   import { Cell, Column, Details, ItemList, Row, TableHead } from '../index.ts';
   import { isNarrow } from '../table.ts';
   import { If, v } from '@mail/core/tokens';
+  import { columnWidths, widthsOf } from '../layout.ts';
+  import { useDesign } from '../use-design.ts';
   import Self from './Node.svelte';
   import Placeholder from './Placeholder.svelte';
   import Rich from './Rich.svelte';
-  import { BLOCKS, ROW_LAYOUTS } from './registry.ts';
+  import { BLOCKS } from './registry.ts';
   import { joinPath, type Branch } from './tree.ts';
   import type { Link, NamedLink, Node, Words } from './types.ts';
   import { piecesOf } from './words.ts';
@@ -37,7 +39,9 @@
   const columns = () => (settings().columns ?? []).map((column) => ({ ...column, label: written(column.label) }));
   const headed = () => columns().some((column) => column.label);
 
-  const columnWidth = (i: number) => ROW_LAYOUTS[settings().layout ?? 'half'].widths[i] ?? 199;
+  const design = useDesign();
+  const room = widthsOf(design).columns;
+  const columnWidth = (i: number) => columnWidths(settings().layout ?? 'half', room)[i] ?? Math.floor(room / 3);
 
   // An unfinished block is left out. The build fails anyway, and the editor shows a
   // placeholder. A button with no link is still drawn there, so that it can be seen.
@@ -115,7 +119,7 @@
 {:else if node.block === 'Divider'}
   <block.Divider />
 {:else if node.block === 'Spacer'}
-  <block.Spacer height={settings().height} />
+  <block.Spacer height={design.spacing.scale[settings().size ?? 's']} />
 {:else if node.block === 'Table' && settings().source === 'list'}
   <ItemList title={written(settings().title) || undefined} items={settings().items!} columns={columns()} />
 {:else if node.block === 'Table'}

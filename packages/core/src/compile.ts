@@ -1,5 +1,5 @@
-// Template and theme in, email with tokens out. The steps are those of PRD section 7.
-import { themeCss, type Theme } from './theme.ts';
+// Template and design system in, email with tokens out. The steps are those of PRD section 7.
+import { changeDesignSystem, designCss, type DesignSystem } from './design-system.ts';
 import { error, unique, type Diagnostic } from './diagnostics.ts';
 import { toFields, type Fields } from './schema.ts';
 import { buildCss, flattenCss } from './css/stylesheet.ts';
@@ -27,12 +27,14 @@ export interface Compiled {
   diagnostics: Diagnostic[];
 }
 
-export async function compile(template: LoadedTemplate, theme: Theme): Promise<Compiled> {
+export async function compile(template: LoadedTemplate, designSystem: DesignSystem): Promise<Compiled> {
+  // Checked here as well as where it is read: its values are written into CSS and markup.
+  const design = changeDesignSystem(designSystem, undefined);
   const schema = toFields(template.schema);
-  const rendered = removeMarkerComments(renderTemplate(template, theme));
+  const rendered = removeMarkerComments(renderTemplate(template, design));
 
   const classes = collectClasses(rendered);
-  const flat = flattenCss(await buildCss(classes, themeCss(theme)));
+  const flat = flattenCss(await buildCss(classes, designCss(design)));
   const css = splitCss(flat.css);
 
   const classChecks = checkClassRules(css.rules, flat.initial);
@@ -44,7 +46,7 @@ export async function compile(template: LoadedTemplate, theme: Theme): Promise<C
   const body = renameClasses(resolved.html, media.renames).trim();
 
   const { subject, preview, lang = 'en', version = '' } = template.meta;
-  const html = wrapDocument({ body, title: subject, preview, mediaCss: media.css, lang, dir: 'ltr' }, theme);
+  const html = wrapDocument({ body, title: subject, preview, mediaCss: media.css, lang, dir: 'ltr' }, design);
   const text = toPlainText(body);
 
   const diagnostics = [

@@ -71,6 +71,9 @@ export type BlockName =
   | 'Notice'
   | 'Links';
 
+/** A step of the design system's spacing scale. */
+export type SpaceStep = 'xs' | 's' | 'm' | 'l' | 'xl' | 'xxl';
+
 export type RowLayout = 'half' | 'wide-left' | 'wide-right' | 'thirds';
 
 export interface Props {
@@ -84,7 +87,7 @@ export interface Props {
   src?: Link;
   alt?: Words;
   width?: number;
-  height?: number;
+  size?: SpaceStep;
   source?: TableSource;
   items?: string;
   columns?: TableColumn[];

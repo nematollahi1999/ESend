@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compile, createLoader, fill, type Compiled, type LoadedTemplate, type Loader } from '@mail/core';
-import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const directories = {
@@ -17,7 +17,7 @@ beforeAll(async () => {
   loader = await createLoader(root);
   for (const [name, directory] of Object.entries(directories)) {
     const template = await loader.load(directory);
-    built.set(name, { template, compiled: await compile(template, jumpTheme) });
+    built.set(name, { template, compiled: await compile(template, jumpDesign) });
   }
 });
 afterAll(() => loader.close());

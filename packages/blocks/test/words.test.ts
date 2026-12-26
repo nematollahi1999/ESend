@@ -3,7 +3,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultTheme, exportTemplate, fill, type Compiled, type Loader } from '@mail/core';
+import { compile, createLoader, defaultDesignSystem, exportTemplate, fill, type Compiled, type Loader } from '@mail/core';
 import { checkDesign, fieldsInUse, parseDesign, renameField, type Design, type Words } from '@mail/blocks/design/model';
 
 const root = join(import.meta.dirname, '../../..');
@@ -62,7 +62,7 @@ beforeAll(async () => {
   mkdirSync(directory);
   writeFileSync(join(directory, 'design.json'), JSON.stringify(design()));
   writeFileSync(join(directory, 'sample.json'), JSON.stringify(data));
-  compiled = await compile(await loader.load(directory), defaultTheme);
+  compiled = await compile(await loader.load(directory), defaultDesignSystem);
 });
 afterAll(async () => {
   await loader.close();

@@ -1,35 +1,7 @@
-// workspaces/<name>/workspace.ts: one app. Its look, the templates it shares with other
+// workspaces/<name>/workspace.ts: one app. Its design system, the templates it shares with other
 // apps, what "New template" offers it, and how its field names fill a shared template.
 import { z } from 'zod';
-import { defaultTheme, type Theme } from './theme.ts';
-
-const hex = z.string().regex(/^#[0-9a-f]{6}$/i, 'A colour is six hex digits, such as #2bab89.');
-const address = z.string().regex(/^https:\/\/\S+$/i, 'An address starts with https://.');
-const size = z.int().positive();
-
-const colors = z.strictObject(
-  Object.fromEntries(Object.keys(defaultTheme.colors).map((name) => [name, hex.optional()])) as Record<
-    keyof Theme['colors'],
-    z.ZodOptional<typeof hex>
-  >,
-);
-
-const theme = z.strictObject({
-  brandName: z.string().min(1).optional(),
-  logo: z.strictObject({ src: address, width: size, alt: z.string() }).optional(),
-  brandAccent: z.string().optional(),
-  homeUrl: address.optional(),
-  backdrop: address.optional(),
-  divider: z.strictObject({ src: address, width: size, height: size }).optional(),
-  footer: z
-    .strictObject({ lines: z.array(z.string()), social: z.array(z.strictObject({ label: z.string(), icon: address, url: address })) })
-    .optional(),
-  colors: colors.optional(),
-  fontFamily: z.string().min(1).optional(),
-  monoFontFamily: z.string().min(1).optional(),
-  labelFontFamily: z.string().min(1).optional(),
-  radius: z.int().min(0).optional(),
-});
+import { changeDesignSystem, defaultDesignSystem, DesignSystemError, type DesignSystem, type DesignSystemChanges } from './design-system.ts';
 
 const mapping = z.record(z.string(), z.union([z.string(), z.strictObject({ condition: z.string() })]));
 const targets = z.strictObject({ whmcs: mapping.optional(), handlebars: mapping.optional(), liquid: mapping.optional() });
@@ -71,7 +43,8 @@ const mergeGroup = z.strictObject({ name: z.string().min(1), fields: z.array(mer
 
 const workspace = z.strictObject({
   name: z.string().min(1),
-  theme: theme.default({}),
+  /** What differs from the plain design system. It is checked once it is laid over it. */
+  designSystem: z.record(z.string(), z.unknown()).default({}),
   /** Names of templates in templates/ that this app also uses. */
   shared: z.array(z.string()).default([]),
   starters: z.record(z.string(), starter).default({}),
@@ -97,25 +70,28 @@ const workspace = z.strictObject({
 export type Mapping = z.infer<typeof mapping>;
 
 /** A workspace as it is written in workspace.ts. Only the name is needed. */
-export type Workspace = Omit<z.input<typeof workspace>, 'theme' | 'starters'> & {
-  theme?: Partial<Omit<Theme, 'colors'>> & { colors?: Partial<Theme['colors']> };
+export type Workspace = Omit<z.input<typeof workspace>, 'designSystem' | 'starters'> & {
+  designSystem?: DesignSystemChanges;
   starters?: Record<string, { label: string; about?: string; design: object; sample: Record<string, unknown> }>;
 };
-export type ParsedWorkspace = z.output<typeof workspace>;
+/** As it is read: the design system is complete. */
+export type ParsedWorkspace = Omit<z.output<typeof workspace>, 'designSystem'> & { designSystem: DesignSystem };
 export type MergeField = z.infer<typeof mergeField>;
 export type MergeGroup = z.infer<typeof mergeGroup>;
 
 export const defineWorkspace = (value: Workspace): Workspace => value;
 
 export function parseWorkspace(value: unknown, name: string): ParsedWorkspace {
+  const invalid = (problems: string) => new Error(`workspaces/${name}/workspace.ts is not valid. ${problems}`);
   const parsed = workspace.safeParse(value);
-  if (parsed.success) return parsed.data;
-  const problems = parsed.error.issues.map((i) => `"${i.path.join('.') || 'default export'}": ${i.message}`);
-  throw new Error(`workspaces/${name}/workspace.ts is not valid. ${problems.join('; ')}`);
-}
-
-/** The plain theme, with what the workspace changes. Its name is the brand until it says otherwise. */
-export function workspaceTheme(value: ParsedWorkspace): Theme {
-  const { colors: changed, ...rest } = value.theme;
-  return { ...defaultTheme, brandName: value.name, ...rest, colors: { ...defaultTheme.colors, ...changed } } as Theme;
+  if (!parsed.success) {
+    throw invalid(parsed.error.issues.map((i) => `"${i.path.join('.') || 'default export'}": ${i.message}`).join('; '));
+  }
+  // The workspace's name is the brand until its design system says otherwise.
+  const plain = { ...defaultDesignSystem, brand: { name: parsed.data.name } };
+  try {
+    return { ...parsed.data, designSystem: changeDesignSystem(plain, parsed.data.designSystem) };
+  } catch (problem) {
+    throw problem instanceof DesignSystemError ? invalid(problem.message) : problem;
+  }
 }

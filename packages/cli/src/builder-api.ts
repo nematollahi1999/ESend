@@ -5,7 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { checkDesign, parseDesign, STARTERS, upgradeDesign, type StarterName } from '@mail/blocks/design/model';
 import { bundle, type Bundle } from '@mail/builder/bundle';
-import { compile, defaultTheme, fill, type Loader } from '@mail/core';
+import { compile, defaultDesignSystem, fill, type Loader } from '@mail/core';
 import { writeExport, TARGETS } from './commands/export.ts';
 import { isVisual, openWorkspace, ownFolder, templatesOf, workspaceIds, type App, type Entry, type Options } from './project.ts';
 
@@ -194,7 +194,7 @@ export function builderApi(loader: Loader, options: Options) {
     const data = object(sample, 'sample');
     const checked = parsed(design);
     const template = await loader.design(String(name), checked, data, { marks: true, components: app?.components });
-    const compiled = await compile(template, app?.theme ?? defaultTheme);
+    const compiled = await compile(template, app?.designSystem ?? defaultDesignSystem);
     const problems = checkDesign(checked);
     let email: { html: string; text: string; subject: string; preview: string } = compiled;
     try {

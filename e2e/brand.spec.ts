@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { compile, createLoader, fill, type Loader } from '@mail/core';
 import { stubImages } from './images.ts';
 import { starters } from '../workspaces/jump/starters.ts';
-import { theme as jumpTheme } from '../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '..');
 const NAMES = ['otp', 'invoice-created', 'reinstall'] as const;
@@ -21,7 +21,7 @@ test.beforeAll(async () => {
     const template = await loader.design(name, design, sample);
     // The reinstall email also shows its warning, so that every box is measured.
     const data = name === 'reinstall' ? { ...template.sample as object, is_admin_user: true } : template.sample;
-    html[name] = fill(await compile(template, jumpTheme), data).html;
+    html[name] = fill(await compile(template, jumpDesign), data).html;
   }
   await loader.close();
 });

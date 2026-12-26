@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile, createLoader, defaultTheme, fill, parseWorkspace, type Loader, type MergeField } from '@mail/core';
+import { compile, createLoader, defaultDesignSystem, fill, parseWorkspace, type Loader, type MergeField } from '@mail/core';
 import { whmcsMergeFields } from '@mail/core/catalogs/whmcs';
 import { designSchema, fieldsInUse, parseDesign, STARTERS, withMergeField, type Design, type DesignField } from '@mail/blocks/design/model';
 import jump from '../../../workspaces/jump/workspace.ts';
@@ -58,7 +58,7 @@ describe('Jump’s merge fields', () => {
     mkdirSync(directory);
     writeFileSync(join(directory, 'design.json'), JSON.stringify(design));
     writeFileSync(join(directory, 'sample.json'), JSON.stringify(sample));
-    const compiled = await compile(await loader.load(directory), defaultTheme);
+    const compiled = await compile(await loader.load(directory), defaultDesignSystem);
     expect(compiled.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
     expect(designSchema(parseDesign(design).fields).safeParse(sample).error).toBeUndefined();
     expect(fill(compiled, sample).text).toContain('srv1042.example.com');

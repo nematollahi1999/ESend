@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compile, createLoader, fill, type Loader } from '@mail/core';
 import { fieldsInUse, renameField, type Design } from '@mail/blocks/design/model';
 import { starters } from '../../../workspaces/jump/starters.ts';
-import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const temporary = mkdtempSync(join(import.meta.dirname, '.tmp-'));
@@ -26,7 +26,7 @@ async function build(name: Name) {
   writeFileSync(join(directory, 'design.json'), JSON.stringify(starters[name].design));
   writeFileSync(join(directory, 'sample.json'), JSON.stringify(starters[name].sample));
   const template = await loader.load(directory);
-  return { template, compiled: await compile(template, jumpTheme) };
+  return { template, compiled: await compile(template, jumpDesign) };
 }
 
 const MERGE_FIELDS: Record<Name, string[]> = {

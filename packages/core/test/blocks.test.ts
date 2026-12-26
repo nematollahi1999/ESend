@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compile, createLoader, type Loader } from '@mail/core';
-import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '../../..');
 // Inside the repository, so that imports resolve.
@@ -29,7 +29,7 @@ async function build(markup: string, extra = '') {
   writeFileSync(join(directory, 'schema.ts'), `import { z } from '@mail/core/schema';\nexport default z.object({});\n`);
   writeFileSync(join(directory, 'meta.ts'), `export default { version: '1.0.0', title: 't', subject: 's', preview: 'p' };\n`);
   writeFileSync(join(directory, 'sample.json'), '{}');
-  return compile(await loader.load(directory), jumpTheme);
+  return compile(await loader.load(directory), jumpDesign);
 }
 
 describe('blocks', () => {

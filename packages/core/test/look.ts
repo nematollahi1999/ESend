@@ -20,7 +20,7 @@ function classRules(css: string) {
 export function look(html: string): string {
   const $ = load(html);
   const { byClass, others } = classRules($('style').text());
-  const out: string[] = [...others.toSorted()];
+  const out: string[] = others.toSorted();
   type AnyNode = ReturnType<ReturnType<typeof load>['root']>[number]['children'][number];
   const walk = (nodes: AnyNode[], depth: number) => {
     for (const node of nodes) {

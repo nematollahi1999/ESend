@@ -1,6 +1,6 @@
 // Step 10: the full HTML document.
 import { escapeHtml } from '../html.ts';
-import type { Theme } from '../theme.ts';
+import type { DesignSystem } from '../design-system.ts';
 
 export interface Document {
   body: string;
@@ -12,7 +12,7 @@ export interface Document {
   dir: 'ltr' | 'rtl';
 }
 
-export function wrapDocument(document: Document, theme: Theme): string {
+export function wrapDocument(document: Document, design: DesignSystem): string {
   const { body, title, preview, mediaCss, lang, dir } = document;
   const style = mediaCss ? `\n<style>\n${mediaCss}\n</style>` : '';
   return `<!DOCTYPE html>
@@ -24,7 +24,7 @@ export function wrapDocument(document: Document, theme: Theme): string {
 <meta name="supported-color-schemes" content="light">
 <title>${escapeHtml(title)}</title>${style}
 </head>
-<body bgcolor="${theme.colors.page}" style="margin: 0; padding: 0; background-color: ${theme.colors.page};">
+<body bgcolor="${design.colors.page}" style="margin: 0; padding: 0; background-color: ${design.colors.page};">
 <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">${escapeHtml(preview)}</div>
 ${body}
 </body>

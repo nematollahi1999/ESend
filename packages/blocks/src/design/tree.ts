@@ -92,7 +92,7 @@ export function newNode(block: BlockName, fields: DesignField[] = []): Node {
     Text: { text: text('Write your text here.') },
     Button: { label: text('Button') },
     Image: { alt: '' },
-    Spacer: { height: 16 },
+    Spacer: { size: 's' },
     Row: { layout: 'half' },
     If: flag ? { field: flag.name } : {},
     Table: {
@@ -236,7 +236,7 @@ export function duplicate(root: Node, path: string): { root: Node; path: string 
 export function setLayout(root: Node, path: string, layout: RowLayout): Node {
   const copy = structuredClone(root);
   const row = nodeAt(copy, path)!;
-  const wanted = ROW_LAYOUTS[layout].widths.length;
+  const wanted = ROW_LAYOUTS[layout].columns;
   const columns = (row.children ??= []);
   while (columns.length < wanted) columns.push(newNode('Column'));
   const extra = columns.splice(wanted);

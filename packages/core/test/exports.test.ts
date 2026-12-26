@@ -11,7 +11,7 @@ import {
 import { normalizeHtml, normalizeText } from './normalize.ts';
 import { BUILD_TIMEOUT, buildSmarty, renderSmarty } from './smarty.ts';
 import { starters } from '../../../workspaces/jump/starters.ts';
-import { theme as jumpTheme } from '../../../workspaces/jump/theme.ts';
+import { designSystem as jumpDesign } from '../../../workspaces/jump/design-system.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const fixture = (name: string) => join(import.meta.dirname, 'fixtures', name);
@@ -78,7 +78,7 @@ beforeAll(async () => {
     ...designs.map((name) => [name, () => loader.design(name, starters[name].design, starters[name].sample)] as const),
   ];
   for (const [name, load] of loaded) {
-    const result = await compile(await load(), jumpTheme);
+    const result = await compile(await load(), jumpDesign);
     expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
     compiled.set(name, result);
   }

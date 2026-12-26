@@ -1,5 +1,5 @@
 // Each app has its own look, blocks and templates. PRD Phase 3: "Changing one colour in
-// a theme changes every template in that workspace and no other."
+// a design system changes every template in that workspace and no other."
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -51,17 +51,17 @@ describe('a workspace with only a name', () => {
   });
 });
 
-describe('a theme', () => {
+describe('a design system', () => {
   it('changes every template of its workspace and no other', async () => {
     for (const id of ['one', 'two']) {
-      workspace(id, { name: id, theme: { colors: { brand: '#111111' } } });
+      workspace(id, { name: id, designSystem: { colors: { brand: '#111111' } } });
       own(id, 'first');
       own(id, 'second');
     }
     expect(await build(options, [])).toBe(0);
     const before = built('two/first');
 
-    workspace('one', { name: 'one', theme: { colors: { brand: '#ee0000' } } });
+    workspace('one', { name: 'one', designSystem: { colors: { brand: '#ee0000' } } });
     expect(await build(options, [])).toBe(0);
     for (const name of ['one/first', 'one/second']) {
       expect(built(name)).toContain('#ee0000');
@@ -72,8 +72,8 @@ describe('a theme', () => {
 
   it('reaches a shared template once for each workspace that uses it', async () => {
     visual(join(templatesDir, 'notice'));
-    workspace('one', { name: 'one', theme: { colors: { brand: '#111111' } }, shared: ['notice'] });
-    workspace('two', { name: 'two', theme: { colors: { brand: '#222222' } }, shared: ['notice'] });
+    workspace('one', { name: 'one', designSystem: { colors: { brand: '#111111' } }, shared: ['notice'] });
+    workspace('two', { name: 'two', designSystem: { colors: { brand: '#222222' } }, shared: ['notice'] });
     expect(await build(options, ['notice'])).toBe(0);
     expect(built('one/notice')).toContain('#111111');
     expect(built('two/notice')).toContain('#222222');
@@ -81,10 +81,10 @@ describe('a theme', () => {
   });
 
   it.each([
-    [{ name: 'x', theme: { colors: { brand: 'red' } } }, 'theme.colors.brand'],
-    [{ name: 'x', theme: { colors: { brnd: '#000000' } } }, 'brnd'],
-    [{ name: 'x', theme: { colour: {} } }, 'colour'],
-    [{ theme: {} }, 'name'],
+    [{ name: 'x', designSystem: { colors: { brand: 'red' } } }, 'designSystem.colors.brand'],
+    [{ name: 'x', designSystem: { colors: { brnd: '#000000' } } }, 'brnd'],
+    [{ name: 'x', designSystem: { colour: {} } }, 'colour'],
+    [{ designSystem: {} }, 'name'],
   ])('refuses %j and names the key', async (settings, key) => {
     workspace('bad', settings);
     own('bad', 'welcome');
