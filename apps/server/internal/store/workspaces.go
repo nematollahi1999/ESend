@@ -107,3 +107,19 @@ func (s *Store) MergeFieldsOf(ctx context.Context, scope Scope) (json.RawMessage
 	err := s.pool.QueryRow(ctx, `select merge_fields from workspace where id = $1`, scope.workspaceID).Scan(&fields)
 	return fields, err
 }
+
+// Asset is an image of a workspace. They are uploaded from Milestone 3.
+type Asset struct {
+	ID            string
+	URL           string
+	Width, Height int
+	Alt           string
+}
+
+func (s *Store) AssetsOf(ctx context.Context, scope Scope) ([]Asset, error) {
+	rows, err := s.pool.Query(ctx, `select id, url, width, height, alt from asset where workspace_id = $1 order by created_at`, scope.workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Asset])
+}

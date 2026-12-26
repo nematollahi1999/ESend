@@ -17,7 +17,7 @@ Needs [Node.js](https://nodejs.org) 26, [pnpm](https://pnpm.io) 12,
 ```sh
 nvm install                        # reads .nvmrc
 pnpm install
-docker compose up -d               # PostgreSQL, and Mailpit to catch the emails
+docker compose up -d --wait        # PostgreSQL, and Mailpit to catch the emails
 cp apps/server/.env.example apps/server/.env
 pnpm --filter @mail/web build
 pnpm --filter @mail/web start      # http://localhost:3040
