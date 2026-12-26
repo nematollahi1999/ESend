@@ -69,3 +69,17 @@ describe('schemas', () => {
     expect(() => toFields(z.object({ tags: z.array(z.string()) }))).toThrow(/list must hold objects/);
   });
 });
+
+describe('a large email', () => {
+  // The renderer of the web app serves everyone on one thread. A design of the size the
+  // server accepts must not hold it for minutes: each token is looked up among all the
+  // attributes of the email.
+  it('is checked in a time that grows with its size, not with its square', () => {
+    const html = '<a href="https://x.test/">[[v:name]]</a>'.repeat(20_000);
+    const started = performance.now();
+    expect(check(html)).toBe('');
+    expect(check('<a href="[[v:name]]">x</a>' + html)).toContain('field.url()');
+    expect(check(html + '<a style="[[v:name]]">x</a>')).toContain('style attribute');
+    expect(performance.now() - started).toBeLessThan(5_000);
+  });
+});

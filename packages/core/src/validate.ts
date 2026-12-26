@@ -40,6 +40,22 @@ function attributes(html: string): Attribute[] {
   return found;
 }
 
+/**
+ * The attribute a place is inside, if any. They come in the order of the text and never
+ * overlap, so they are halved: an email of many tokens has as many attributes.
+ */
+function attributeAt(attrs: Attribute[], at: number): Attribute | undefined {
+  let low = 0;
+  let high = attrs.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (attrs[middle]!.start <= at) low = middle + 1;
+    else high = middle;
+  }
+  const last = attrs[low - 1];
+  return last && at < last.end ? last : undefined;
+}
+
 const outlookBlocks = (html: string) =>
   [...html.matchAll(/<!--\[if (?![^\]]*!mso)[^\]]*\]>([\s\S]*?)<!\[endif\]-->/g)].map((m) => ({
     start: m.index,
@@ -108,7 +124,7 @@ export function validateTokens(fields: Fields, sources: Sources): Diagnostic[] {
       if (field.type === 'html' && outlook.some((b) => at > b.start && at < b.end)) {
         fail(`"${name}" is an HTML field and cannot be used inside Outlook markup.`);
       }
-      const attr = attrs.find((a) => at >= a.start && at < a.end);
+      const attr = attributeAt(attrs, at);
       if (!attr) return;
       if (field.type === 'html') fail(`"${name}" is an HTML field and cannot be used inside an attribute.`);
       if (attr.name === 'style') fail(`"${name}" cannot be used inside a style attribute.`);
