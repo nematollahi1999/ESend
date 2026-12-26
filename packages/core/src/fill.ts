@@ -110,18 +110,21 @@ function render(nodes: Node[], fields: Fields, data: Data, mode: Mode): string {
     if ((filled += part.length) > MOST_FILLED) throw new FillError([{ path: '(data)', problem: 'makes an email that is too large' }]);
     return part;
   };
-  const walk = (list: Node[], scope: Scope, values: Data): string =>
+  // The entry that each loop is on is kept beside the data rather than copied into it:
+  // data may hold much that no template asks for, and a list many entries.
+  const walk = (list: Node[], scope: Scope, entries: ReadonlyMap<string, unknown>): string =>
     list
       .map((node) => {
         if (node.kind === 'text') return write(node.text);
         const name = node.kind === 'value' ? node.name : node.kind === 'if' ? node.field : node.items;
-        const value = name.split('.').reduce<unknown>(own, values);
-        if (node.kind === 'if') return walk(value === true ? node.whenTrue : node.otherwise, scope, values);
+        const [first = '', ...rest] = name.split('.');
+        const value = rest.reduce<unknown>(own, entries.has(first) ? entries.get(first) : own(data, first));
+        if (node.kind === 'if') return walk(value === true ? node.whenTrue : node.otherwise, scope, entries);
         if (node.kind === 'each') {
           const field = lookupField(fields, scope, name);
           const inner = new Map([...scope, [node.as, field?.type === 'list' ? field.fields : {}]]);
           return (Array.isArray(value) ? value : [])
-            .map((item) => walk(node.body, inner, { ...values, [node.as]: item }))
+            .map((item) => walk(node.body, inner, new Map([...entries, [node.as, item]])))
             .join('');
         }
         const string = typeof value === 'string' ? value : '';
@@ -130,5 +133,5 @@ function render(nodes: Node[], fields: Fields, data: Data, mode: Mode): string {
         return write(isHtml ? toPlainText(string) : string);
       })
       .join('');
-  return walk(nodes, new Map(), data);
+  return walk(nodes, new Map(), new Map());
 }
