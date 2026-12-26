@@ -1,5 +1,6 @@
 <!-- Saved styles of single blocks, such as a second kind of button. -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { BLOCKS, builtInStyles, STYLABLE, type BlockName } from '@mail/blocks/design/model';
   import type { SavedStyle } from '@mail/core/variants';
   import Icon from '../Icon.svelte';
@@ -7,7 +8,7 @@
   import type { Draft } from './draft.svelte.ts';
   import { focusFirst } from './focus.ts';
   import { designValues } from './paths.ts';
-  import { stylePaths, styleWith } from './styles.ts';
+  import { stylePaths, styleWith, type Setup } from './styles.ts';
   import { getIn, slugOf } from './values.ts';
 
   let { draft, onfocus }: { draft: Draft; onfocus: (focus?: { block: BlockName; name: string }) => void } = $props();
@@ -23,13 +24,29 @@
   const key = (style: SavedStyle) => `${style.block} ${style.name}`;
   const index = $derived(draft.variants.findIndex((style) => key(style) === open));
   const current = $derived(draft.variants[index]);
+  // What the workspace shows decides which values have anything to change.
+  const setup = $derived<Setup>({
+    social: (getIn(current?.style, 'components.social.style') ?? draft.system.components.social.style) as Setup['social'],
+    mark: !draft.system.brand.logo ? 'name' : draft.system.brand.lockup === 'logo' ? 'logo' : 'both',
+  });
   const fields = $derived(
     current
-      ? stylePaths(current.block as BlockName, current.base ?? builtInStyles(current.block as BlockName)[0]?.value).map(
+      ? stylePaths(current.block as BlockName, current.base ?? builtInStyles(current.block as BlockName)[0]?.value, setup).map(
           (path) => designValues().find((info) => info.path === path)!,
         )
       : [],
   );
+
+  // A wrong value in a style that is closed opens it, so that it can be gone to.
+  $effect(() => {
+    const wanted = draft.wanted;
+    if (!wanted) return;
+    untrack(() => {
+      const at = /^variants\.(\d+)/.exec(wanted.path ?? [...draft.problems.keys()].find((path) => path.startsWith('variants.')) ?? '');
+      const style = at && draft.variants[Number(at[1])];
+      if (style) open = key(style);
+    });
+  });
 
   $effect(() => {
     onfocus(current ? { block: current.block as BlockName, name: current.name } : undefined);
@@ -90,8 +107,8 @@
   {/if}
 
   {#if current}
-    <div class="style-editor card-block">
-      <label class="control">
+    <div class="style-editor card-block" data-path={`variants.${index}`}>
+      <label class="control" data-path={`variants.${index}.label`}>
         <span class="control-label">Name of this style</span>
         <input value={current.label} maxlength="60" onchange={(event) => event.currentTarget.value.trim() && write({ ...current, label: event.currentTarget.value.trim() })} />
       </label>
@@ -101,7 +118,7 @@
           {const own = $derived(getIn(current.style, info.path))}
           <!-- The words for text sizes name their part already. -->
           {const label = $derived(info.group === 'type' ? info.label : `${info.section}: ${info.label}`)}
-          <div class={['override', own !== undefined && 'changed']}>
+          <div class={['override', own !== undefined && 'changed']} data-path={`variants.${index}.style.${info.path}`}>
             <Control
               info={{ ...info, label }}
               value={own ?? getIn(draft.system, info.path)}

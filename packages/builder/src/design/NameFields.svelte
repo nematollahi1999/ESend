@@ -14,6 +14,7 @@
   maxlength={100}
   hint="Shown at the top and in the footer of every email."
   error={draft.problems.get('brand.name')}
+  path="brand.name"
   onchange={(value) => draft.set('brand.name', value)}
 />
 {#if accent}
@@ -24,6 +25,7 @@
       ? 'The name does not end with this, so it has no effect.'
       : 'Such as "Cloud" in "OperaCloud". Left empty, the whole name is in the brand colour.'}
     error={draft.problems.get('brand.accent')}
+    path="brand.accent"
     onchange={(value) => draft.set('brand.accent', value || undefined)}
   />
 {/if}
@@ -34,5 +36,6 @@
   placeholder="https://"
   hint="Where the logo and name lead when clicked."
   error={draft.problems.get('brand.homeUrl')}
+  path="brand.homeUrl"
   onchange={(value) => draft.set('brand.homeUrl', value.trim() || undefined)}
 />

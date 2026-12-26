@@ -33,6 +33,7 @@
       label={picture.label}
       value={current?.src as string | undefined}
       {used}
+      path={`brand.${picture.key}.src`}
       error={draft.problems.get(`brand.${picture.key}.src`)}
       onchange={(src) => (!src ? draft.set(`brand.${picture.key}`, undefined) : current ? draft.set(`brand.${picture.key}.src`, src) : draft.set(`brand.${picture.key}`, { src, ...picture.start }))}
     />
@@ -40,7 +41,7 @@
       <div class="pair">
         {#each picture.sizes as [key, label, min, max] (key)}
           {const error = $derived(draft.problems.get(`brand.${picture.key}.${key}`) ?? '')}
-          <label class="control">
+          <label class="control" data-path={`brand.${picture.key}.${key}`}>
             <span class="control-label">{label}</span>
             <input type="number" {min} {max} value={current[key] as number} aria-invalid={error ? true : undefined} onchange={(event) => event.currentTarget.value !== '' && draft.set(`brand.${picture.key}.${key}`, event.currentTarget.valueAsNumber)} />
             {#if error}<span class="error" role="alert">{error}</span>{/if}

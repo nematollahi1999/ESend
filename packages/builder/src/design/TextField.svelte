@@ -9,6 +9,7 @@
     placeholder = '',
     maxlength,
     onchange,
+    path,
   }: {
     label: string;
     value?: string;
@@ -18,12 +19,14 @@
     placeholder?: string;
     maxlength?: number;
     onchange: (value: string) => void;
+    /** The value of the design system, so that a problem with it can be gone to. */
+    path: string;
   } = $props();
 
   const id = $props.id();
 </script>
 
-<div class="control">
+<div class="control" data-path={path}>
   <label class="control-label" for={id}>{label}</label>
   <input
     {id}

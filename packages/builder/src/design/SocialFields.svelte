@@ -86,10 +86,10 @@
               <button type="button" class="icon-only ghost" data-action="remove" aria-label={`Remove ${called(i)}`} title="Remove" onclick={() => remove(i)}><Icon name="trash" size={14} /></button>
             </span>
           </div>
-          <TextField label={`Address of link ${i + 1}`} type="url" value={link.url} placeholder="https://" error={draft.problems.get(`brand.footer.social.${i}.url`)} onchange={(value) => change(i, 'url', value.trim())} />
+          <TextField label={`Address of link ${i + 1}`} type="url" value={link.url} placeholder="https://" path={`brand.footer.social.${i}.url`} error={draft.problems.get(`brand.footer.social.${i}.url`)} onchange={(value) => change(i, 'url', value.trim())} />
           <div class="pair">
-            <TextField label={`Name of link ${i + 1}`} value={link.label} error={draft.problems.get(`brand.footer.social.${i}.label`)} onchange={(value) => change(i, 'label', value)} />
-            <div class="control">
+            <TextField label={`Name of link ${i + 1}`} value={link.label} path={`brand.footer.social.${i}.label`} error={draft.problems.get(`brand.footer.social.${i}.label`)} onchange={(value) => change(i, 'label', value)} />
+            <div class="control" data-path={`brand.footer.social.${i}.icon`}>
               <label class="control-label" for={`link-picture-${i}`}>Picture of link {i + 1}</label>
               <select id={`link-picture-${i}`} value={chosen(i, link.icon)} onchange={(event) => pickKind(i, event.currentTarget.value)}>
                 <option value="">No picture</option>
@@ -106,6 +106,7 @@
               bases={draft.imageBases}
               label={`Own picture of link ${i + 1}`}
               value={link.icon}
+              path={`brand.footer.social.${i}.icon`}
               error={draft.problems.get(`brand.footer.social.${i}.icon`)}
               onchange={(src) => change(i, 'icon', src)}
             />
@@ -137,7 +138,7 @@
   {#if style !== 'icons'}<p class="hint">Buttons show each link’s name.</p>{:else}<p class="hint">A link without a picture shows its name.</p>{/if}
 
   <h3 class="sub">Footer</h3>
-  <div class="control">
+  <div class="control" data-path="brand.footer.lines">
     <label class="control-label" for="footer-lines">Lines under the brand name, one per line</label>
     <textarea
       id="footer-lines"

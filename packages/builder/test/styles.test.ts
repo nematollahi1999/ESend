@@ -25,6 +25,17 @@ describe('the values a block style can change', () => {
     }
   });
 
+  it('leave out what the workspace’s own setup gives the block nothing to do with', () => {
+    expect(stylePaths('Footer', undefined, { social: 'icons' })).not.toContain('components.social.radius');
+    expect(stylePaths('Footer', undefined, { social: 'icons' })).toContain('components.footer.icon');
+    expect(stylePaths('Footer', undefined, { social: 'outline' })).toContain('shape.border.button');
+    expect(stylePaths('Footer', undefined, { social: 'outline' })).not.toContain('components.footer.icon');
+    expect(stylePaths('Header', undefined, { mark: 'logo' })).not.toContain('type.name.size');
+    expect(stylePaths('Header', undefined, { mark: 'name' })).not.toContain('spacing.header.logoGap');
+    // An outlined button keeps its edge whatever the footer does.
+    expect(stylePaths('Button', 'secondary', { social: 'icons' })).toContain('shape.border.button');
+  });
+
   it('are stored only where they differ, and leave no empty group behind', () => {
     const style = styleWith({}, 'shape.radius.button', 0);
     expect(style).toEqual({ shape: { radius: { button: 0 } } });

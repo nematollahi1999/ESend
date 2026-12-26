@@ -1,10 +1,12 @@
 <!-- Every value of a workspace's design system, with the email it makes beside it. -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { BlockName } from '@mail/blocks/design/model';
   import Icon, { type IconName } from '../Icon.svelte';
   import ColorPick from './ColorPick.svelte';
   import Controls from './Controls.svelte';
   import type { Draft } from './draft.svelte.ts';
+  import { showWanted } from './focus.ts';
   import { saveKey } from './save-key.ts';
   import ExtraPictures from './ExtraPictures.svelte';
   import ImageLibrary from './ImageLibrary.svelte';
@@ -39,6 +41,7 @@
   let focus = $state.raw<{ block: BlockName; name: string }>();
   let view = $state<'edit' | 'preview'>('edit');
   let heading = $state<HTMLElement>();
+  let page = $state<HTMLElement>();
   let shown = '';
 
   // Following a link to a section takes the keyboard there.
@@ -52,12 +55,21 @@
     shown = id;
   });
 
+  $effect(() => {
+    if (!draft.wanted || !page) return;
+    const here = section.id;
+    untrack(() => {
+      view = 'edit';
+      void showWanted(draft, page!, (path) => partOf(path).section === here);
+    });
+  });
+
   const used = (ref: string) => JSON.stringify(draft.system.brand).includes(ref);
 </script>
 
 <svelte:window onkeydown={(event) => saveKey(event, draft)} />
 
-<div class="designer page-view">
+<div class="designer page-view" bind:this={page}>
   <header class="designer-bar">
     <div class="group">
       <a class="button ghost" href={`#/${draft.workspace}`}><Icon name="back" /> Templates</a>

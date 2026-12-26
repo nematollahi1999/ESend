@@ -41,7 +41,7 @@
 
 {#snippet size(at: string, width: number | undefined, label: string)}
   {const error = $derived(draft.problems.get(`${at}.width`) ?? '')}
-  <div class="control">
+  <div class="control" data-path={`${at}.width`}>
     <label class="control-label" for={`width-${at}`}>{label} width (px)</label>
     <span class="range-row">
       <input type="range" min="8" max="400" value={width} aria-label={`${label} width slider`} oninput={(event) => draft.set(`${at}.width`, event.currentTarget.valueAsNumber)} />
@@ -67,6 +67,7 @@
       label="Main logo"
       value={brand.logo?.src}
       {used}
+      path="brand.logo.src"
       error={draft.problems.get('brand.logo.src')}
       onchange={(src, image) => (src ? picture('brand.logo', brand.logo, src, image) : draft.set('brand.logo', undefined))}
     />
@@ -76,6 +77,7 @@
         label="Words for people who cannot see the logo"
         value={brand.logo.alt}
         hint="Left empty, the brand name is used."
+        path="brand.logo.alt"
         error={draft.problems.get('brand.logo.alt')}
         onchange={(value) => draft.set('brand.logo.alt', value)}
       />
@@ -102,11 +104,12 @@
         label={`Logo ${logo.name}`}
         value={logo.src}
         {used}
+        path={`brand.logos.${i}.src`}
         error={draft.problems.get(`brand.logos.${i}.src`)}
         onchange={(src, image) => (src && !logo.src ? (draft.set(`brand.logos.${i}.src`, src), draft.set(`brand.logos.${i}.width`, widthFor(image))) : draft.set(`brand.logos.${i}.src`, src))}
       />
       {@render size(`brand.logos.${i}`, logo.width, `Logo ${logo.name}`)}
-      <TextField label={`Words for ${logo.name}`} value={logo.alt} error={draft.problems.get(`brand.logos.${i}.alt`)} onchange={(value) => draft.set(`brand.logos.${i}.alt`, value)} />
+      <TextField label={`Words for ${logo.name}`} value={logo.alt} path={`brand.logos.${i}.alt`} error={draft.problems.get(`brand.logos.${i}.alt`)} onchange={(value) => draft.set(`brand.logos.${i}.alt`, value)} />
     </div>
   {/each}
   {#if logos.length < 5}

@@ -17,6 +17,8 @@ export class Draft {
   saveError = $state('');
   /** Somebody else saved while this one was being edited. */
   conflict = $state(false);
+  /** A value to take the person to. Without a path, a save has just failed. */
+  wanted = $state.raw<{ path?: string }>();
   #revision = '';
   #saved = $state('');
   /** What the server named as wrong, until that value is changed. */
@@ -109,6 +111,7 @@ export class Draft {
     this.#refused = [];
     if (this.problems.size) {
       this.saveError = 'Some values need attention first.';
+      this.wanted = {};
       return false;
     }
     this.saving = true;
@@ -130,6 +133,7 @@ export class Draft {
         this.refuse(message);
         this.saveError = this.#refused.length ? 'The server did not accept some values.' : message;
       }
+      this.wanted = {};
       return false;
     } finally {
       this.saving = false;

@@ -64,7 +64,8 @@ test('sets up the brand of a new workspace with the wizard', async ({ page }) =>
   await page.getByRole('textbox', { name: 'Name' }).fill('Harbour Shop');
   await page.getByRole('button', { name: 'Create workspace' }).click();
   // The server may lead straight to the wizard; otherwise it is one address away.
-  await page.waitForURL(/(~setup|\/$|\/workspaces$)/);
+  // The new workspace's heading is on the dashboard and in the wizard alike.
+  await expect(page.getByRole('heading', { name: /Harbour Shop/ }).first()).toBeVisible();
   if (!page.url().includes('~setup')) {
     const builder = await page.getByRole('link', { name: 'Open builder for Harbour Shop' }).getAttribute('href');
     await page.goto(`${builder}/~setup`);
@@ -124,6 +125,21 @@ test('sets up the brand of a new workspace with the wizard', async ({ page }) =>
     await page.getByRole('button', { name: 'Skip this step' }).click();
   }
   await expect(step(page, 'Review')).toBeVisible();
+
+  // What is unfinished on one step does not stop another from being skipped.
+  const steps = page.getByRole('navigation', { name: 'Setup steps' });
+  await steps.getByRole('link', { name: 'Logos' }).click();
+  await page.getByLabel('Name of another logo').fill('Small');
+  await page.getByRole('button', { name: 'Add logo' }).click();
+  await steps.getByRole('link', { name: 'Colours' }).click();
+  await page.getByRole('button', { name: 'Skip this step' }).click();
+  await expect(step(page, 'Fonts')).toBeVisible();
+  // Finishing still asks for it, and the message leads to the value.
+  await steps.getByRole('link', { name: 'Review' }).click();
+  await page.getByRole('button', { name: 'Finish setup' }).click();
+  await page.getByRole('alert').getByRole('link', { name: 'Logo small: picture' }).click();
+  await expect(step(page, 'Logos')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upload Logo small' })).toBeFocused();
   expect(trouble).toEqual([]);
 });
 
@@ -154,6 +170,11 @@ test('shows a change in the preview without a reload, and keeps it', async ({ pa
   await expect(page.getByRole('alert').filter({ hasText: 'Use a number from 0 to 48.' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText('Corners: Card');
+  // The keyboard is taken to the wrong value, then and from the message again.
+  await expect(page.getByRole('spinbutton', { name: 'Card', exact: true }).first()).toBeFocused();
+  await page.getByRole('button', { name: 'Save' }).focus();
+  await page.getByRole('link', { name: 'Corners: Card' }).click();
+  await expect(page.getByRole('spinbutton', { name: 'Card', exact: true }).first()).toBeFocused();
   await page.getByRole('spinbutton', { name: 'Card', exact: true }).first().fill('24');
   await page.getByRole('spinbutton', { name: 'Card', exact: true }).first().press('Enter');
 
@@ -167,6 +188,23 @@ test('shows a change in the preview without a reload, and keeps it', async ({ pa
   await page.reload();
   await expect(preview(page)).toContainText('Harbour Tea');
   await expect(page.getByRole('spinbutton', { name: 'Button', exact: true }).first()).toHaveValue('23');
+
+  // A value only the server refuses is said beside it, until it is changed.
+  await page.route(
+    '**/api/design-system?*',
+    (route) => route.fulfill({ status: 400, json: { error: '"designSystem.brand.name": This name is taken.' } }),
+    { times: 1 },
+  );
+  await sections.getByRole('link', { name: 'Brand and logos' }).click();
+  await page.getByRole('textbox', { name: 'Brand name' }).fill('Harbour Teas');
+  await page.getByRole('button', { name: 'Save' }).click();
+  const name = page.getByRole('textbox', { name: 'Brand name' });
+  await expect(name).toHaveAccessibleDescription(/This name is taken\./);
+  await expect(name).toBeFocused();
+  await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText('Brand name: This name is taken.');
+  await name.fill('Harbour Tea');
+  await expect(page.getByText('This name is taken.')).toHaveCount(0);
+  await sections.getByRole('link', { name: 'Corners and edges' }).click();
 
   // Somebody else saves while this one is being edited.
   const other = await page.context().newPage();
@@ -182,7 +220,7 @@ test('shows a change in the preview without a reload, and keeps it', async ({ pa
   await page.getByRole('button', { name: 'Save mine over it' }).click();
   await expect(page.getByRole('status')).toHaveText('Saved');
   // The browser notes the refusal itself; nothing else may go wrong.
-  expect(trouble.filter((problem) => !problem.includes('409'))).toEqual([]);
+  expect(trouble.filter((problem) => !/40[09]/.test(problem))).toEqual([]);
 });
 
 test('uploads a picture and reorders links with the keyboard alone', async ({ page }) => {
@@ -244,8 +282,15 @@ test('uses a block style, a section, a logo and a picture in an email', async ({
   await page.getByLabel('Block', { exact: true }).selectOption('Button');
   await page.getByLabel('Name', { exact: true }).fill('Square button');
   await page.getByRole('button', { name: 'Create style' }).click();
-  await page.getByRole('spinbutton', { name: 'Corners: Button' }).fill('0');
-  await page.getByRole('spinbutton', { name: 'Corners: Button' }).press('Enter');
+  const corners = page.getByRole('spinbutton', { name: 'Corners: Button' });
+  // A wrong value in a style that was closed again is opened and gone to.
+  await corners.fill('900');
+  await corners.press('Enter');
+  await page.getByRole('button', { name: 'Close Square button' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(corners).toBeFocused();
+  await corners.fill('0');
+  await corners.press('Enter');
   await expect(preview(page)).toContainText('A button in this style');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status')).toHaveText('Saved');
@@ -319,4 +364,57 @@ test('fits a window 375 px wide', async ({ page }) => {
   await expect(page.locator('iframe[title="Design preview"]')).toBeVisible();
   await expect(step(page, 'Pictures')).toBeHidden();
   expect(await overflow(page)).toBe(0);
+
+  // And with something on them: logos with long names, links, a style, every value, an error.
+  const long = `${'a-picture-with-a-very-long-file-name-'.repeat(3)}.png`;
+  await page.goto(`/builder#/${workspace}/~design/brand`);
+  await page.getByLabel('Main logo file').setInputFiles(picture(long));
+  await page.getByLabel('Name of another logo').fill('A further logo with a long name');
+  await page.getByRole('button', { name: 'Add logo' }).click();
+  expect(await overflow(page), 'logos').toBe(0);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toBeVisible();
+  expect(await overflow(page), 'the error').toBe(0);
+  // On a narrow screen the message is out of sight, so the wrong value is brought into it.
+  const upload = page.getByRole('button', { name: /^Upload Logo/ });
+  await expect(upload).toBeFocused();
+  await expect(upload).toBeInViewport();
+  await page.getByRole('button', { name: /^Remove the logo/ }).click();
+
+  await page.goto(`/builder#/${workspace}/~design/footer`);
+  await page.getByRole('button', { name: 'LinkedIn', exact: true }).click();
+  await page.getByLabel('Address of link 1').fill(`https://linkedin.com/company/${'harbour'.repeat(12)}`);
+  await page.getByLabel('Picture of link 1').selectOption('own');
+  expect(await overflow(page), 'a link').toBe(0);
+
+  await page.goto(`/builder#/${workspace}/~design/styles`);
+  await page.getByLabel('Name', { exact: true }).fill('A style with a rather long name for a button');
+  await page.getByRole('button', { name: 'Create style' }).click();
+  await expect(page.getByRole('textbox', { name: 'Name of this style' })).toBeVisible();
+  expect(await overflow(page), 'a style').toBe(0);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved');
+
+  await page.goto(`/builder#/${workspace}/~setup/shape`);
+  for (const summary of await page.locator('details.exact > summary').all()) await summary.click();
+  expect(await overflow(page), 'exact values').toBe(0);
+
+  await page.goto(`/builder#/${workspace}/~design/images`);
+  await expect(page.getByRole('button', { name: `Delete ${long}` })).toBeVisible();
+  expect(await overflow(page), 'the library').toBe(0);
+
+  await page.goto(`/builder#/${workspace}`);
+  await page.getByRole('button', { name: 'New template' }).first().click();
+  await page.getByRole('textbox', { name: /^Name/ }).fill('narrow');
+  await page.getByRole('button', { name: 'Create template' }).click();
+  await expect(email(page)).toContainText('Hi Sara,');
+  await page.locator('.tree').getByRole('button', { name: /^Text Hi/ }).click();
+  await page.locator('.palette').getByRole('button', { name: 'Image', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose from library' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: `Use ${long}` })).toBeVisible();
+  expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth), 'the picture dialog').toBe(0);
+  const box = (await dialog.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
 });

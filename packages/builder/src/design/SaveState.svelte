@@ -43,7 +43,7 @@
     {#if draft.problems.size}
       <ul>
         {#each [...draft.problems] as [path, message] (path)}
-          <li><a href={hrefOf(path)}>{describePath(path, draft.variants, logos)}</a>: {message}</li>
+          <li><a href={hrefOf(path)} onclick={() => (draft.wanted = { path })}>{describePath(path, draft.variants, logos)}</a>: {message}</li>
         {/each}
       </ul>
     {/if}

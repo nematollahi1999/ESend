@@ -6,9 +6,11 @@
   import ColorPick from './ColorPick.svelte';
   import Controls from './Controls.svelte';
   import type { Draft } from './draft.svelte.ts';
+  import { showWanted } from './focus.ts';
   import { saveKey } from './save-key.ts';
   import LogoFields from './LogoFields.svelte';
   import NameFields from './NameFields.svelte';
+  import { partOf } from './paths.ts';
   import Presets from './Presets.svelte';
   import Preview from './Preview.svelte';
   import Review from './Review.svelte';
@@ -35,20 +37,33 @@
   /** The design system as it was when this step was opened. */
   let before = $state('');
   let heading = $state<HTMLElement>();
+  let page = $state<HTMLElement>();
   let view = $state<'edit' | 'preview'>('edit');
   $effect(() => {
     void step.id;
     before = untrack(() => stable(draft.system));
     view = 'edit';
     heading?.focus({ preventScroll: true });
+    // The form scrolls by itself on a wide screen, the page on a narrow one.
+    heading?.closest('.designer-form')?.scrollTo(0, 0);
     window.scrollTo(0, 0);
+  });
+  $effect(() => {
+    if (!draft.wanted || !page) return;
+    const here = step.id;
+    untrack(() => {
+      view = 'edit';
+      // The review has no controls: what is wrong is listed above it.
+      void showWanted(draft, page!, (path) => here !== 'review' && partOf(path).step === here);
+    });
   });
   const changed = $derived(stable(draft.system) !== before);
 
   const go = (id: string) => (location.hash = `/${draft.workspace}/~setup/${id}`);
 
   async function forward() {
-    if (!(await draft.save())) return;
+    // Skipping a step saves nothing, so what is unfinished elsewhere cannot stop it.
+    if ((changed || last) && !(await draft.save())) return;
     if (next) go(next.id);
     else location.hash = `/${draft.workspace}`;
   }
@@ -56,7 +71,7 @@
 
 <svelte:window onkeydown={(event) => saveKey(event, draft)} />
 
-<div class="designer wizard">
+<div class="designer wizard" bind:this={page}>
   <header class="designer-bar">
     <div class="group">
       <span class="mark"><Icon name="mail" size={18} /></span>

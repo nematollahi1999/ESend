@@ -15,6 +15,7 @@
     error = '',
     used,
     onchange,
+    path,
   }: {
     workspace: string;
     bases: ImageBases;
@@ -25,6 +26,7 @@
     used?: (ref: string) => boolean;
     /** `image` is given when it came from the library. */
     onchange: (src?: string, image?: Image) => void;
+    path: string;
   } = $props();
 
   const id = $props.id();
@@ -53,7 +55,7 @@
   }
 </script>
 
-<div class="picture-field" role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : undefined}>
+<div class="picture-field" data-path={path} role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : undefined}>
   <span class="control-label" id={`${id}-label`}>{label}</span>
   <div class="picture-row">
     <span class="picture-box">
