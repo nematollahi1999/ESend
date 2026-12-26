@@ -80,6 +80,8 @@ const brand = z.strictObject({
 
 const heading = z.strictObject({ size: fontSize, weight, line: line.optional() });
 const running = z.strictObject({ size: fontSize, line });
+/** Body and small text, whose weight is also the workspace's to choose. */
+const prose = running.extend({ weight });
 const label = z.strictObject({ size: fontSize, weight });
 
 const type = z.strictObject({
@@ -88,8 +90,8 @@ const type = z.strictObject({
   h1: heading,
   h2: heading,
   h3: heading,
-  body: running,
-  small: running,
+  body: prose,
+  small: prose,
   /** Small bold words: captions and titles of boxes. */
   caption: label,
   /** The brand name at the top. */
@@ -200,8 +202,8 @@ export const defaultDesignSystem: DesignSystem = {
     h1: { size: 28, weight: 700 },
     h2: { size: 20, weight: 700 },
     h3: { size: 16, weight: 700 },
-    body: { size: 15, line: 1.6 },
-    small: { size: 13, line: 1.6 },
+    body: { size: 15, line: 1.6, weight: 400 },
+    small: { size: 13, line: 1.6, weight: 400 },
     caption: { size: 11, weight: 700 },
     name: { size: 22, weight: 700, line: '40px' },
     button: { size: 14, weight: 600, tracking: 0.2 },

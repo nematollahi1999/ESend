@@ -45,8 +45,8 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class={['w-full', BOXES[variant].space]}>
   <tbody>
     <tr>
-      <td align={BOXES[variant].align} class={[`font-sans text-[${small.size}px] leading-[${small.line}]`, BOXES[variant].box]}>
-        {#if title && variant === 'danger'}<strong class="mb-[{notice.titleGap}px] block text-[{caption.size}px] tracking-[{notice.titleTracking}px] text-danger">{title}</strong>{:else if title && variant === 'help'}<strong>{title}</strong>{' '}{:else if title}<strong>{title}</strong><br />{/if}{@render children?.()}{#if href && linkLabel}{' '}<a {href} class="text-brand underline">{linkLabel}</a>.{/if}
+      <td align={BOXES[variant].align} class={[`font-sans text-[${small.size}px] leading-[${small.line}]`, small.weight !== 400 && `font-[${small.weight}]`, BOXES[variant].box]}>
+        {#if title && variant === 'danger'}<strong class={[`mb-[${notice.titleGap}px] block text-[${caption.size}px] tracking-[${notice.titleTracking}px] text-danger`, caption.weight !== 700 && `font-[${caption.weight}]`]}>{title}</strong>{:else if title && variant === 'help'}<strong>{title}</strong>{' '}{:else if title}<strong>{title}</strong><br />{/if}{@render children?.()}{#if href && linkLabel}{' '}<a {href} class="text-brand underline">{linkLabel}</a>.{/if}
         {#if extra || extraTitle}<div class={variant === 'tint' ? '' : `pt-[${notice.paragraphGap}px]`}>{#if extraTitle}<strong>{extraTitle}</strong>{' '}{/if}{@render extra?.()}</div>{/if}
       </td>
     </tr>

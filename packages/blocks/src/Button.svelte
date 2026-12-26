@@ -52,7 +52,7 @@
   <tbody>
     <tr>
       <td {align} class={className}>
-        {@html mso`<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:${height}px;v-text-anchor:middle;width:${width}px;" arcsize="${arc()}%" strokecolor="${painted().border}" fillcolor="${painted().fill}"><w:anchorlock/><center style="color:${painted().text};font-family:${outlookFont(fonts.body)};font-size:${text.size}px;font-weight:bold;">${label}</center></v:roundrect>`}
+        {@html mso`<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:${height}px;v-text-anchor:middle;width:${width}px;" arcsize="${arc()}%" strokecolor="${painted().border}" fillcolor="${painted().fill}"><w:anchorlock/><center style="color:${painted().text};font-family:${outlookFont(fonts.body)};font-size:${text.size}px;font-weight:${text.weight >= 600 ? 'bold' : 'normal'};">${label}</center></v:roundrect>`}
         {@html notMsoStart}
         <a
           {href}
