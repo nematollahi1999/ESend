@@ -6,19 +6,36 @@ let unreachable = 'The server does not answer.';
 /** What to say when there is no answer at all, which only the host knows. */
 export const whenUnreachable = (message: string) => (unreachable = message);
 
-/** The builder's server. Its errors are written to be shown to the person. */
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** What the server said no to. The message is written to be shown. */
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function ask<T>(path: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, {
-      method,
-      headers: body === undefined ? {} : { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    response = await fetch(path, init);
   } catch {
     throw new Error(unreachable);
   }
-  const answer = (await response.json()) as T & { error?: string };
-  if (!response.ok) throw new Error(answer.error ?? `The server answered ${response.status}.`);
+  // Something in front of the server may answer in words of its own.
+  const answer = (await response.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
+  if (!response.ok || !answer) throw new ApiError(response.status, answer?.error ?? `The server answered ${response.status}.`);
   return answer;
 }
+
+/** The builder's server. */
+export const api = <T>(method: string, path: string, body?: unknown): Promise<T> =>
+  ask<T>(path, {
+    method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+/** Sends a file as it is. */
+export const upload = <T>(path: string, file: File): Promise<T> =>
+  ask<T>(path, { method: 'POST', headers: { 'content-type': file.type }, body: file });

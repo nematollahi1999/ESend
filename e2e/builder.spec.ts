@@ -359,7 +359,8 @@ test('closes the new template dialog without making anything', async ({ page }) 
   await page.goto(server.url);
   await newTemplate(page).click();
   const dialog = page.getByRole('dialog', { name: 'New template' });
-  await expect(dialog.getByRole('radio')).toHaveCount(6);
+  // Blank, Jump's own three, and the six that every workspace has.
+  await expect(dialog.getByRole('radio')).toHaveCount(10);
   await expect(dialog.getByRole('radio', { name: 'Blank' })).toBeChecked();
   await shot(page, 'new');
   await page.keyboard.press('Escape');
@@ -433,7 +434,7 @@ test('keeps each workspace to its own templates and look', async ({ page }) => {
   await expect(page.getByText('No templates yet')).toBeVisible();
   await newTemplate(page).click();
   // Another app has none of Jump's starting points.
-  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(3);
+  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(7);
   await page.getByLabel('Name').fill('welcome');
   await page.getByRole('button', { name: 'Create template' }).click();
   await expect(email(page)).toContainText('Plain app');

@@ -1,4 +1,5 @@
 /* The editor's own look. The emails it shows have theirs, inside frames. */
+@import './design/design.css';
 :root {
   --ink: #0f172a;
   --muted: #526077;

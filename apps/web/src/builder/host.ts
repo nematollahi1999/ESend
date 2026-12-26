@@ -1,6 +1,8 @@
 // The builder as the web app runs it: what it says, and no export. Exporting is Milestone 4.
 import { api, scoped } from '@mail/builder/api';
+import Designer from '@mail/builder/Designer.svelte';
 import type { Host } from '@mail/builder/host';
+import { drawing } from '@mail/builder/queue';
 
 /** A saved template, drawn as the editor draws it. */
 async function draw(template: string, workspace: string): Promise<string> {
@@ -8,9 +10,6 @@ async function draw(template: string, workspace: string): Promise<string> {
   const { html } = await api<{ html: string }>('POST', scoped('/api/render', workspace), { name: template, design, sample });
   return html;
 }
-
-// One picture at a time, so that a long list does not keep the server busy with them.
-let drawn: Promise<unknown> = Promise.resolve();
 
 export const webHost: Host = {
   intro: 'Design your app’s emails from ready-made blocks.',
@@ -20,11 +19,7 @@ export const webHost: Host = {
   unreachable: 'The server does not answer. Check your connection and try again.',
   home: { href: '/', label: 'Dashboard' },
   codeTemplates: false,
-  thumbnail: {
-    html: (template, workspace) => {
-      const next = drawn.then(() => draw(template, workspace));
-      drawn = next.catch(() => {});
-      return next;
-    },
-  },
+  // One picture at a time, so that a long list does not keep the server busy with them.
+  thumbnail: { html: (template, workspace) => drawing(() => draw(template, workspace)) },
+  designer: Designer,
 };

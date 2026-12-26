@@ -56,6 +56,9 @@
           {#each list.workspaces as choice (choice.id)}<option value={choice.id}>{choice.name}</option>{/each}
         </select>
       </label>
+      {#if host.designer}
+        <a class="home" href={`#/${list.workspace.id}/~design`}><Icon name="palette" /> Design system</a>
+      {/if}
     {/if}
     {#if host.codeTemplates}
       <nav aria-label="Filter templates">
@@ -105,6 +108,9 @@
         <p><strong>No templates yet</strong></p>
         <p class="hint">Start from a blank email, an invoice or a password reset.</p>
         <button type="button" class="primary" onclick={() => (creating = true)}><Icon name="plus" /> New template</button>
+        {#if host.designer}
+          <a class="button ghost" href={`#/${list.workspace.id}/~setup`}><Icon name="palette" /> Set up your brand</a>
+        {/if}
       </div>
     {:else if !shown.length}
       <div class="state">
