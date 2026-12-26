@@ -116,8 +116,12 @@ func (s *Store) change(ctx context.Context, scope Scope, id string, next Role) e
 	}
 	id = strings.ToLower(id)
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		// Locked, so that two owners cannot remove each other at once.
-		rows, err := tx.Query(ctx, `select id from member where workspace_id = $1 and role = 'owner' and user_id is not null for update`, scope.workspaceID)
+		// Locked, so that two owners cannot remove each other at once. The workspace and not
+		// its owners' rows: who the owners are may have changed by the time those are free.
+		if _, err := tx.Exec(ctx, `select 1 from workspace where id = $1 for update`, scope.workspaceID); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `select id from member where workspace_id = $1 and role = 'owner' and user_id is not null`, scope.workspaceID)
 		if err != nil {
 			return err
 		}
