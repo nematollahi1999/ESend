@@ -40,7 +40,14 @@ export async function forApi(event: Pick<RequestEvent, 'locals'>, work: (user: N
 export async function jsonBody(request: Request): Promise<Record<string, unknown>> {
   if (request.headers.get('origin') !== new URL(ORIGIN).origin) throw new Refused(403, 'This request came from another page.');
   if (!request.headers.get('content-type')?.startsWith('application/json')) throw new Refused(415, 'Send JSON.');
-  const text = await request.text();
+  let text: string;
+  try {
+    text = await request.text();
+  } catch (problem) {
+    // Past BODY_SIZE_LIMIT the server stops reading, before the length can be measured here.
+    if ((problem as { status?: unknown }).status === 413) throw new Refused(413, 'That is too large.');
+    throw problem;
+  }
   if (Buffer.byteLength(text, 'utf8') > BODY_LIMIT) throw new Refused(413, 'That is too large.');
   let value: unknown;
   try {
