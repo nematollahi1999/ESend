@@ -118,17 +118,27 @@ func (s *Server) uploadImage(c *call) error {
 		return err
 	}
 	image := store.Asset{ID: newID(), Name: fileName(c.r.URL.Query().Get("name")), Width: info.Width, Height: info.Height, Bytes: len(data)}
-	// The file first, so that no picture is listed whose file is not there.
-	if err := s.files.Put(c.ctx(), image.ID, info.Type, data); err != nil {
-		return err
-	}
-	if err := s.store.AddImage(c.ctx(), c.scope, image); err != nil {
-		if left := s.files.Delete(context.WithoutCancel(c.ctx()), image.ID); left != nil {
-			logx.Problem("removing a file that was not kept", left)
-		}
+	if err := s.keep(context.WithoutCancel(c.ctx()), c.scope, image, info.Type, data); err != nil {
 		return err
 	}
 	return c.json(201, s.answerFor(image))
+}
+
+// Stores the file and lists the picture, or neither. Its context must not end with the
+// request: a file that is stored and not listed would count against no limit.
+func (s *Server) keep(ctx context.Context, scope store.Scope, image store.Asset, contentType string, data []byte) error {
+	// The file first, so that no picture is listed whose file is not there.
+	err := s.files.Put(ctx, image.ID, contentType, data)
+	if err == nil {
+		err = s.store.AddImage(ctx, scope, image)
+	}
+	if err != nil {
+		// Also after a failed Put, which can have been taken without an answer coming.
+		if left := s.files.Delete(ctx, image.ID); left != nil {
+			logx.Problem("removing a file that was not kept", left)
+		}
+	}
+	return err
 }
 
 func (s *Server) deleteImage(c *call) error {

@@ -181,7 +181,8 @@ describe('pictures in an email', () => {
     expect(other.html).toContain(second!.url);
     expect(other.problems).toEqual([]);
     for (const email of [first, other]) {
-      expect(email.html.replace(/<!--[\s\S]*?-->/g, '')).not.toMatch(/(asset|icon):/i);
+      // The markup that only classic Outlook reads included.
+      expect(email.html).not.toMatch(/(asset|icon):/i);
       expect(email.problems).toEqual([]);
     }
     // What is stored stays the reference, so that the address of the app can change.

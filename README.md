@@ -47,8 +47,8 @@ reachable from outside.
 
 ### Pictures
 
-A workspace can upload PNG, JPEG and GIF pictures of up to 2 MB and 5000 pixels a side, 100
-of them or 50 MB in all. SVG and WebP are refused: not every email client shows them. A file
+A workspace can upload PNG, JPEG and GIF pictures of up to 2 MB, 5000 pixels a side and 16
+million pixels, 100 of them or 50 MB in all. SVG and WebP are refused: not every email client shows them. A file
 is judged by what it holds and kept as it was sent, so what a camera wrote into it is still
 there.
 

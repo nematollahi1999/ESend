@@ -87,8 +87,8 @@ func (f fixture) member(workspace string, user any, role string) {
 	f.row("member", `insert into member (workspace_id, user_id, email, role) values ($1, $2, $3, $4)`, workspace, user, random()+"@example.com", role)
 }
 
-func (f fixture) asset(workspace, name string) {
-	f.row("asset", `insert into asset (workspace_id, url, width, height, alt) values ($1, $2, 1, 1, $3)`, workspace, "https://example.com/"+name+".png", name)
+func (f fixture) asset(workspace, name string) string {
+	return f.row("asset", `insert into asset (workspace_id, url, width, height, alt) values ($1, $2, 1, 1, $3)`, workspace, "https://example.com/"+name+".png", name)
 }
 
 func alts(assets []store.Asset) []string {
@@ -168,5 +168,35 @@ func TestImagesOfAWorkspaceAreItsOwn(t *testing.T) {
 		if assets, _ := s.AssetsOf(ctx, scope); len(assets) != 0 {
 			t.Errorf("%s: a refused scope reads %v", c.what, alts(assets))
 		}
+	}
+}
+
+// The person may leave while the file is being removed. The picture must not stay listed
+// with its file gone.
+func TestADeleteIsFinishedWhenWhoAskedHasLeft(t *testing.T) {
+	f := fixture{t, database(t)}
+	s := store.New(f.pool)
+	owner := f.user()
+	workspace, slug := f.workspace("active")
+	f.member(workspace, owner, "owner")
+	id := f.asset(workspace, "leaving")
+	scope, err := s.ScopeFor(context.Background(), owner, slug)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, leave := context.WithCancel(context.Background())
+	defer leave()
+	removed := false
+	err = s.DeleteImage(ctx, scope, id, func() error {
+		leave()
+		removed = true
+		return nil
+	})
+	if err != nil || !removed {
+		t.Errorf("removed %v, %v", removed, err)
+	}
+	if left, _ := s.AssetsOf(context.Background(), scope); len(left) != 0 {
+		t.Errorf("still listed: %v", alts(left))
 	}
 }

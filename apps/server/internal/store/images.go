@@ -120,6 +120,8 @@ func (s *Store) DeleteImage(ctx context.Context, scope Scope, id string, remove 
 	if !IsID(id) {
 		return missing
 	}
+	// Seen through even if who asked has left: once the file is gone, the row has to go.
+	ctx = context.WithoutCancel(ctx)
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := lock(ctx, tx, scope); err != nil {
 			return err
