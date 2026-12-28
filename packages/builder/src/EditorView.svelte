@@ -21,10 +21,29 @@
   let device = $state<'desktop' | 'mobile'>('desktop');
   let exporting = $state(false);
 
+  // What became of the last test email.
+  let sending = $state(false);
+  let sentTo = $state('');
+  let sendError = $state('');
+  async function sendTest() {
+    commitTyping();
+    sending = true;
+    sentTo = sendError = '';
+    try {
+      sentTo = (await host.sendTest!(editor)).to;
+    } catch (problem) {
+      sendError = (problem as Error).message;
+    } finally {
+      sending = false;
+    }
+  }
+
   // A short wait, so that typing does not build the email on every key.
   $effect(() => {
     void editor.design;
     void editor.sample;
+    // What was said about a test was said about the email as it then was.
+    sentTo = sendError = '';
     const timer = window.setTimeout(() => editor.render(), 200);
     return () => clearTimeout(timer);
   });
@@ -84,6 +103,9 @@
       </span>
     </div>
     <div class="group end">
+      {#if host.sendTest}
+        <button type="button" title="Email this draft, filled with its sample data, to the address you sign in with" onclick={sendTest} disabled={sending}><Icon name="mail" /> {sending ? 'Sending…' : 'Send test'}</button>
+      {/if}
       {#if host.exportDialog}
         <button type="button" onclick={() => (exporting = true)}><Icon name="share" /> Export</button>
       {/if}
@@ -92,6 +114,9 @@
   </header>
 
   {#if editor.saveError}<p role="alert" class="banner error">Not saved: {editor.saveError}</p>{/if}
+  {#if sendError}<p role="alert" class="banner error">Not sent: {sendError}</p>{/if}
+  <!-- There before there is anything to say, so that it is read out when there is. -->
+  <div aria-live="polite">{#if sentTo}<p class="banner done">Test email sent to {sentTo}.</p>{/if}</div>
 
   <div class="columns">
     <aside class="panel left" aria-label="Blocks">

@@ -39,6 +39,9 @@ type Note struct {
 	Link *Link
 }
 
+// Letter is an email whose HTML and text are already written.
+type Letter struct{ To, Subject, HTML, Text string }
+
 type Mailer struct{ config Config }
 
 func New(config Config) *Mailer { return &Mailer{config} }
@@ -47,13 +50,14 @@ func New(config Config) *Mailer { return &Mailer{config} }
 // whether an account exists.
 func (m *Mailer) Send(note Note) {
 	go func() {
-		if err := m.deliver(note); err != nil {
+		if err := m.Deliver(written(note)); err != nil {
 			logx.Problem("sending an email", err)
 		}
 	}()
 }
 
-func message(from *netmail.Address, note Note) ([]byte, error) {
+// The HTML and the text of one of the app's own emails.
+func written(note Note) Letter {
 	plain := append([]string{}, note.Text...)
 	var marked []string
 	for _, line := range note.Text {
@@ -63,12 +67,15 @@ func message(from *netmail.Address, note Note) ([]byte, error) {
 		plain = append(plain, note.Link.Label+": "+note.Link.URL)
 		marked = append(marked, `<p><a href="`+html.EscapeString(note.Link.URL)+`">`+html.EscapeString(note.Link.Label)+"</a></p>")
 	}
+	return Letter{To: note.To, Subject: note.Subject, HTML: strings.Join(marked, "\r\n"), Text: strings.Join(plain, "\r\n\r\n")}
+}
 
+func message(from *netmail.Address, letter Letter) ([]byte, error) {
 	var body bytes.Buffer
 	parts := multipart.NewWriter(&body)
 	for _, part := range []struct{ kind, text string }{
-		{"text/plain", strings.Join(plain, "\r\n\r\n")},
-		{"text/html", strings.Join(marked, "\r\n")},
+		{"text/plain", letter.Text},
+		{"text/html", letter.HTML},
 	} {
 		w, err := parts.CreatePart(textproto.MIMEHeader{
 			"Content-Type":              {part.kind + "; charset=utf-8"},
@@ -95,8 +102,9 @@ func message(from *netmail.Address, note Note) ([]byte, error) {
 	var out bytes.Buffer
 	for _, header := range [][2]string{
 		{"From", from.String()},
-		{"To", (&netmail.Address{Address: note.To}).String()},
-		{"Subject", mime.QEncoding.Encode("utf-8", note.Subject)},
+		{"To", (&netmail.Address{Address: letter.To}).String()},
+		// Anything that could end the line, a line break among it, makes this encode.
+		{"Subject", mime.QEncoding.Encode("utf-8", short(letter.Subject))},
 		{"Date", time.Now().Format(time.RFC1123Z)},
 		{"Message-ID", "<" + hex.EncodeToString(id) + "@" + domain + ">"},
 		{"MIME-Version", "1.0"},
@@ -109,12 +117,22 @@ func message(from *netmail.Address, note Note) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-func (m *Mailer) deliver(note Note) error {
+// A subject that is all on one line may be no longer than a mail server takes.
+func short(subject string) string {
+	if runes := []rune(subject); len(runes) > 250 {
+		return string(runes[:250])
+	}
+	return subject
+}
+
+// Deliver sends and waits, and says when the mail server did not take the email. What it
+// returns can quote the server's reply, which can hold the address: never show it or log it.
+func (m *Mailer) Deliver(letter Letter) error {
 	from, err := netmail.ParseAddress(m.config.From)
 	if err != nil {
 		return err
 	}
-	data, err := message(from, note)
+	data, err := message(from, letter)
 	if err != nil {
 		return err
 	}
@@ -151,7 +169,7 @@ func (m *Mailer) deliver(note Note) error {
 	if err := client.Mail(from.Address); err != nil {
 		return err
 	}
-	if err := client.Rcpt(note.To); err != nil {
+	if err := client.Rcpt(letter.To); err != nil {
 		return err
 	}
 	w, err := client.Data()
@@ -164,5 +182,7 @@ func (m *Mailer) deliver(note Note) error {
 	if err := w.Close(); err != nil {
 		return err
 	}
-	return client.Quit()
+	// The server has the email now. That saying goodbye fails does not take it back.
+	client.Quit()
+	return nil
 }

@@ -12,10 +12,11 @@ import { render } from 'svelte/server';
  * checked as such, and only what the blocks are handed to draw holds addresses.
  */
 export const drawWith =
-  (variants: Variant[], bases: ImageBases) =>
+  // `marks` are the comments the editor finds blocks by. An email that is sent has none.
+  (variants: Variant[], bases: ImageBases, { marks = true } = {}) =>
   (name: string, design: Design, sample: unknown): LoadedTemplate => {
     const template = designTemplate(design, {
-      marks: true,
+      marks,
       // A block with a saved style is drawn from the design system of that style.
       variants: variants.map((variant) => ({ ...variant, design: resolveImages(variant.design, bases) })),
     });

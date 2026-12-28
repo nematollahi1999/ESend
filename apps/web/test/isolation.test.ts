@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { STARTERS } from '@mail/blocks/design/model';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeWorkspace } from './builder-workspace.ts';
-import { newAddress, ORIGIN, query, signUp, visitor, type Visitor } from './harness.ts';
+import { mailCount, newAddress, ORIGIN, query, signUp, visitor, type Visitor } from './harness.ts';
 import { png, send, upload } from './pictures.ts';
 
 interface Route {
@@ -289,6 +289,22 @@ const CASES: Record<string, Case> = {
           workspaceName: target.slug,
         }),
       status: 200,
+    },
+  },
+  'POST /api/send-test': {
+    access: 'member',
+    send: (who, target) => who.json('POST', at('/api/send-test', target.slug), { name: 'receipt', design: design(), sample: sample() }),
+    // It goes to whoever asked, and the answer says where.
+    done: async (response) => {
+      expect(response.status).toBe(200);
+      const { to } = (await response.json()) as { to: string };
+      expect([owner.email, editor.email]).toContain(to);
+      expect(await mailCount(to, /Secret-Subject/)).toBeGreaterThan(0);
+    },
+    crossed: {
+      send: (target) =>
+        stranger.json('POST', at('/api/send-test', own.slug), { name: 'receipt', design: withPicture(target.imageId), sample: STARTERS.blank.sample }),
+      status: 400,
     },
   },
   'GET /api/design-system': {

@@ -34,6 +34,8 @@ type Server struct {
 	mail   *mail.Mailer
 	tries  *limit.Limiter
 	notes  *limit.Notes
+	// Test emails, by account.
+	sends *limit.Limiter
 	// Whose turn it is at the renderer, by account.
 	turns *limit.Turns
 	// The files of uploaded pictures.
@@ -49,7 +51,7 @@ func New(c config.Config, a *auth.Service, s *store.Store, r *render.Client, m *
 	server := &Server{
 		config: c, auth: a, store: s, render: r, mail: m, files: f,
 		assets: c.Origin + "/images/", icons: c.Origin + "/icons/",
-		tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), turns: limit.NewTurns(8), looking: make(chan struct{}, 2),
+		tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), sends: limit.New(10, 10*time.Minute), turns: limit.NewTurns(8), looking: make(chan struct{}, 2),
 	}
 	if store, ok := f.(published); ok && store.PublicBase() != "" {
 		server.assets = store.PublicBase()
@@ -107,6 +109,7 @@ func (s *Server) Routes() []Route {
 		{Method: "GET", Path: "/api/designs/{name}", Access: Member, handle: s.openDesign},
 		{Method: "PUT", Path: "/api/designs/{name}", Access: Member, handle: s.saveDesign},
 		{Method: "POST", Path: "/api/render", Access: Member, handle: s.renderDraft},
+		{Method: "POST", Path: "/api/send-test", Access: Member, handle: s.sendTest},
 		{Method: "GET", Path: "/api/design-system", Access: Member, handle: s.designSystem},
 		{Method: "PUT", Path: "/api/design-system", Access: Member, handle: s.saveDesignSystem},
 		{Method: "GET", Path: "/api/images", Access: Member, handle: s.images},

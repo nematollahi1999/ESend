@@ -34,6 +34,17 @@ Then:
 To get a workspace with the look, merge fields and starting points of `workspaces/jump`, for an
 account you have confirmed: `pnpm --filter @mail/web seed:jump you@example.com`.
 
+### Send a test
+
+"Send test" in the builder emails what is in the editor, saved or not, filled with its sample
+data and drawn with the saved design system. It goes to the address you sign in with and to no
+other, with `[Test]` before the subject, at most ten times in ten minutes.
+
+To see an email in real email clients, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+`SMTP_PASSWORD` and `MAIL_FROM` in `apps/server/.env` to a mail server that delivers, then start
+the app again. The app's own emails (sign-up, new password) go through it too. To try a second
+mailbox, sign up with its address and add that account to the workspace.
+
 It is made of two programs, which `start` runs together:
 
 - **The server** (`apps/server`, Go) is the only one you open. Pages, accounts, the database,

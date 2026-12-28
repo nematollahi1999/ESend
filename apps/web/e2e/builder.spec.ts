@@ -1,7 +1,7 @@
 // The visual builder inside the web app, in a real browser.
 import { expect, test, type Page } from '@playwright/test';
 import { makeWorkspace } from '../test/builder-workspace.ts';
-import { ORIGIN, query, signUp } from '../test/harness.ts';
+import { mailCount, ORIGIN, query, signUp } from '../test/harness.ts';
 import { png, upload } from '../test/pictures.ts';
 
 const email = (page: Page) => page.frameLocator('iframe[title="Email preview"]').locator('body');
@@ -72,6 +72,18 @@ test('builds an email, saves it, reloads and finds it', async ({ page }) => {
   await page.reload();
   await expect(email(page)).toContainText('Track my order');
   await expect(page.getByTestId('subject')).toHaveText('Your order is on its way');
+
+  // What is in the editor, saved or not, can be sent to one's own address.
+  await page.getByRole('button', { name: 'Send test' }).click();
+  await expect(page.getByText(`Test email sent to ${person.email}`)).toBeVisible();
+  expect(await mailCount(person.email, /^\[Test\] Your order is on its way$/)).toBe(1);
+  // It says so about what was sent, so the next change takes the words away.
+  await page.getByRole('button', { name: 'Email', exact: true }).click();
+  await settings(page).getByRole('textbox', { name: 'Subject' }).fill('Your order has left');
+  await expect(page.getByText(`Test email sent to ${person.email}`)).toHaveCount(0);
+  await settings(page).getByRole('textbox', { name: 'Subject' }).fill('Your order is on its way');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved');
 
   // The list, whose picture of the email is drawn when the card is seen.
   await page.getByRole('link', { name: 'Templates' }).click();

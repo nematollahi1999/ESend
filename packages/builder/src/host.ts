@@ -27,6 +27,11 @@ export interface Host {
   thumbnail:
     | { src: (template: string, workspace: string) => string }
     | { html: (template: string, workspace: string) => Promise<string> };
+  /**
+   * Emails what is in the editor, filled with its sample data, to the person who is
+   * signed in, and says where it went. Without one there is no Send test button.
+   */
+  sendTest?: (editor: Editor) => Promise<{ to: string }>;
   /** Without one, nothing can be exported from here and there is no Export button. */
   exportDialog?: Component<{ editor: Editor; onclose: () => void }>;
   /**

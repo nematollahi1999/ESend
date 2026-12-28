@@ -196,6 +196,7 @@ label.starter:has(:focus-visible) { box-shadow: var(--ring), 0 0 0 1px var(--acc
 .segmented button { min-height: 28px; border-color: transparent; background: transparent; box-shadow: none; color: var(--muted); }
 .segmented button[aria-pressed='true'] { background: var(--surface); box-shadow: var(--shadow-sm); color: var(--ink); }
 .banner { margin: 0; padding: 8px 16px; background: var(--danger-soft); }
+.banner.done { background: #ecfdf3; color: var(--ok); }
 
 .columns { flex: 1; display: grid; grid-template-columns: 264px minmax(0, 1fr) 316px; min-height: 0; }
 /* Positioned, so that hidden labels inside scroll with the panel and do not stretch the page. */

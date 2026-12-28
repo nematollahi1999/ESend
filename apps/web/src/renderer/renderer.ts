@@ -7,8 +7,10 @@ import { newTemplate, object, parsed, Refused, renderDraft, starterList, subject
 import {
   assetsOfDesignSystem,
   changeDesignSystem,
+  compile,
   defaultDesignSystem,
   DesignSystemError,
+  fill,
   resolveVariants,
   variantsSchema,
   type DesignSystem,
@@ -95,10 +97,32 @@ export const questions: Record<string, (question: Question) => unknown> = {
     const system = complete(workspaceName, designSystem);
     const saved = styles(system, variants);
     const drawn = await renderDraft({ draw: drawWith(saved, imageBases as ImageBases), designSystem: system, variants: saved }, draft);
-    const images = [...new Set([...assetsOfDesignSystem(system), ...assetsOfNode(parsed(draft.design).root)])];
-    return { ...drawn, images };
+    return { ...drawn, images: shown(system, draft.design) };
+  },
+  // The email as it would be sent: no editor's marks, and nothing of it left unfilled.
+  '/email': async ({ designSystem, variants, workspaceName, imageBases, name, design, sample }) => {
+    const system = complete(workspaceName, designSystem);
+    const saved = styles(system, variants);
+    const data = object(sample, 'sample');
+    const template = await drawWith(saved, imageBases as ImageBases, { marks: false })(String(name), parsed(design), data);
+    const compiled = await compile(template, system);
+    const broken = compiled.diagnostics.find((d) => d.severity === 'error');
+    if (broken) throw new Refused(400, broken.message);
+    let email;
+    try {
+      email = fill(compiled, data);
+    } catch (problem) {
+      // The message names fields, never their values.
+      throw new Refused(400, (problem as Error).message);
+    }
+    return { subject: email.subject, html: email.html, text: email.text, images: shown(system, design) };
   },
 };
+
+/** The uploaded pictures that drawing this shows. */
+function shown(system: DesignSystem, design: unknown) {
+  return [...new Set([...assetsOfDesignSystem(system), ...assetsOfNode(parsed(design).root)])];
+}
 
 /** The server keeps no files, so what is wrong with a design is said without naming one. */
 export const refusal = (problem: Refused | DesignSystemError) =>
