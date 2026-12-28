@@ -14,7 +14,8 @@ Username  [[v:service_username]]
 Password  (Check Dashboard) [[v:service_url]]
 
 <!--tpl:if is_admin_user-->
-Critical Security NoteRunning "Bridge" on Mikrotik VPS is forbidden; if you run it, VPS will be canceled without a refund. (no discussable).
+Critical Security Note
+Running "Bridge" on Mikrotik VPS is forbidden; if you run it, VPS will be canceled without a refund. (no discussable).
 
 <!--tpl:/if-->
 Status  Active

@@ -198,8 +198,9 @@
                    <tbody >
                     <tr >
                      <td align="left" bgcolor="#fffafa" style="background-color: #fffafa; border-bottom-right-radius: 12px; border-color: #fee2e2; border-left-color: #db2c2c; border-left-style: solid; border-left-width: 4px; border-style: solid; border-top-right-radius: 12px; border-width: 1px; color: #9b2c2c; font-family: 'DM Sans', Arial, sans-serif; font-size: 13px; line-height: 21px; padding-bottom: 18px; padding-left: 20px; padding-right: 20px; padding-top: 18px">
-                      <strong style="color: #db2c2c; display: block; font-size: 11px; letter-spacing: 0.8px; margin-bottom: 4px">
-                       DANGER
+                      <div style="color: #db2c2c; font-size: 11px; letter-spacing: 0.8px; margin-bottom: 4px">
+                       <strong >
+                        DANGER
                       Words
                       <div style="padding-top: 20px">
                        <strong >
