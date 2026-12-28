@@ -96,6 +96,17 @@ describe('sending a test', () => {
     expect(await testsTo(someone.email)).toEqual([]);
   });
 
+  it('refuses an email with a block that is not finished', async () => {
+    const someone = await signUp('sender-unfinished');
+    const own = await makeWorkspace(someone);
+    const design = draft();
+    design.root.children[1].children.push({ block: 'Button', props: { label: [{ text: 'Nowhere' }] } });
+    const response = await send(someone, own, { design });
+    expect(response.status).toBe(400);
+    await mailCount(someone.email, /./);
+    expect(await testsTo(someone.email)).toEqual([]);
+  });
+
   it('refuses a picture of another workspace', async () => {
     const other = await signUp('sender-other');
     const theirs = await upload(other, await makeWorkspace(other), png());
