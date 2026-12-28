@@ -20,5 +20,6 @@ export { designFields, type DesignFieldInfo, type FieldKind } from './design-fie
 export { resolveVariants, variantSchema, variantsSchema, type SavedStyle, type VariantStyle } from './variants.ts';
 export type { Diagnostic } from './diagnostics.ts';
 export { toFields, type Fields, type FieldNode } from './schema.ts';
+export { jsonSchema, nextVersion, type VersionNumber } from './publishing.ts';
 export { exportTemplate, exportFilled, ExportError, type Exported, type Language } from './export/index.ts';
 export { defineWorkspace, parseWorkspace, type Mapping, type MergeField, type MergeGroup, type ParsedWorkspace, type Variant, type Workspace } from './workspace.ts';
