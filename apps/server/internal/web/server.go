@@ -36,6 +36,9 @@ type Server struct {
 	notes  *limit.Notes
 	// Test emails, by account.
 	sends *limit.Limiter
+	// What apps ask, by key, and whose turn it is at the renderer, by workspace.
+	calls    *limit.Limiter
+	apiTurns *limit.Turns
 	// Whose turn it is at the renderer, by account.
 	turns *limit.Turns
 	// The files of uploaded pictures.
@@ -51,7 +54,8 @@ func New(c config.Config, a *auth.Service, s *store.Store, r *render.Client, m *
 	server := &Server{
 		config: c, auth: a, store: s, render: r, mail: m, files: f,
 		assets: c.Origin + "/images/", icons: c.Origin + "/icons/",
-		tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), sends: limit.New(10, 10*time.Minute), turns: limit.NewTurns(8), looking: make(chan struct{}, 2),
+		tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), sends: limit.New(10, 10*time.Minute),
+		calls: limit.New(callsAMinute, time.Minute), apiTurns: limit.NewTurns(32), turns: limit.NewTurns(8), looking: make(chan struct{}, 2),
 	}
 	if store, ok := f.(published); ok && store.PublicBase() != "" {
 		server.assets = store.PublicBase()
@@ -68,6 +72,9 @@ const (
 	// Member routes are about one workspace, which the caller belongs to.
 	Member Access = "member"
 	Owner  Access = "owner"
+	// Key routes are what apps call, with a key of one workspace. They look at no cookie
+	// and ask for no origin, and a session opens none of them.
+	Key Access = "key"
 )
 
 type handler func(*call) error
@@ -101,6 +108,9 @@ func (s *Server) Routes() []Route {
 		{Method: "POST", Path: "/w/{slug}/members", Access: Owner, handle: s.addMember},
 		{Method: "POST", Path: "/w/{slug}/members/role", Access: Owner, handle: s.setRole},
 		{Method: "POST", Path: "/w/{slug}/members/remove", Access: Owner, handle: s.removeMember},
+		{Method: "GET", Path: "/w/{slug}/keys", Access: Owner, handle: s.keys},
+		{Method: "POST", Path: "/w/{slug}/keys", Access: Owner, handle: s.addKey},
+		{Method: "POST", Path: "/w/{slug}/keys/revoke", Access: Owner, handle: s.revokeKey},
 
 		{Method: "GET", Path: "/builder", Access: SignedIn, handle: s.builder},
 		{Method: "GET", Path: "/api/session", Access: Public, handle: s.session},
@@ -108,6 +118,10 @@ func (s *Server) Routes() []Route {
 		{Method: "POST", Path: "/api/designs", Access: Member, handle: s.newDesign},
 		{Method: "GET", Path: "/api/designs/{name}", Access: Member, handle: s.openDesign},
 		{Method: "PUT", Path: "/api/designs/{name}", Access: Member, handle: s.saveDesign},
+		{Method: "POST", Path: "/api/designs/{name}/publish", Access: Member, handle: s.publish},
+		{Method: "GET", Path: "/api/designs/{name}/versions", Access: Member, handle: s.versions},
+		{Method: "POST", Path: "/api/designs/{name}/versions/{version}/restore", Access: Member, handle: s.restore},
+		{Method: "POST", Path: "/api/designs/{name}/export", Access: Member, handle: s.export},
 		{Method: "POST", Path: "/api/render", Access: Member, handle: s.renderDraft},
 		{Method: "POST", Path: "/api/send-test", Access: Member, handle: s.sendTest},
 		{Method: "GET", Path: "/api/design-system", Access: Member, handle: s.designSystem},
@@ -121,6 +135,10 @@ func (s *Server) Routes() []Route {
 		// What emails show. Whoever reads one is signed in to nothing.
 		{Method: "GET", Path: "/images/{id}", Access: Public, handle: s.image},
 		{Method: "GET", Path: "/icons/{file}", Access: Public, handle: s.icon},
+		// The API (PRD section 11).
+		{Method: "GET", Path: "/api/v1/templates", Access: Key, handle: s.apiTemplates},
+		{Method: "GET", Path: "/api/v1/templates/{name}/schema", Access: Key, handle: s.apiSchema},
+		{Method: "POST", Path: "/api/v1/templates/{name}/render", Access: Key, handle: s.apiRender},
 	}
 }
 
@@ -175,7 +193,11 @@ func (s *Server) serve(route Route) http.HandlerFunc {
 		c := &call{s: s, w: w, r: r}
 		c.user, _ = r.Context().Value(userKey{}).(*auth.User)
 		if err := func() error {
-			if route.Access != Public && c.user == nil {
+			if route.Access == Key {
+				if err := c.openWithKey(); err != nil {
+					return err
+				}
+			} else if route.Access != Public && c.user == nil {
 				if c.isAPI() {
 					return store.Refuse(http.StatusUnauthorized, "Sign in again.")
 				}
@@ -299,6 +321,12 @@ func (s *Server) Handler() http.Handler {
 		reading := r.Method == http.MethodGet || r.Method == http.MethodHead
 		if r.URL.Path == "/assets/web.css" || strings.HasPrefix(r.URL.Path, "/builder/") ||
 			reading && (strings.HasPrefix(r.URL.Path, "/images/") || strings.HasPrefix(r.URL.Path, "/icons/")) {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		// Programs call the API with a key and no page. No cookie is looked at for it, so
+		// there is nothing that another page could use in the person's name.
+		if strings.HasPrefix(r.URL.Path, apiPath) {
 			mux.ServeHTTP(w, r)
 			return
 		}

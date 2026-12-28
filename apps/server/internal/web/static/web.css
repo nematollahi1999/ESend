@@ -80,3 +80,7 @@ button.danger { color: var(--danger); border-color: var(--danger-line); }
 .page.members h1, .page.members .done { overflow-wrap: anywhere; }
 .role { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
 li > .error { width: 100%; }
+
+/* A key, shown once, and the example of a request. */
+code.secret { display: block; overflow-wrap: anywhere; user-select: all; }
+pre.example { overflow-x: auto; margin: 0; font-size: 13px; }

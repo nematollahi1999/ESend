@@ -10,7 +10,16 @@ import {
   compile,
   defaultDesignSystem,
   DesignSystemError,
+  ExportError,
+  exportFilled,
+  exportTemplate,
   fill,
+  FillError,
+  jsonSchema,
+  nextVersion,
+  type Compiled,
+  type Fields,
+  type Fillable,
   resolveVariants,
   variantsSchema,
   type DesignSystem,
@@ -100,24 +109,90 @@ export const questions: Record<string, (question: Question) => unknown> = {
     return { ...drawn, images: shown(system, draft.design) };
   },
   // The email as it would be sent: no editor's marks, and nothing of it left unfilled.
-  '/email': async ({ designSystem, variants, workspaceName, imageBases, name, design, sample }) => {
-    const system = complete(workspaceName, designSystem);
-    const saved = styles(system, variants);
-    const data = object(sample, 'sample');
-    const template = await drawWith(saved, imageBases as ImageBases, { marks: false })(String(name), parsed(design), data);
-    const compiled = await compile(template, system);
-    const broken = compiled.diagnostics.find((d) => d.severity === 'error');
-    if (broken) throw new Refused(400, broken.message);
-    let email;
-    try {
-      email = fill(compiled, data);
-    } catch (problem) {
-      // The message names fields, never their values.
-      throw new Refused(400, (problem as Error).message);
+  '/email': async (question) => {
+    const { compiled, system, data } = await finished(question);
+    const email = filled(compiled, data);
+    return { subject: email.subject, html: email.html, text: email.text, images: shown(system, question.design) };
+  },
+  // A version to keep: the email with its tokens, what fills it, and what it was made with.
+  '/publish': async (question) => {
+    const { compiled, system, checked } = await finished(question);
+    const { html, text, subject, preview, schema } = compiled;
+    // It is read whole, and sent back here, each time an app asks for the email.
+    if (JSON.stringify({ html, text, subject, preview, schema }).length > MOST_PUBLISHED) {
+      throw new Refused(400, 'This email is too large to publish.');
     }
-    return { subject: email.subject, html: email.html, text: email.text, images: shown(system, design) };
+    const previous = question.previous as Parameters<typeof nextVersion>[0] | null;
+    return {
+      ...nextVersion(previous ?? undefined, schema),
+      title: checked.title,
+      schema,
+      jsonSchema: jsonSchema(schema),
+      html,
+      text,
+      subject,
+      preview,
+      designSystem: system,
+      images: shown(system, question.design),
+    };
+  },
+  // The number of a version whose content was published before.
+  '/next-version': ({ previous, schema }) => nextVersion(previous as Parameters<typeof nextVersion>[0], schema as Fields),
+  // What an app asks for: tokens replaced by its data. Nothing is compiled.
+  '/fill': ({ compiled, data }) => {
+    try {
+      const { subject, preview, html, text } = fill(compiled as Fillable, data);
+      return { subject, preview, html, text };
+    } catch (problem) {
+      // Each names a field and what is wrong with it, never its value.
+      if (problem instanceof FillError) return { issues: problem.issues };
+      throw problem;
+    }
+  },
+  // A published version as files: in a template language, or filled with its sample data.
+  '/export': ({ name, version, compiled, sample, target }) => {
+    if (target !== 'handlebars' && target !== 'liquid' && target !== 'html') {
+      throw new Refused(400, 'Choose handlebars, liquid or html.');
+    }
+    const whole: Compiled = { ...(compiled as Fillable), name: String(name), version: String(version), diagnostics: [] };
+    try {
+      const made = target === 'html' ? exportFilled(whole, sample) : exportTemplate(whole, { language: target });
+      return {
+        files: { 'email.html': made.html, 'email.txt': `${made.text}\n`, 'subject.txt': made.subject, 'preview.txt': made.preview },
+        notes: 'warnings' in made ? (made.warnings as string[]) : [],
+      };
+    } catch (problem) {
+      // Both name fields only, never the data.
+      if (problem instanceof ExportError || problem instanceof FillError) throw new Refused(400, problem.message);
+      throw problem;
+    }
   },
 };
+
+/** The most characters of a published email, its plain text and its fields together. */
+const MOST_PUBLISHED = 1_000_000;
+
+/** A design compiled as it would be sent. One with anything wrong in it is refused. */
+async function finished({ designSystem, variants, workspaceName, imageBases, name, design, sample }: Question) {
+  const system = complete(workspaceName, designSystem);
+  const saved = styles(system, variants);
+  const data = object(sample, 'sample');
+  const checked = parsed(design);
+  const template = await drawWith(saved, imageBases as ImageBases, { marks: false })(String(name), checked, data);
+  const compiled = await compile(template, system);
+  const broken = compiled.diagnostics.find((d) => d.severity === 'error');
+  if (broken) throw new Refused(400, broken.message);
+  return { compiled, system, checked, data };
+}
+
+function filled(compiled: Fillable, data: unknown) {
+  try {
+    return fill(compiled, data);
+  } catch (problem) {
+    // The message names fields, never their values.
+    throw new Refused(400, (problem as Error).message);
+  }
+}
 
 /** The uploaded pictures that drawing this shows. */
 function shown(system: DesignSystem, design: unknown) {

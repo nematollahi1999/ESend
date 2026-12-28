@@ -1,7 +1,7 @@
 package store
 
-// A workspace's templates. Each has one draft, which the builder edits. Publishing and
-// versions are Milestone 4. A design and its sample data are carried as the JSON they are:
+// A workspace's templates. Each has one draft, which the builder edits; what apps are sent
+// are its published versions (versions.go). A design and its sample data are carried as the JSON they are:
 // the renderer checks them, and nothing here reads into them.
 
 import (

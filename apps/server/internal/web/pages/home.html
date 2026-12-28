@@ -25,6 +25,7 @@
 <a class="button primary" href="/builder#/{{.Slug}}">Open builder <span class="visually-hidden">for {{.Name}}</span></a>
 <a class="button" href="/builder#/{{.Slug}}/~design">Design system <span class="visually-hidden">of {{.Name}}</span></a>
 {{if eq .Role "owner"}}<a class="button" href="/w/{{.Slug}}/members">Members <span class="visually-hidden">of {{.Name}}</span></a>{{end}}
+{{if eq .Role "owner"}}<a class="button" href="/w/{{.Slug}}/keys">API keys <span class="visually-hidden">of {{.Name}}</span></a>{{end}}
 </div>
 </li>
 {{end}}

@@ -227,8 +227,8 @@ describe('the builder’s server', () => {
     expect((await owner.json('POST', at('/api/render', shop), { name: 'joined', design: long, sample })).status).toBe(400);
   });
 
-  it('has no address that exports', async () => {
+  it('exports nothing that was not published', async () => {
     const answer = await owner.json('POST', at('/api/designs/receipt/export', shop), { target: 'html' });
-    expect(answer.status).toBe(404);
+    expect(answer.status).toBe(409);
   });
 });

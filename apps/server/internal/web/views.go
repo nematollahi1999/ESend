@@ -11,7 +11,7 @@ import (
 
 var pages = func() map[string]*template.Template {
 	all := map[string]*template.Template{}
-	for _, name := range []string{"error", "home", "members", "sign-up", "sign-in", "forgot-password", "reset-password"} {
+	for _, name := range []string{"error", "home", "members", "keys", "sign-up", "sign-in", "forgot-password", "reset-password"} {
 		all[name] = template.Must(template.ParseFS(files, "pages/layout.html", "pages/"+name+".html"))
 	}
 	return all

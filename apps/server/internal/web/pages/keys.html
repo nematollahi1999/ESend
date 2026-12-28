@@ -1,0 +1,53 @@
+{{define "main"}}
+<main class="page members">
+<p><a href="/">Your workspaces</a></p>
+<h1>API keys of {{.D.Workspace.Name}}</h1>
+{{if .D.Done}}<p class="done" role="status">{{.D.Done}}</p>{{end}}
+{{if .D.Made}}
+<div class="card stack" role="status">
+<h2>Your new key</h2>
+<p>Copy it now. It is not shown again.</p>
+<p><code class="secret" data-key>{{.D.Made}}</code></p>
+</div>
+{{end}}
+{{if .D.Keys}}
+<ul class="card rows">
+{{range .D.Keys}}
+<li data-key-row>
+<div class="who">
+<strong>{{.Name}}</strong>
+<code>{{.First}}…</code>
+{{if .Revoked}}<span class="tag">Revoked</span>{{end}}
+<span class="hint">Made {{.Created.UTC.Format "2 January 2006"}}. {{if .LastUsed}}Last used {{.LastUsed.UTC.Format "2 January 2006, 15:04"}} UTC.{{else}}Not used yet.{{end}}</span>
+</div>
+{{if not .Revoked}}
+<form method="post" action="/w/{{$.D.Workspace.Slug}}/keys/revoke">
+<input type="hidden" name="id" value="{{.ID}}">
+<button type="submit" class="danger">Revoke <span class="visually-hidden">{{.Name}}</span></button>
+</form>
+{{end}}
+</li>
+{{end}}
+</ul>
+{{end}}
+<form class="card stack" method="post" action="/w/{{.D.Workspace.Slug}}/keys">
+<h2>Make a key</h2>
+<label class="field">
+Name
+<input type="text" name="name" required maxlength="60" autocomplete="off" value="{{.D.Name}}"{{if .D.Message}} aria-invalid="true" aria-describedby="key-problem"{{end}}>
+</label>
+{{if .D.Message}}<p class="error" id="key-problem" role="alert">{{.D.Message}}</p>{{end}}
+<p class="hint">Name it after the app or server that will use it. Give each its own, so that one can be revoked without stopping the others.</p>
+<div><button type="submit" class="primary">Make key</button></div>
+</form>
+<section class="card stack">
+<h2>Ask for an email</h2>
+<p class="hint">Your server sends the data and gets back the subject, HTML and text of a published template. Keep the key on your server: never put it in a web page or a phone app.</p>
+<pre class="example"><code>curl {{.D.Origin}}/api/v1/templates/TEMPLATE_NAME/render \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"data": {}}'</code></pre>
+<p class="hint">{{.D.Origin}}/api/v1/templates lists what is published, and …/templates/TEMPLATE_NAME/schema says what data each takes.</p>
+</section>
+</main>
+{{end}}

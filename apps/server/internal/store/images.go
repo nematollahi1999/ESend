@@ -150,7 +150,10 @@ func usesOf(ctx context.Context, tx pgx.Tx, scope Scope, id string) ([]string, e
 		`select 'the design system' from design_system where workspace_id = $1 and values::text ilike $2
 		 union all select 'the template ' || t.slug from template t join template_draft d on d.template_id = t.id
 		   where t.workspace_id = $1 and d.design::text ilike $2
-		 union all select 'the saved section "' || name || '"' from section where workspace_id = $1 and node::text ilike $2`,
+		 union all select 'the saved section "' || name || '"' from section where workspace_id = $1 and node::text ilike $2
+		 -- Emails already sent keep asking for what a published version shows.
+		 union all select distinct 'a published version of ' || t.slug from template t join template_version v on v.template_id = t.id
+		   where t.workspace_id = $1 and (v.design::text ilike $2 or v.design_system::text ilike $2 or v.variants::text ilike $2)`,
 		scope.workspaceID, "%asset:"+id+"%")
 	if err != nil {
 		return nil, err

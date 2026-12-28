@@ -8,13 +8,14 @@ import { fileURLToPath } from 'node:url';
 import { STARTERS } from '@mail/blocks/design/model';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeWorkspace } from './builder-workspace.ts';
+import { call } from './publishing-helpers.ts';
 import { mailCount, newAddress, ORIGIN, query, signUp, visitor, type Visitor } from './harness.ts';
 import { png, send, upload } from './pictures.ts';
 
 interface Route {
   method: string;
   path: string;
-  access: 'public' | 'signed-in' | 'member' | 'owner';
+  access: 'public' | 'signed-in' | 'member' | 'owner' | 'key';
 }
 const server = fileURLToPath(new URL('../dist/server', import.meta.url));
 const table = () => JSON.parse(execFileSync(server, ['routes'], { encoding: 'utf8' })) as Route[];
@@ -49,6 +50,7 @@ interface Target {
   editorRow: string;
   imageId: string;
   sectionId: string;
+  keyId: string;
 }
 
 let owner: Person;
@@ -64,6 +66,7 @@ const marks = {
   style: 'Secret-Style',
   section: 'Secret-Section',
   picture: 'Secret-Picture.png',
+  key: 'Secret-Key',
 };
 
 const memberRow = async (workspace: string, user: string) =>
@@ -93,7 +96,14 @@ async function targetOf(person: Person, name: string, helper?: Person, named = m
     '[]',
     '{}',
   ]);
+  const [apiKey] = await query<{ id: string }>('insert into api_key (workspace_id, name, first, hash) values ($1, $2, $3, $4) returning id', [
+    id,
+    named.key,
+    'esk_abcd',
+    randomBytes(32),
+  ]);
   return {
+    keyId: apiKey!.id,
     slug,
     id,
     ownerRow: await memberRow(id, person.id),
@@ -113,6 +123,7 @@ async function victim(): Promise<Target> {
     [target.id, marks.subject],
   )) as [{ id: string }];
   await query('insert into template_draft (template_id, design, sample) values ($1, $2, $3)', [id, design(), sample()]);
+  expect((await owner.json('POST', at('/api/designs/receipt/publish', target.slug), {})).status).toBe(201);
   return target;
 }
 
@@ -139,6 +150,8 @@ const held = (workspace: string) =>
      union all select 'asset', to_jsonb(a)::text from asset a where workspace_id = $1
      union all select 'variant', to_jsonb(v)::text from variant v where workspace_id = $1
      union all select 'section', to_jsonb(s)::text from section s where workspace_id = $1
+     union all select 'api_key', to_jsonb(k)::text from api_key k where workspace_id = $1
+     union all select 'version', to_jsonb(v)::text from template_version v join template t on t.id = v.template_id where t.workspace_id = $1
      union all select 'user', to_jsonb(u)::text from "user" u where id in (select user_id from member where workspace_id = $1)
      order by 1, 2`,
     [workspace],
@@ -147,7 +160,7 @@ const held = (workspace: string) =>
 /** An answer holds nothing that only a member may know. */
 async function saysNothing(response: Response, target: Target) {
   const said = `${await response.clone().text()} ${JSON.stringify([...response.headers])}`;
-  const secrets = [...Object.values(marks), target.slug, target.id, target.editorRow, target.imageId, target.sectionId, owner.email, editor.email];
+  const secrets = [...Object.values(marks), target.slug, target.id, target.editorRow, target.imageId, target.sectionId, target.keyId, owner.email, editor.email];
   for (const secret of secrets) expect(said, `the answer holds ${secret}`).not.toContain(secret);
 }
 
@@ -307,6 +320,55 @@ const CASES: Record<string, Case> = {
       status: 400,
     },
   },
+  'POST /api/designs/{name}/publish': {
+    access: 'member',
+    send: (who, target) => who.json('POST', at('/api/designs/receipt/publish', target.slug), {}),
+    done: async (response, target) => {
+      expect(response.status).toBe(201);
+      expect(await counted('from template_version v join template t on t.id = v.template_id where t.workspace_id = $1', [target.id])).toBe(2);
+    },
+    crossed: { send: () => stranger.json('POST', at('/api/designs/receipt/publish', own.slug), {}), status: 404 },
+  },
+  'GET /api/designs/{name}/versions': {
+    access: 'member',
+    send: (who, target) => who.request(at('/api/designs/receipt/versions', target.slug)),
+    done: async (response) => expect(await response.text()).toContain('1.0.0'),
+    crossed: { send: () => stranger.request(at('/api/designs/receipt/versions', own.slug)), status: 404 },
+  },
+  'POST /api/designs/{name}/versions/{version}/restore': {
+    access: 'member',
+    send: (who, target) => who.json('POST', at('/api/designs/receipt/versions/1.0.0/restore', target.slug), {}),
+    done: async (response) => expect([response.status, await response.json()]).toEqual([201, { version: '1.1.0' }]),
+    crossed: { send: () => stranger.json('POST', at('/api/designs/receipt/versions/1.0.0/restore', own.slug), {}), status: 404 },
+  },
+  'POST /api/designs/{name}/export': {
+    access: 'member',
+    send: (who, target) => who.json('POST', at('/api/designs/receipt/export', target.slug), { target: 'handlebars' }),
+    done: async (response) => expect(await response.text()).toContain(marks.subject),
+    crossed: { send: () => stranger.json('POST', at('/api/designs/receipt/export', own.slug), { target: 'handlebars' }), status: 404 },
+  },
+  'GET /w/{slug}/keys': {
+    access: 'owner',
+    send: (who, target) => who.request(`/w/${target.slug}/keys`),
+    done: async (response) => expect(await response.text()).toContain(marks.key),
+  },
+  'POST /w/{slug}/keys': {
+    access: 'owner',
+    send: (who, target) => who.form(`/w/${target.slug}/keys`, { name: 'Added' }),
+    done: async (response, target) => {
+      expect(response.status).toBe(200);
+      expect(await counted('from api_key where workspace_id = $1', [target.id])).toBe(2);
+    },
+  },
+  'POST /w/{slug}/keys/revoke': {
+    access: 'owner',
+    send: (who, target) => who.form(`/w/${target.slug}/keys/revoke`, { id: target.keyId }),
+    done: async (response, target) => {
+      expect(response.status).toBe(200);
+      expect(await counted('from api_key where id = $1 and revoked_at is not null', [target.keyId])).toBe(1);
+    },
+    crossed: { send: (target) => stranger.form(`/w/${own.slug}/keys/revoke`, { id: target.keyId }), status: 404 },
+  },
   'GET /api/design-system': {
     access: 'member',
     send: (who, target) => who.request(at('/api/design-system', target.slug)),
@@ -407,7 +469,7 @@ describe('the route table', () => {
   it('has the cases here for every route that is not public', () => {
     const routes = table();
     expect(routes.filter((r) => r.access === 'public').map(keyOf).toSorted()).toEqual(PUBLIC.toSorted());
-    const guarded = Object.fromEntries(routes.filter((r) => r.access !== 'public').map((r) => [keyOf(r), r.access]));
+    const guarded = Object.fromEntries(routes.filter((r) => r.access !== 'public' && r.access !== 'key').map((r) => [keyOf(r), r.access]));
     expect(guarded).toEqual(Object.fromEntries(Object.entries(CASES).map(([key, c]) => [key, c.access])));
   });
 
@@ -422,11 +484,13 @@ describe('the route table', () => {
 
   it('refuses every request that changes something and does not come from a page of the app', async () => {
     const target = await victim();
-    const changing = table().filter((r) => r.method !== 'GET');
+    // Routes that take a key are called by programs, which name no page. They look at no
+    // cookie, which is what this protects: see below.
+    const changing = table().filter((r) => r.method !== 'GET' && r.access !== 'key');
     const before = await everything();
     for (const route of changing) {
       const id = route.path.includes('/images/') ? target.imageId : target.sectionId;
-      const path = route.path.replace('{slug}', target.slug).replace('{name}', 'receipt').replace('{id}', id);
+      const path = route.path.replace('{slug}', target.slug).replace('{name}', 'receipt').replace('{version}', '1.0.0').replace('{id}', id);
       for (const origin of ['https://evil.example', 'null', `${ORIGIN}.evil.example`, `${ORIGIN}/`, undefined]) {
         const response = await owner.request(at(path, target.slug), {
           method: route.method,
@@ -545,5 +609,47 @@ describe('the public routes', () => {
     for (const who of [visitor(), stranger]) {
       for (const path of paths) await saysNothing(await who.request(at(path, target.slug)), target);
     }
+  });
+});
+
+describe('what a key reaches', () => {
+  const ROUTES: Record<string, (key: string) => Promise<Response>> = {
+    'GET /api/v1/templates': (key) => call(key, 'templates'),
+    'GET /api/v1/templates/{name}/schema': (key) => call(key, 'templates/receipt/schema'),
+    'POST /api/v1/templates/{name}/render': (key) => call(key, 'templates/receipt/render', { data: sample() }),
+  };
+  const keyFor = async (person: Person, workspace: string) => {
+    const page = await (await person.form(`/w/${workspace}/keys`, { name: 'Theirs' })).text();
+    return /esk_[A-Za-z0-9_-]{43}/.exec(page)![0];
+  };
+
+  it('has here every route that takes a key, and no other takes one', () => {
+    expect(table().filter((r) => r.access === 'key').map(keyOf).toSorted()).toEqual(Object.keys(ROUTES).toSorted());
+  });
+
+  it.each(Object.entries(ROUTES))('%s gives a key of another workspace nothing of it', async (_, send) => {
+    const target = await victim();
+    const theirs = await keyFor(stranger, own.slug);
+    const before = await held(target.id);
+    const response = await send(theirs);
+    expect([200, 404]).toContain(response.status);
+    await saysNothing(response, target);
+    expect(await held(target.id)).toEqual(before);
+  });
+
+  it.each(Object.entries(ROUTES))('%s turns away whoever has no key of its own, a signed-in owner too', async (route, send) => {
+    const target = await victim();
+    const before = await everything();
+    const [method, path] = route.split(' ') as [string, string];
+    const signedIn = await owner.request(path.replace('{name}', 'receipt'), {
+      method,
+      headers: { origin: ORIGIN, 'content-type': 'application/json' },
+      ...(method === 'GET' ? {} : { body: JSON.stringify({ data: sample() }) }),
+    });
+    for (const response of [signedIn, await send(''), await send(`esk_${randomBytes(32).toString('base64url')}`)]) {
+      expect(response.status).toBe(401);
+      await saysNothing(response, target);
+    }
+    expect(await everything()).toEqual(before);
   });
 });
