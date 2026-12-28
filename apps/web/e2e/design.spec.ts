@@ -258,8 +258,10 @@ test('uploads a picture and reorders links with the keyboard alone', async ({ pa
   await page.goto(`/builder#/${workspace}/~design/brand`);
   await expect(page.getByRole('textbox', { name: 'Brand name' })).toBeVisible();
 
-  await tabTo(page, page.getByRole('button', { name: 'Upload Main logo' }));
+  // Listened for before the key is reached: the browser takes a moment to start watching for a
+  // file dialog, and one opened before that is not seen.
   const chooser = page.waitForEvent('filechooser');
+  await tabTo(page, page.getByRole('button', { name: 'Upload Main logo' }));
   await page.keyboard.press('Enter');
   await (await chooser).setFiles(picture('mark.png'));
   await expect(page.getByRole('img', { name: 'Main logo now' })).toBeVisible();
