@@ -74,7 +74,8 @@ curl http://localhost:3040/api/v1/templates/receipt/render \
 ```
 
 It answers with `subject`, `preview`, `html`, `text` and `version`. Without `"version"`, the
-newest one is used.
+newest one is used, so **name it in your app**: after a field is added, an app that names no
+version is refused until it sends that field too.
 
 | Request | Answers with |
 |---|---|
@@ -88,7 +89,7 @@ newest one is used.
 | 404 | No published template of this name and version in the key's workspace |
 | 413 | Request over 1 MB |
 | 422 | The data does not match the fields. `issues` lists each one |
-| 429 | Over 600 requests a minute with one key. `Retry-After` says how long to wait |
+| 429 | Over 600 requests a minute with one key, or over 32 waiting at once for one workspace. `Retry-After` says how long to wait |
 
 [examples/send-receipt.mjs](examples/send-receipt.mjs) asks for a receipt and sends it to
 Mailpit.

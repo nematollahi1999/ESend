@@ -46,7 +46,8 @@ Name
 <pre class="example"><code>curl {{.D.Origin}}/api/v1/templates/TEMPLATE_NAME/render \
   -H "Authorization: Bearer YOUR_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"data": {}}'</code></pre>
+  -d '{"version": 1, "data": {}}'</code></pre>
+<p class="hint">Keep "version" in your requests. It is the major version your app was written for. A new field starts a new major version, and without "version" you are sent the newest, which needs data your app does not send yet.</p>
 <p class="hint">{{.D.Origin}}/api/v1/templates lists what is published, and …/templates/TEMPLATE_NAME/schema says what data each takes.</p>
 </section>
 </main>
