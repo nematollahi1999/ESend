@@ -123,7 +123,7 @@ describe('exports', () => {
     await publish(person, workspace);
 
     const handlebars = await exported(person, workspace, { target: 'handlebars' });
-    expect(Object.keys(handlebars.files).sort()).toEqual(['email.html', 'email.txt', 'preview.txt', 'subject.txt']);
+    expect(Object.keys(handlebars.files).toSorted()).toEqual(['email.html', 'email.txt', 'preview.txt', 'subject.txt']);
     expect(handlebars.version).toBe('1.0.0');
     expect(handlebars.files['email.html']).toContain('{{customer.firstName}}');
     expect(handlebars.files['email.html']).toContain('{{#each items as |item|}}');

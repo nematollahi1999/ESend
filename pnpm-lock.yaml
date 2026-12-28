@@ -212,6 +212,9 @@ importers:
       liquidjs:
         specifier: ^10.31.1
         version: 10.31.1
+      nodemailer:
+        specifier: ^11.0.1
+        version: 11.0.1
       oxlint:
         specifier: ^1.99.0
         version: 1.99.0

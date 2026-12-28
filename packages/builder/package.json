@@ -13,6 +13,8 @@
     "./bundle": "./src/bundle.ts",
     "./queue": "./src/queue.ts",
     "./Designer.svelte": "./src/design/Designer.svelte",
+    "./PublishDialog.svelte": "./src/PublishDialog.svelte",
+    "./VersionExportDialog.svelte": "./src/VersionExportDialog.svelte",
     "./operations": "./src/operations.ts"
   },
   "dependencies": {

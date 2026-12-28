@@ -54,7 +54,7 @@ test('builds an email, saves it, reloads and finds it', async ({ page }) => {
   await page.getByRole('button', { name: 'Create template' }).click();
   await expect(page).toHaveURL(`${ORIGIN}/builder#/${workspace}/order-shipped`);
   await expect(email(page)).toContainText('Hi Sara,');
-  await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Export' })).toBeVisible();
 
   await page.locator('.tree').getByRole('button', { name: /^Text Hi/ }).click();
   await palette(page, 'Button').click();

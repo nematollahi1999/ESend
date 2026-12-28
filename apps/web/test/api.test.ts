@@ -58,7 +58,7 @@ describe('a key', () => {
 describe('rendering', () => {
   it('answers with the subject, preview, HTML, text and version', async () => {
     const answer = await render(key, data);
-    expect(Object.keys(answer).sort()).toEqual(['html', 'preview', 'subject', 'text', 'version']);
+    expect(Object.keys(answer).toSorted()).toEqual(['html', 'preview', 'subject', 'text', 'version']);
     expect(answer.subject).toBe('Your receipt for $54.00');
     expect(answer.html.startsWith('<!DOCTYPE html>')).toBe(true);
     expect(answer.text).toContain('Sara');

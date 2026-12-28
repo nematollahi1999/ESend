@@ -24,6 +24,7 @@
     "@types/node": "^26.6.12",
     "handlebars": "^4.7.10",
     "liquidjs": "^10.31.1",
+    "nodemailer": "^11.0.1",
     "oxlint": "^1.99.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",

@@ -9,7 +9,7 @@ A web app for transactional emails. Each workspace has its own design system, an
 ## Working rules
 
 - Work on one milestone at a time. Stop at each Owner check and wait for a go-ahead.
-- Current milestone: **3, design system editor and new-workspace set. In progress.** Milestones 1 and 2 are approved. (Update this line when the owner approves a milestone.)
+- Current milestone: **4, publishing and the render API. In progress**, started on 28 December 2026 at the owner's request. Milestone 3 is built, but its Owner check is still open. Milestones 1 and 2 are approved. (Update this line when the owner approves a milestone.)
 - Write the test from "Done when" before the feature. Never weaken a test to make it pass.
 - Report failures and skipped checks plainly.
 - Ask before adding a significant dependency or changing the stack.

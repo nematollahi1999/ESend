@@ -15,10 +15,10 @@ it('answers within 300 ms for 95% of requests, while previews are drawn', async 
   const items = Array.from({ length: 20 }, (_, n) => ({ description: `Hosting plan number ${n + 1}`, amount: `$${n + 1}.00` }));
   const data = { ...draft.sample, items };
 
-  let going = true;
+  const finished = new AbortController();
   let drawn = 0;
   const previews = (async () => {
-    while (going) {
+    while (!finished.signal.aborted) {
       expect((await person.json('POST', at(workspace, '/api/render'), { name: 'receipt', ...draft })).status).toBe(200);
       drawn++;
     }
@@ -39,7 +39,7 @@ it('answers within 300 ms for 95% of requests, while previews are drawn', async 
       }
     }),
   );
-  going = false;
+  finished.abort();
   await previews;
 
   times.sort((a, b) => a - b);

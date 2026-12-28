@@ -2,6 +2,7 @@
 <script lang="ts">
   import { api } from './api.ts';
   import type { Editor } from './editor.svelte.ts';
+  import ExportedFiles from './ExportedFiles.svelte';
   import Icon from './Icon.svelte';
 
   let { editor, onclose }: { editor: Editor; onclose: () => void } = $props();
@@ -16,7 +17,6 @@
   let exported = $state.raw<Exported>();
   let error = $state('');
   let busy = $state(false);
-  let copied = $state('');
 
   const open = (dialog: HTMLDialogElement) => dialog.showModal();
 
@@ -33,19 +33,6 @@
     } finally {
       busy = false;
     }
-  }
-
-  async function copy(file: string) {
-    await navigator.clipboard.writeText(exported!.files[file]!);
-    copied = file;
-  }
-
-  function download(file: string) {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([exported!.files[file]!], { type: 'text/plain' }));
-    link.download = `${editor.name}-${target}-${file}`;
-    link.click();
-    URL.revokeObjectURL(link.href);
   }
 </script>
 
@@ -72,15 +59,6 @@
   {#if exported}
     <p class="written"><Icon name="check" /> <span>Written to <code>{exported.directory}</code></span></p>
     {#each exported.notes as note (note)}<p class="hint">{note}</p>{/each}
-    {#each Object.entries(exported.files) as [file, content] (file)}
-      <div class="export-file">
-        <div class="export-head">
-          <strong>{file}</strong>
-          <button type="button" onclick={() => copy(file)}><Icon name={copied === file ? 'check' : 'copy'} size={14} /> {copied === file ? 'Copied' : 'Copy'}<span class="visually-hidden"> {file}</span></button>
-          <button type="button" onclick={() => download(file)}><Icon name="download" size={14} /> Download<span class="visually-hidden"> {file}</span></button>
-        </div>
-        <textarea readonly aria-label={file} rows={file === 'email.html' ? 10 : 3} value={content}></textarea>
-      </div>
-    {/each}
+    <ExportedFiles files={exported.files} prefix={`${editor.name}-${target}`} />
   {/if}
 </dialog>

@@ -20,6 +20,7 @@
   const host = useHost();
   let device = $state<'desktop' | 'mobile'>('desktop');
   let exporting = $state(false);
+  let publishing = $state(false);
 
   // What became of the last test email.
   let sending = $state(false);
@@ -107,7 +108,10 @@
         <button type="button" title="Email this draft, filled with its sample data, to the address you sign in with" onclick={sendTest} disabled={sending}><Icon name="mail" /> {sending ? 'Sending…' : 'Send test'}</button>
       {/if}
       {#if host.exportDialog}
-        <button type="button" onclick={() => (exporting = true)}><Icon name="share" /> Export</button>
+        <button type="button" onclick={() => (exporting = true)}><Icon name="download" /> Export</button>
+      {/if}
+      {#if host.publishDialog}
+        <button type="button" onclick={() => (publishing = true)}><Icon name="share" /> Publish</button>
       {/if}
       <button type="button" class="primary" title="Save (Ctrl+S)" onclick={() => editor.save()} disabled={editor.saving}><Icon name="check" /> Save</button>
     </div>
@@ -206,3 +210,4 @@
 </div>
 
 {#if exporting && host.exportDialog}<host.exportDialog {editor} onclose={() => (exporting = false)} />{/if}
+{#if publishing && host.publishDialog}<host.publishDialog {editor} onclose={() => (publishing = false)} />{/if}

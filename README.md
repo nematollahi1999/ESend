@@ -5,8 +5,8 @@ Design transactional emails for each of your apps, each with its own look. The p
 
 Built so far: the compiler, blocks, exports to Handlebars, Liquid and plain HTML, the command
 line, and the web app with accounts, workspaces and the visual builder, including what its
-server keeps of a design system, its block styles, pictures and saved sections. Not built
-yet: publishing, the API your apps call, and sending.
+server keeps of a design system, its block styles, pictures and saved sections, publishing,
+the API your apps call, and export downloads. Not built yet: the app sending your emails for you.
 The WHMCS export is not available: it waits for the answers in
 [spikes/whmcs/CHECKLIST.md](spikes/whmcs/CHECKLIST.md).
 
@@ -55,6 +55,48 @@ To see an email in real email clients, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`
 `SMTP_PASSWORD` and `MAIL_FROM` in `apps/server/.env` to a mail server that delivers, then start
 the app again. The app's own emails (sign-up, new password) go through it too. To try a second
 mailbox, sign up with its address and add that account to the workspace.
+
+### Publish, and ask for an email
+
+"Publish" in the builder saves the template and keeps it, with the design system as it is, as a
+version that never changes. Editing reaches no app until you publish again. The version number
+says whether the data an app already sends still fits: removing, renaming or retyping a field,
+or adding a required one, starts a new major version, and every field of the visual builder is
+required. Publishing an older version again sends it as it was, under a new number.
+
+An owner makes keys on the workspace's "API keys" page. A key is shown once. Your server then
+asks for a published email with its data:
+
+```sh
+curl http://localhost:3040/api/v1/templates/receipt/render \
+  -H "Authorization: Bearer $MAIL_API_KEY" -H "Content-Type: application/json" \
+  -d '{"version": 1, "data": {"customer": {"firstName": "Sara"}}}'
+```
+
+It answers with `subject`, `preview`, `html`, `text` and `version`. Without `"version"`, the
+newest one is used.
+
+| Request | Answers with |
+|---|---|
+| `POST /api/v1/templates/<name>/render` | The email, filled with `data` |
+| `GET /api/v1/templates` | The published templates |
+| `GET /api/v1/templates/<name>/schema` | JSON Schema of the data one takes (`?version=1` for an older major version) |
+
+| Status | When |
+|---|---|
+| 401 | Key missing, wrong or revoked |
+| 404 | No published template of this name and version in the key's workspace |
+| 413 | Request over 1 MB |
+| 422 | The data does not match the fields. `issues` lists each one |
+| 429 | Over 600 requests a minute with one key. `Retry-After` says how long to wait |
+
+[examples/send-receipt.mjs](examples/send-receipt.mjs) asks for a receipt and sends it to
+Mailpit.
+
+"Export" writes a published version as Handlebars, Liquid, or HTML filled with its sample data,
+for a service that sends the email itself. Services accept different parts of these languages,
+so try the files there before relying on them: the Handlebars files use `as |item|`, `@root`
+and `lookup`.
 
 ### Pictures
 

@@ -32,6 +32,11 @@ export interface Host {
    * signed in, and says where it went. Without one there is no Send test button.
    */
   sendTest?: (editor: Editor) => Promise<{ to: string }>;
+  /**
+   * Publishes what is in the editor and lists what was published. With one, the server
+   * numbers the versions, so no version is typed in. Without one there is no Publish button.
+   */
+  publishDialog?: Component<{ editor: Editor; onclose: () => void }>;
   /** Without one, nothing can be exported from here and there is no Export button. */
   exportDialog?: Component<{ editor: Editor; onclose: () => void }>;
   /**

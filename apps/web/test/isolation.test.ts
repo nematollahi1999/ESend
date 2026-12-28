@@ -627,17 +627,17 @@ describe('what a key reaches', () => {
     expect(table().filter((r) => r.access === 'key').map(keyOf).toSorted()).toEqual(Object.keys(ROUTES).toSorted());
   });
 
-  it.each(Object.entries(ROUTES))('%s gives a key of another workspace nothing of it', async (_, send) => {
+  it.each(Object.entries(ROUTES))('%s gives a key of another workspace nothing of it', async (_, ask) => {
     const target = await victim();
     const theirs = await keyFor(stranger, own.slug);
     const before = await held(target.id);
-    const response = await send(theirs);
+    const response = await ask(theirs);
     expect([200, 404]).toContain(response.status);
     await saysNothing(response, target);
     expect(await held(target.id)).toEqual(before);
   });
 
-  it.each(Object.entries(ROUTES))('%s turns away whoever has no key of its own, a signed-in owner too', async (route, send) => {
+  it.each(Object.entries(ROUTES))('%s turns away whoever has no key of its own, a signed-in owner too', async (route, ask) => {
     const target = await victim();
     const before = await everything();
     const [method, path] = route.split(' ') as [string, string];
@@ -646,7 +646,7 @@ describe('what a key reaches', () => {
       headers: { origin: ORIGIN, 'content-type': 'application/json' },
       ...(method === 'GET' ? {} : { body: JSON.stringify({ data: sample() }) }),
     });
-    for (const response of [signedIn, await send(''), await send(`esk_${randomBytes(32).toString('base64url')}`)]) {
+    for (const response of [signedIn, await ask(''), await ask(`esk_${randomBytes(32).toString('base64url')}`)]) {
       expect(response.status).toBe(401);
       await saysNothing(response, target);
     }

@@ -1,8 +1,10 @@
-// The builder as the web app runs it: what it says, and no export. Exporting is Milestone 4.
+// The builder as the web app runs it: what it says, and what it can do with a template.
 import { api, scoped } from '@mail/builder/api';
 import Designer from '@mail/builder/Designer.svelte';
 import type { Host } from '@mail/builder/host';
+import PublishDialog from '@mail/builder/PublishDialog.svelte';
 import { drawing } from '@mail/builder/queue';
+import VersionExportDialog from '@mail/builder/VersionExportDialog.svelte';
 
 /** A saved template, drawn as the editor draws it. */
 async function draw(template: string, workspace: string): Promise<string> {
@@ -23,4 +25,6 @@ export const webHost: Host = {
   // One picture at a time, so that a long list does not keep the server busy with them.
   thumbnail: { html: (template, workspace) => drawing(() => draw(template, workspace)) },
   designer: Designer,
+  publishDialog: PublishDialog,
+  exportDialog: VersionExportDialog,
 };
