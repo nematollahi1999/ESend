@@ -103,8 +103,12 @@ and `lookup`.
 
 A workspace can upload PNG, JPEG and GIF pictures of up to 2 MB, 5000 pixels a side and 16
 million pixels, 100 of them or 50 MB in all. SVG and WebP are refused: not every email client shows them. A file
-is judged by what it holds and kept as it was sent, so what a camera wrote into it is still
-there.
+is judged by what it holds, never by its name.
+
+What a camera or an editor wrote into it, such as where and when a photo was taken, is taken
+out before it is kept, along with anything after the end of the picture. Nothing is drawn
+again, so it looks as it did; the note of which way up a photo goes stays. Pictures uploaded
+before this was added are as they were sent: upload one again to clean it.
 
 Each is served to anyone who has its address, because whoever reads an email is signed in to
 nothing. Without a public address for the store (below) that is `ORIGIN/images/<id>`, so

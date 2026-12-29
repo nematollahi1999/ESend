@@ -88,21 +88,23 @@ func fileName(typed string) string {
 	return name
 }
 
-func (s *Server) inspect(ctx context.Context, data []byte) (picture.Info, error) {
+// Looks a picture over, and gives it back as it is to be kept: without what says where and
+// when it was made.
+func (s *Server) take(ctx context.Context, data []byte) ([]byte, picture.Info, error) {
 	select {
 	case s.looking <- struct{}{}:
 	case <-ctx.Done():
-		return picture.Info{}, ctx.Err()
+		return nil, picture.Info{}, ctx.Err()
 	}
 	defer func() { <-s.looking }()
-	info, err := picture.Inspect(data)
+	kept, info, err := picture.Take(data)
 	switch {
 	case errors.Is(err, picture.ErrTooLarge):
-		return info, store.Refuse(413, "That picture has too many pixels. Make it smaller, then upload it again.")
+		return nil, info, store.Refuse(413, "That picture has too many pixels. Make it smaller, then upload it again.")
 	case err != nil:
-		return info, store.Refuse(400, notAPicture)
+		return nil, info, store.Refuse(400, notAPicture)
 	}
-	return info, nil
+	return kept, info, nil
 }
 
 func (s *Server) uploadImage(c *call) error {
@@ -119,7 +121,7 @@ func (s *Server) uploadImage(c *call) error {
 		return store.Refuse(400, "The picture could not be read.")
 	}
 	// What it is, is read from the file. What the sender called it counts for nothing.
-	info, err := s.inspect(c.ctx(), data)
+	data, info, err := s.take(c.ctx(), data)
 	if err != nil {
 		return err
 	}

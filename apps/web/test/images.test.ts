@@ -45,6 +45,19 @@ describe('an uploaded picture', () => {
     expect((await visitor().request(made.url, { method: 'HEAD' })).status).toBe(200);
   });
 
+  // Whoever gets an email could read what a camera or an editor wrote into its pictures.
+  it('is kept without the notes that say where and when it was made', async () => {
+    const workspace = await makeWorkspace(person);
+    const place = '51.5074N-0.1278W';
+    // A comment just after the start of a JPEG, and as much after its end.
+    const comment = Buffer.concat([Buffer.from([0xff, 0xfe, 0, place.length + 2]), Buffer.from(place)]);
+    const given = Buffer.concat([JPEG.subarray(0, 2), comment, JPEG.subarray(2), Buffer.from(place)]);
+    const made = await upload(person, workspace, given, 'image/jpeg', 'photo.jpg');
+    expect([made.width, made.height, made.bytes]).toEqual([3, 2, JPEG.length]);
+    const served = Buffer.from(await (await visitor().request(made.url)).arrayBuffer());
+    expect(served.equals(JPEG)).toBe(true);
+  });
+
   // By what is in it: its name and what the sender calls it count for nothing.
   it('is judged by what it holds', async () => {
     const workspace = await makeWorkspace(person);
