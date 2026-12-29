@@ -188,8 +188,9 @@ docker compose -f deploy/compose.yaml run --rm --no-deps --user root app chown -
 docker compose -f deploy/compose.yaml start app
 ```
 
-`docker compose -f deploy/compose.yaml logs app` shows what the app says. `down` stops it and
-keeps the data; `down -v` deletes the data.
+`docker compose -f deploy/compose.yaml logs app` shows what the app says. To stop everything,
+run `docker compose -f deploy/compose.yaml --profile https down`: without the profile, the
+proxy would be left running. The data is kept, unless you add `-v`, which deletes it.
 
 ## Command line
 
