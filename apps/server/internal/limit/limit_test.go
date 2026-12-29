@@ -69,3 +69,15 @@ func TestTheLimitOnTries(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestForgettingAKeyStartsItOverAndLeavesTheOthers(t *testing.T) {
+	l := New(2, time.Minute)
+	for _, key := range []string{"a", "a", "b", "b"} {
+		l.Allow(key)
+	}
+	l.Forget("a")
+	l.Forget("never seen")
+	if !l.Allow("a") || !l.Allow("a") || l.Allow("a") || l.Allow("b") {
+		t.Fatal("a starts over and b does not")
+	}
+}

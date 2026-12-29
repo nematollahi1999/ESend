@@ -15,6 +15,7 @@ const (
 	maxName = 100
 	tooMany = "Too many tries. Wait a minute, then try again."
 	wrong   = "The email address or password is not right."
+	guessed = "Too many tries for this address. Wait 15 minutes, or set a new password with the link below."
 )
 
 // Whether this address has tried this too often.
@@ -156,6 +157,12 @@ func (s *Server) signIn(c *call) error {
 	if problems != [2]string{} {
 		return c.signInView(400, email, next, problems, "", false)
 	}
+	// Counted before the password is looked at, so that guesses sent at once cannot slip
+	// past, and counted the same for an address that has no account, which tells nobody
+	// whether it has one. Signing in starts the count over.
+	if c.s.config.RateLimit && !c.s.guesses.Allow(email) {
+		return c.signInView(429, email, next, [2]string{}, guessed, false)
+	}
 	token := ""
 	// No stored password is longer than this, so there is nothing to work out.
 	if utf8.RuneCountInString(password) <= auth.MaxPassword {
@@ -166,6 +173,7 @@ func (s *Server) signIn(c *call) error {
 	if token == "" {
 		return c.signInView(401, email, next, [2]string{}, wrong, false)
 	}
+	s.guesses.Forget(email)
 	s.setSession(c.w, token)
 	return c.redirect(next)
 }
@@ -272,6 +280,8 @@ func (s *Server) reset(c *call) error {
 	if chosen == nil {
 		return c.resetView(400, "", false, "", "")
 	}
+	// Only the reader of the mailbox gets this far, so others' guesses no longer hold them out.
+	s.guesses.Forget(chosen.Email)
 	if chosen.WasVerified {
 		return c.redirect("/sign-in?reset=done")
 	}

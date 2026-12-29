@@ -34,7 +34,12 @@ Then:
 To get a workspace with the look, merge fields and starting points of `workspaces/jump`, for an
 account you have confirmed: `pnpm --filter @mail/web seed:jump you@example.com`.
 
-It is made of two programs, which `start` runs together:
+After ten tries at the password of one address, from anywhere, sign-in for it waits for up to
+15 minutes. Signing in, or setting a new password, starts the count over. It also means that
+someone who knows an address can hold its owner out of signing in for that long.
+
+It is made of two programs, which `start` runs together. A renderer that stops is started again,
+and the server goes on answering meanwhile:
 
 - **The server** (`apps/server`, Go) is the only one you open. Pages, accounts, the database,
   who may reach what, email, and the builder's API are all in it.

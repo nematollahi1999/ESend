@@ -149,7 +149,7 @@ func (s *Service) LinkOwner(ctx context.Context, token string) (verified, usable
 }
 
 type Chosen struct {
-	UserID string
+	UserID, Email string
 	// Whether the address was already confirmed before this link was used.
 	WasVerified bool
 }
@@ -170,7 +170,7 @@ func (s *Service) ChoosePassword(ctx context.Context, token, password string) (*
 		if err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `select email_verified from "user" where id = $1 for update`, found.UserID).Scan(&found.WasVerified); err != nil {
+		if err := tx.QueryRow(ctx, `select email, email_verified from "user" where id = $1 for update`, found.UserID).Scan(&found.Email, &found.WasVerified); err != nil {
 			return err
 		}
 		for _, statement := range []string{

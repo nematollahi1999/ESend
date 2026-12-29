@@ -34,6 +34,8 @@ type Server struct {
 	mail   *mail.Mailer
 	tries  *limit.Limiter
 	notes  *limit.Notes
+	// Guesses at a password, by the address of the account, wherever they come from.
+	guesses *limit.Limiter
 	// Test emails, by account.
 	sends *limit.Limiter
 	// What apps ask, by key, and whose turn it is at the renderer, by workspace.
@@ -55,7 +57,8 @@ func New(c config.Config, a *auth.Service, s *store.Store, r *render.Client, m *
 		config: c, auth: a, store: s, render: r, mail: m, files: f,
 		assets: c.Origin + "/images/", icons: c.Origin + "/icons/",
 		tries: limit.New(3, 10*time.Second), notes: limit.NewNotes(), sends: limit.New(10, 10*time.Minute),
-		calls: limit.New(callsAMinute, time.Minute), apiTurns: limit.NewTurns(32), turns: limit.NewTurns(8), looking: make(chan struct{}, 2),
+		guesses: limit.New(10, 15*time.Minute),
+		calls:   limit.New(callsAMinute, time.Minute), apiTurns: limit.NewTurns(32), turns: limit.NewTurns(8), looking: make(chan struct{}, 2),
 	}
 	if store, ok := f.(published); ok && store.PublicBase() != "" {
 		server.assets = store.PublicBase()

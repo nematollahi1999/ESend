@@ -29,6 +29,13 @@ func (l *Limiter) recent(key string, now time.Time) []time.Time {
 	return times
 }
 
+// Forget drops what has been counted for this key.
+func (l *Limiter) Forget(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.seen, key)
+}
+
 // Allow says whether this key may try now, and counts the try if so.
 func (l *Limiter) Allow(key string) bool {
 	l.mu.Lock()
