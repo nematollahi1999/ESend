@@ -25,11 +25,15 @@ interface Part {
 const says = (part: Part): boolean =>
   part.type === 'text' ? !!part.data?.trim() : part.name === 'img' ? !!part.attribs?.alt : !!part.children?.some(says) || part.name === 'tpl-marker';
 
+/** The typed words inside something, without comments. */
+const words = (part: Part): string => (part.type === 'text' ? (part.data ?? '') : (part.children ?? []).map(words).join(''));
+
 const link: FormatCallback = (element, walk, builder) => {
   if (!says(element as unknown as Part)) return;
   walk(element.children, builder);
-  const href = element.attribs?.href;
-  if (href) builder.addInline(` ${href.replace(/^(mailto|tel):/, '')}`);
+  const address = element.attribs?.href?.replace(/^(mailto|tel):/, '');
+  // A link whose words are its address has given it already.
+  if (address && words(element as unknown as Part).trim() !== address) builder.addInline(` ${address}`);
 };
 
 const image: FormatCallback = (element, _walk, builder) => {

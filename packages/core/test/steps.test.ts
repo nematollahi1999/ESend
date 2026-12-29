@@ -176,4 +176,17 @@ describe('11 plain text, links', () => {
     const body = '<p><a href="https://x.test/"><img src="a.png" alt=""></a> <a href="https://x.test/">Name</a></p>';
     expect(toPlainText(body)).toBe('Name https://x.test/');
   });
+
+  it('gives an address once when it is also the words of its link', () => {
+    const body =
+      '<p>Copy <a href="[[v:url]]">\n <!--x-->[[v:url]] </a></p>' +
+      '<p>Write to <a href="mailto:help@x.test">help@x.test</a>, call <a href="tel:+441234">+441234</a></p>' +
+      '<p><a href="https://x.test/a"><span>https://x.test/</span><span>a</span></a></p>';
+    expect(toPlainText(body)).toBe('Copy [[v:url]]\n\nWrite to help@x.test, call +441234\n\nhttps://x.test/a');
+  });
+
+  it('keeps the address of a link whose words only hold it, or are a part of it', () => {
+    const body = '<p><a href="https://x.test/a">See https://x.test/a</a></p><p><a href="https://x.test">x.test</a></p>';
+    expect(toPlainText(body)).toBe('See https://x.test/a https://x.test/a\n\nx.test https://x.test');
+  });
 });
