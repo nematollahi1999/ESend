@@ -46,9 +46,7 @@ and the server goes on answering meanwhile:
 - **The renderer** (`apps/web`, Node) turns a design into an email with the TypeScript engine in
   `packages/`. It has no database or secrets and listens on this computer only.
 
-On a real server, set `ORIGIN` to the `https:` address people open, so that cookies are sent
-over TLS only. Behind a proxy, set `TRUSTED_PROXY_HEADER`. Never make the renderer's port
-reachable from outside.
+To run it for others, see [Put it on a server](#put-it-on-a-server).
 
 ### Send a test
 
@@ -139,6 +137,59 @@ server, at `ORIGIN/icons/<name>.png`, and at the store's public address where it
 database. To run it against an S3-compatible store instead of a folder, set `TEST_S3_ENDPOINT`,
 `TEST_S3_BUCKET`, `TEST_S3_ACCESS_KEY_ID` and `TEST_S3_SECRET_ACCESS_KEY`, and if the store
 wants them `TEST_S3_REGION` and `TEST_S3_PREFIX`.
+
+## Put it on a server
+
+`deploy/compose.yaml` runs the app and its database in Docker on one Linux server. You need
+Docker with Compose, a domain name that leads to the server, and a mail server that delivers.
+
+```sh
+git clone https://github.com/nematollahi1999/ESend.git && cd ESend
+cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
+# Fill in deploy/.env.
+docker compose -f deploy/compose.yaml --profile https up -d --build
+```
+
+The `https` profile runs [Caddy](https://caddyserver.com), which gets the certificate for
+`DOMAIN` and needs ports 80 and 443. If the server already has a proxy, leave out
+`--profile https` (here and below) and have the proxy send the domain to
+`http://127.0.0.1:3040`. It must append the visitor's address to `X-Forwarded-For`, or the
+limits on tries count everyone together.
+
+Then open your address and sign up. **Anyone who can reach it can sign up**, so where that
+matters, limit who can reach it.
+
+The app is one container: the server and the renderer, with the renderer reachable only from
+inside it. The database and the uploaded pictures are in Docker volumes.
+
+**Update** with the newest code. The database is brought up to date as the app starts, and an
+older version of the app may not work with it afterwards, so back up first:
+
+```sh
+git pull
+docker compose -f deploy/compose.yaml --profile https up -d --build
+```
+
+**Back up** the database and the pictures, and keep `deploy/.env` somewhere safe. With the
+pictures in an S3-compatible store, back the store up instead of the folder.
+
+```sh
+docker compose -f deploy/compose.yaml exec -T postgres pg_dump -U mail -Fc mail > backup.dump
+docker compose -f deploy/compose.yaml cp app:/data/images ./backup-images
+```
+
+**Restore** into a server that is running, which replaces what it holds:
+
+```sh
+docker compose -f deploy/compose.yaml stop app
+docker compose -f deploy/compose.yaml exec -T postgres pg_restore -U mail -d mail --clean --if-exists < backup.dump
+docker compose -f deploy/compose.yaml cp ./backup-images/. app:/data/images
+docker compose -f deploy/compose.yaml run --rm --no-deps --user root app chown -R node:node /data/images
+docker compose -f deploy/compose.yaml start app
+```
+
+`docker compose -f deploy/compose.yaml logs app` shows what the app says. `down` stops it and
+keeps the data; `down -v` deletes the data.
 
 ## Command line
 

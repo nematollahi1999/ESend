@@ -70,3 +70,10 @@ jobs:
         working-directory: apps/server
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:web
+
+  # That the image of deploy/compose.yaml still builds.
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build .

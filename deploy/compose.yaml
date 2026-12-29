@@ -1,0 +1,68 @@
+# The app on a server: the app and its database, and if you want it, a proxy that gets the
+# TLS certificate. Settings are in deploy/.env, copied from .env.example beside this file.
+#
+#   docker compose -f deploy/compose.yaml up -d --build
+#   docker compose -f deploy/compose.yaml --profile https up -d --build   # with the proxy
+#
+# A name of its own, so that it is never taken for the one a developer runs.
+name: email-templates
+services:
+  app:
+    build:
+      context: ..
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://mail:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/mail
+      ORIGIN: ${ORIGIN:?Set ORIGIN in deploy/.env}
+      # What the proxy appends the visitor's address to.
+      TRUSTED_PROXY_HEADER: ${TRUSTED_PROXY_HEADER-X-Forwarded-For}
+      HOST: 0.0.0.0
+      PORT: '3040'
+      IMAGE_DIR: /data/images
+    ports:
+      # This machine only. What reaches it from outside comes through the proxy.
+      - '127.0.0.1:${APP_PORT:-3040}:3040'
+    volumes:
+      - images:/data/images
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: mail
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mail -d mail']
+      interval: 5s
+      retries: 30
+  # For a server that has nothing on ports 80 and 443 yet. It gets a certificate for DOMAIN,
+  # whose address must already lead to this server.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    command:
+      - sh
+      - -c
+      - test -n "$$DOMAIN" || { echo 'Set DOMAIN in deploy/.env'; exit 1; }; exec caddy reverse-proxy --from "$$DOMAIN" --to app:3040
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+volumes:
+  postgres:
+  images:
+  caddy-data:
+  caddy-config:

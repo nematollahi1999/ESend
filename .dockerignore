@@ -1,0 +1,16 @@
+# Only what the image is built from is sent to Docker, so that no settings file, upload or
+# template of anyone's can end up in it. A new top-level file the build needs goes here.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps
+!packages
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+apps/server/data
+**/test-results
+**/playwright-report
+**/.tmp-*
