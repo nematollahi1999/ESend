@@ -1,9 +1,10 @@
 {{define "main"}}
-<main class="page">
-<div class="card">
+<main class="page narrow">
+<div class="card stack centred">
+<span class="tile warning">{{template "icon-warning"}}</span>
 <h1>{{.D.Message}}</h1>
 {{if .D.ID}}<p class="hint">Quote {{.D.ID}} if you report this.</p>{{end}}
-<p><a href="/">Your workspaces</a></p>
+<p><a class="button" href="/">Your workspaces</a></p>
 </div>
 </main>
 {{end}}

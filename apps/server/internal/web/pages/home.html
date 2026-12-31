@@ -1,37 +1,45 @@
+{{define "nav"}}<a href="/" aria-current="page">{{template "icon-dashboard"}}<span>Dashboard</span></a>{{end}}
 {{define "main"}}
 {{if not .Person}}
 <main class="page narrow">
-<div class="card">
+<div class="card stack">
 <h1>Design your app's emails</h1>
-<p>Make a workspace for your website, give it its own look, and build emails such as receipts and password resets from ready-made blocks.</p>
-<p class="actions">
-<a class="button primary" href="/sign-up">Sign up</a>
-<a class="button" href="/sign-in">Sign in</a>
+<p class="lead">Make a workspace for your website, give it its own look, and build emails such as receipts and password resets from ready-made blocks.</p>
+<p class="pair">
+<a class="button primary large" href="/sign-up">Sign up</a>
+<a class="button large" href="/sign-in">Sign in</a>
 </p>
 </div>
 </main>
 {{else}}
 <main class="page home">
 <h1>Your workspaces</h1>
+<div class="split">
 {{if .D.Workspaces}}
-<ul class="card rows">
+<ul class="workspaces">
 {{range .D.Workspaces}}
-<li data-workspace>
+<li class="card" data-workspace>
 <div class="what">
+<span class="tile">{{template "icon-mail"}}</span>
+<div>
 <h2>{{.Name}}</h2>
-<span class="tag">{{if eq .Role "owner"}}Owner{{else}}Editor{{end}}</span>
+<span class="badge">{{if eq .Role "owner"}}Owner{{else}}Editor{{end}}</span>
 </div>
-<div class="actions">
-<a class="button primary" href="/builder#/{{.Slug}}">Open builder <span class="visually-hidden">for {{.Name}}</span></a>
-<a class="button" href="/builder#/{{.Slug}}/~design">Design system <span class="visually-hidden">of {{.Name}}</span></a>
-{{if eq .Role "owner"}}<a class="button" href="/w/{{.Slug}}/members">Members <span class="visually-hidden">of {{.Name}}</span></a>{{end}}
-{{if eq .Role "owner"}}<a class="button" href="/w/{{.Slug}}/keys">API keys <span class="visually-hidden">of {{.Name}}</span></a>{{end}}
+</div>
+<a class="button" href="/builder#/{{.Slug}}">Open builder <span class="visually-hidden">for {{.Name}}</span></a>
+<div class="more">
+<a class="button ghost small" href="/builder#/{{.Slug}}/~design">Design system <span class="visually-hidden">of {{.Name}}</span></a>
+{{if eq .Role "owner"}}<a class="button ghost small" href="/w/{{.Slug}}/members">Members <span class="visually-hidden">of {{.Name}}</span></a>{{end}}
+{{if eq .Role "owner"}}<a class="button ghost small" href="/w/{{.Slug}}/keys">API keys <span class="visually-hidden">of {{.Name}}</span></a>{{end}}
 </div>
 </li>
 {{end}}
 </ul>
 {{else}}
+<div class="empty">
+<span class="tile lime">{{template "icon-mail"}}</span>
 <p>You have no workspaces yet. Create one for each website that sends email.</p>
+</div>
 {{end}}
 <form class="card stack" method="post" action="/workspaces">
 <h2>Create a workspace</h2>
@@ -39,10 +47,11 @@
 Name
 <input name="name" required maxlength="60" value="{{.D.Name}}"{{if .D.Problem}} aria-invalid="true" aria-describedby="name-problem"{{else}} aria-describedby="name-hint"{{end}}>
 </label>
-{{if .D.Problem}}<p class="error" id="name-problem" role="alert">{{.D.Problem}}</p>{{end}}
+{{if .D.Problem}}<p class="wrong" id="name-problem" role="alert">{{.D.Problem}}</p>{{end}}
 <p class="hint" id="name-hint">Usually the name of your website, up to 60 characters. Your emails show it.</p>
-<div><button type="submit" class="primary">Create workspace</button></div>
+<button type="submit" class="primary">{{template "icon-plus"}}Create workspace</button>
 </form>
+</div>
 </main>
 {{end}}
 {{end}}

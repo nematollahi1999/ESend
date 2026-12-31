@@ -1,26 +1,31 @@
 {{define "main"}}
 <main class="page narrow">
-<div class="card">
+<div class="card stack">
 {{if .D.Sent}}
+<span class="tile lime">{{template "icon-mail-check"}}</span>
 <h1>Check your email</h1>
-<p>If <strong class="address">{{.D.Sent}}</strong> can be used for a new account, we have sent it a link. Open the link to choose your password.</p>
+<p class="lead">If <strong class="address">{{.D.Sent}}</strong> can be used for a new account, we have sent it a link. Open the link to choose your password.</p>
 <form class="stack" method="post" action="/forgot-password">
 <input type="hidden" name="email" value="{{.D.Sent}}">
 <p class="hint">Nothing there? Look in your spam folder, or have it sent again.</p>
-<button type="submit">Send it again</button>
+<button class="large" type="submit">Send it again</button>
 </form>
-<p class="hint">Already have an account with this address? <a href="/sign-in{{.D.Onward}}">Sign in</a> or <a href="/forgot-password">set a new password</a>.</p>
+<div class="foot">
+<p>Already have an account with this address? <a href="/sign-in{{.D.Onward}}">Sign in</a> or <a href="/forgot-password">set a new password</a>.</p>
+</div>
 {{else}}
 <h1>Create an account</h1>
-{{if .D.Problem}}<p class="error" role="alert">{{.D.Problem}}</p>{{end}}
+{{if .D.Problem}}<p class="error" role="alert">{{template "icon-wrong"}}{{.D.Problem}}</p>{{end}}
 <form class="stack" method="post" action="/sign-up">
 <input type="hidden" name="next" value="{{.D.Next}}">
 {{template "field" .D.Name}}
 {{template "field" .D.Email}}
 <p class="hint">We will email you a link to choose your password.</p>
-<button class="primary" type="submit">Create account</button>
+<button class="primary large" type="submit">Create account</button>
 </form>
-<p class="hint">Already have an account? <a href="/sign-in{{.D.Onward}}">Sign in</a></p>
+<div class="foot">
+<p>Already have an account? <a href="/sign-in{{.D.Onward}}">Sign in</a></p>
+</div>
 {{end}}
 </div>
 </main>

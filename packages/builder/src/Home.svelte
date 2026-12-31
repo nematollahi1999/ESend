@@ -69,12 +69,12 @@
       {/if}
       <Sidebar.Group class="py-1">
         <Sidebar.Menu class="flex-row flex-wrap md:flex-col md:flex-nowrap">
+          {#if host.home}{@render item(host.home.href, host.home.label, 'grid')}{/if}
           {#if list}
             {@render item(`#/${list.workspace.id}`, 'Templates', 'mail', true)}
             {#if host.designer}{@render item(`#/${list.workspace.id}/~design`, 'Design system', 'palette')}{/if}
             {#each host.links?.(list.workspace.id) ?? [] as link (link.href)}{@render item(link.href, link.label, link.icon)}{/each}
           {/if}
-          {#if host.home}{@render item(host.home.href, host.home.label, 'grid')}{/if}
         </Sidebar.Menu>
       </Sidebar.Group>
       {#if host.codeTemplates}

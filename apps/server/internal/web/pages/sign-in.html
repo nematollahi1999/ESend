@@ -1,17 +1,19 @@
 {{define "main"}}
 <main class="page narrow">
-<div class="card">
+<div class="card stack">
 <h1>Sign in</h1>
-{{if .D.Problem}}<p class="error" role="alert">{{.D.Problem}}</p>
-{{else if .D.PasswordSet}}<p class="done" role="status">Your new password is set. Sign in with it.</p>{{end}}
+{{if .D.Problem}}<p class="error" role="alert">{{template "icon-wrong"}}{{.D.Problem}}</p>
+{{else if .D.PasswordSet}}<p class="done" role="status">{{template "icon-done"}}Your new password is set. Sign in with it.</p>{{end}}
 <form class="stack" method="post" action="/sign-in">
 <input type="hidden" name="next" value="{{.D.Next}}">
 {{template "field" .D.Email}}
 {{template "field" .D.Password}}
-<button class="primary" type="submit">Sign in</button>
+<button class="primary large" type="submit">Sign in</button>
 </form>
-<p class="hint"><a href="/forgot-password">Forgotten your password, or still to confirm your address?</a></p>
-<p class="hint">No account yet? <a href="/sign-up{{.D.Onward}}">Create one</a></p>
+<div class="foot">
+<p><a href="/forgot-password">Forgotten your password, or still to confirm your address?</a></p>
+<p>No account yet? <a href="/sign-up{{.D.Onward}}">Create one</a></p>
+</div>
 </div>
 </main>
 {{end}}
