@@ -21,6 +21,10 @@ export const webHost: Host = {
   sendTest: ({ name, workspace, design, sample }) => api('POST', scoped('/api/send-test', workspace), { name, design, sample }),
   unreachable: 'The server does not answer. Check your connection and try again.',
   home: { href: '/', label: 'Dashboard' },
+  links: (workspace) => [
+    { href: `/w/${workspace}/members`, label: 'Members', icon: 'users' },
+    { href: `/w/${workspace}/keys`, label: 'API keys', icon: 'key' },
+  ],
   codeTemplates: false,
   // One picture at a time, so that a long list does not keep the server busy with them.
   thumbnail: { html: (template, workspace) => drawing(() => draw(template, workspace)) },

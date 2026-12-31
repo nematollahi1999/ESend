@@ -7,8 +7,8 @@
   let width = $state(0);
 </script>
 
-<div class="thumb" bind:clientWidth={width} aria-hidden="true">
+<div class="thumb relative aspect-4/3 overflow-hidden bg-muted" bind:clientWidth={width} aria-hidden="true">
   {#if width && (src || srcdoc)}
-    <iframe {title} {src} {srcdoc} sandbox="" loading="lazy" tabindex="-1" scrolling="no" style="width: {EMAIL_WIDTH}px; transform: scale({width / EMAIL_WIDTH})"></iframe>
+    <iframe {title} {src} {srcdoc} class="pointer-events-none absolute top-0 left-0 h-[660px] origin-top-left border-0" sandbox="" loading="lazy" tabindex="-1" scrolling="no" style="width: {EMAIL_WIDTH}px; transform: scale({width / EMAIL_WIDTH})"></iframe>
   {/if}
 </div>

@@ -18,6 +18,8 @@ export interface Host {
   unreachable: string;
   /** The way out of the builder, to the app around it. It is loaded as a new page. */
   home?: { href: string; label: string };
+  /** The app's other pages about a workspace, listed under Design system. */
+  links?: (workspace: string) => { href: string; label: string; icon: 'users' | 'key' }[];
   /** False where every template is visual, so that there is nothing to filter by. */
   codeTemplates: boolean;
   /**

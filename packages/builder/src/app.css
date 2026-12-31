@@ -1,0 +1,5 @@
+/* The look of the app: the design system, then the few rules a utility class cannot say,
+   for the editor and for the design system pages. */
+@import './theme.css';
+@import './editor.css';
+@import './design/design.css';
