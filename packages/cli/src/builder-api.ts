@@ -30,6 +30,7 @@ const PAGE_RULES = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' https: data:",
   "connect-src 'self'",
   "frame-src 'self'",
@@ -38,7 +39,7 @@ const PAGE_RULES = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-function send(response: ServerResponse, status: number, type: string, content: string, headers = {}) {
+function send(response: ServerResponse, status: number, type: string, content: string | Uint8Array, headers = {}) {
   response.writeHead(status, {
     'content-type': type,
     'cache-control': 'no-store',
@@ -193,6 +194,10 @@ export function builderApi(loader: Loader, options: Options) {
         send(response, 200, 'text/javascript; charset=utf-8', (await built()).js);
       } else if (method === 'GET' && pathname === '/app.css') {
         send(response, 200, 'text/css; charset=utf-8', (await built()).css);
+      } else if (method === 'GET' && pathname.endsWith('.woff2')) {
+        const font = (await built()).fonts.get(pathname.slice(1));
+        if (!font) throw new Refused(404, 'There is no such font.');
+        send(response, 200, 'font/woff2', font);
       } else if (method === 'GET' && pathname === '/api/templates') {
         const app = await workspaceOf(url);
         json(response, 200, {

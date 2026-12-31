@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/nematollahi1999/ESend/apps/server/internal/limit"
@@ -235,10 +236,18 @@ func (s *Server) builder(c *call) error {
 	return nil
 }
 
-// Only these two files of the built builder are ever served.
+// The name of a font the builder's build copies in. It has no dot or slash before the
+// ending, so it cannot name a file anywhere else.
+var fontName = regexp.MustCompile(`^[a-z0-9-]+\.woff2$`)
+
+// Only the script, the stylesheet and the fonts of the built builder are ever served.
 func (s *Server) builderFile(w http.ResponseWriter, r *http.Request) {
 	file := r.PathValue("file")
-	if file != "app.js" && file != "app.css" {
+	switch {
+	case fontName.MatchString(file):
+		// Not every system knows the type, and a browser is told not to guess.
+		w.Header().Set("Content-Type", "font/woff2")
+	case file != "app.js" && file != "app.css":
 		http.NotFound(w, r)
 		return
 	}

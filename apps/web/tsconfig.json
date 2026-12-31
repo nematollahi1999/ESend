@@ -14,7 +14,11 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "$lib": ["../../packages/builder/src/lib"],
+      "$lib/*": ["../../packages/builder/src/lib/*"]
+    }
   },
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "include": ["src", "test", "e2e", "scripts", "*"]

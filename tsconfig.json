@@ -19,6 +19,11 @@
     "types": [
       "node"
     ]
+,
+    "paths": {
+      "$lib": ["./packages/builder/src/lib"],
+      "$lib/*": ["./packages/builder/src/lib/*"]
+    }
   },
   "contentMappers": [
     {

@@ -1,18 +1,16 @@
-// The builder's script and styles, which the server serves as two files.
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+// The builder's script, styles and fonts, which the server serves.
 import { defineConfig } from 'vite';
+import * as options from '../../packages/builder/src/build-options.ts';
 
 export default defineConfig({
-  plugins: [svelte({ configFile: false, compilerOptions: { dev: false } })],
+  base: '/builder/',
+  plugins: options.plugins(),
+  resolve: { alias: options.alias },
   publicDir: false,
   build: {
+    ...options.build,
     outDir: 'dist/builder',
     emptyOutDir: true,
-    cssCodeSplit: false,
-    modulePreload: false,
-    rolldownOptions: {
-      input: 'src/builder/main.ts',
-      output: { entryFileNames: 'app.js', assetFileNames: 'app[extname]', codeSplitting: false },
-    },
+    rolldownOptions: { input: 'src/builder/main.ts', output: options.output },
   },
 });

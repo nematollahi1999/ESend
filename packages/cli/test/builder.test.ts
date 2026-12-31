@@ -65,7 +65,16 @@ describe('the builder page', () => {
     const script = await send('GET', '/app.js');
     expect(script.status).toBe(200);
     expect(script.type).toContain('javascript');
-    expect((await send('GET', '/app.css')).status).toBe(200);
+    const style = await send('GET', '/app.css');
+    expect(style.status).toBe(200);
+    // The fonts come from this server too: the page's rules allow no other.
+    const fonts = [...style.text.matchAll(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/g)].map((found) => found[1]!);
+    expect(fonts.length).toBeGreaterThan(1);
+    for (const address of fonts) {
+      const font = await send('GET', address);
+      expect([address, font.status, font.type]).toEqual([address, 200, 'font/woff2']);
+    }
+    expect((await send('GET', '/none.woff2')).status).toBe(404);
   });
 });
 
