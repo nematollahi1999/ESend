@@ -1,7 +1,13 @@
 <!-- One or two colours, and every other worked out from them. -->
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Label } from '$lib/components/ui/label/index.js';
   import { contrast, paletteFrom } from '@mail/core/palette';
+  import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+  import ColorField from './ColorField.svelte';
   import type { Draft } from './draft.svelte.ts';
+  import FieldError from './FieldError.svelte';
+  import Panel from './Panel.svelte';
 
   let {
     draft,
@@ -43,33 +49,37 @@
 </script>
 
 {#snippet picker(which: 'brand' | 'second', label: string, value: string)}
-  <div class="control">
-    <label class="control-label" for={`pick-${which}`}>{label}</label>
-    <span class="color-row big">
-      <input type="color" aria-label={`${label}, colour picker`} value={HEX.test(value) ? value.toLowerCase() : '#000000'} oninput={(event) => pick(which, event.currentTarget.value)} />
-      <input id={`pick-${which}`} class="hex" {value} maxlength="7" spellcheck="false" aria-invalid={HEX.test(value) ? undefined : true} onchange={(event) => pick(which, event.currentTarget.value)} />
-    </span>
-    {#if !HEX.test(value)}<p class="error" role="alert">A colour is six hex digits, such as #2bab89.</p>{/if}
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <Label for={`pick-${which}`}>{label}</Label>
+    <ColorField id={`pick-${which}`} {label} {value} invalid={HEX.test(value) ? undefined : true} onpick={(hex) => pick(which, hex)} ontyped={(text) => pick(which, text)} />
+    {#if !HEX.test(value)}<FieldError message="A colour is six hex digits, such as #2bab89." />{/if}
   </div>
 {/snippet}
 
-<div class="card-block">
+<Panel>
   {@render picker('brand', 'Your brand colour', brand)}
-  <label class="choice">
-    <input type="checkbox" checked={two} onchange={(event) => ((two = event.currentTarget.checked), immediate && work())} />
+  <label class="flex items-start gap-2 text-sm">
+    <input type="checkbox" class="mt-0.5 size-4 shrink-0 accent-foreground" checked={two} onchange={(event) => ((two = event.currentTarget.checked), immediate && work())} />
     Use a second colour for the label at the top
   </label>
   {#if two}{@render picker('second', 'Second colour', second)}{/if}
   {#if !immediate}
-    <button type="button" onclick={work}>Work out all colours from these</button>
-    <p class="hint">This replaces every colour below.</p>
+    <div class="flex flex-col items-start gap-1.5">
+      <Button variant="outline" class="h-auto min-h-9 py-1.5 text-left whitespace-normal" onclick={work}>Work out all colours from these</Button>
+      <p class="text-xs text-muted-foreground">This replaces every colour below.</p>
+    </div>
   {/if}
-  <ul class="swatches" aria-label="Colours in use">
+  <ul class="grid grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-3 border-t pt-4" aria-label="Colours in use">
     {#each SWATCHES as [key, label] (key)}
-      <li><i style:background={colors[key]}></i><span>{label}</span></li>
+      <li class="flex flex-col items-center gap-1.5 text-center text-xs text-muted-foreground">
+        <i class="block size-9 rounded-full border border-foreground/15" style:background={colors[key]}></i><span>{label}</span>
+      </li>
     {/each}
   </ul>
   {#if readable < 4.5}
-    <p class="warn">Words on this brand colour may be hard to read (contrast {readable.toFixed(1)}:1, 4.5:1 is comfortable). A darker colour helps.</p>
+    <p class="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">
+      <TriangleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" />
+      <span>Words on this brand colour may be hard to read (contrast {readable.toFixed(1)}:1, 4.5:1 is comfortable). A darker colour helps.</span>
+    </p>
   {/if}
-</div>
+</Panel>

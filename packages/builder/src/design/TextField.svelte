@@ -1,5 +1,9 @@
 <!-- A line of words or an address of the brand, with what is wrong under it. -->
 <script lang="ts">
+  import { Input } from '$lib/components/ui/input/index.js';
+  import { Label } from '$lib/components/ui/label/index.js';
+  import FieldError from './FieldError.svelte';
+
   let {
     label,
     value = '',
@@ -26,18 +30,19 @@
   const id = $props.id();
 </script>
 
-<div class="control" data-path={path}>
-  <label class="control-label" for={id}>{label}</label>
-  <input
+<div class="flex min-w-0 flex-col gap-1.5" data-path={path}>
+  <Label class="leading-snug" for={id}>{label}</Label>
+  <Input
     {id}
     {type}
     {value}
     {placeholder}
     {maxlength}
+    class="bg-background"
     aria-invalid={error ? true : undefined}
     aria-describedby={[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined}
     oninput={(event) => onchange(event.currentTarget.value)}
   />
-  {#if hint}<span class="hint" id={`${id}-hint`}>{hint}</span>{/if}
-  {#if error}<p class="error" id={`${id}-error`} role="alert">{error}</p>{/if}
+  {#if hint}<span class="text-xs text-muted-foreground" id={`${id}-hint`}>{hint}</span>{/if}
+  {#if error}<FieldError id={`${id}-error`} message={error} />{/if}
 </div>

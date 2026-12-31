@@ -1,6 +1,8 @@
 <!-- Two optional pictures of the header: one behind it, one under it. -->
 <script lang="ts">
+  import { Input } from '$lib/components/ui/input/index.js';
   import type { Draft } from './draft.svelte.ts';
+  import FieldError from './FieldError.svelte';
   import PictureField from './PictureField.svelte';
 
   let { draft }: { draft: Draft } = $props();
@@ -26,7 +28,7 @@
 
 {#each PICTURES as picture (picture.key)}
   {const current = $derived(brand[picture.key] as Record<string, unknown> | undefined)}
-  <div class="card-block">
+  <div class="flex min-w-0 flex-col gap-4 rounded-lg border bg-muted/30 p-3">
     <PictureField
       workspace={draft.workspace}
       bases={draft.imageBases}
@@ -38,13 +40,13 @@
       onchange={(src) => (!src ? draft.set(`brand.${picture.key}`, undefined) : current ? draft.set(`brand.${picture.key}.src`, src) : draft.set(`brand.${picture.key}`, { src, ...picture.start }))}
     />
     {#if current}
-      <div class="pair">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] items-start gap-3">
         {#each picture.sizes as [key, label, min, max] (key)}
           {const error = $derived(draft.problems.get(`brand.${picture.key}.${key}`) ?? '')}
-          <label class="control" data-path={`brand.${picture.key}.${key}`}>
-            <span class="control-label">{label}</span>
-            <input type="number" {min} {max} value={current[key] as number} aria-invalid={error ? true : undefined} onchange={(event) => event.currentTarget.value !== '' && draft.set(`brand.${picture.key}.${key}`, event.currentTarget.valueAsNumber)} />
-            {#if error}<span class="error" role="alert">{error}</span>{/if}
+          <label class="flex min-w-0 flex-col gap-1.5" data-path={`brand.${picture.key}.${key}`}>
+            <span class="text-sm font-medium">{label}</span>
+            <Input type="number" {min} {max} class="bg-background tabular-nums" value={current[key] as number} aria-invalid={error ? true : undefined} onchange={(event) => event.currentTarget.value !== '' && draft.set(`brand.${picture.key}.${key}`, event.currentTarget.valueAsNumber)} />
+            {#if error}<FieldError message={error} />{/if}
           </label>
         {/each}
       </div>

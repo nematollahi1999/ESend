@@ -1,5 +1,8 @@
 <!-- The sections saved in the email editor: what each looks like, and the way to delete it. -->
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Skeleton } from '$lib/components/ui/skeleton/index.js';
+  import LayoutTemplate from '@lucide/svelte/icons/layout-template';
   import { BLOCKS, STARTERS } from '@mail/blocks/design/model';
   import { onDestroy } from 'svelte';
   import { api, scoped } from '../api.ts';
@@ -9,6 +12,8 @@
   import { insertSection } from '../sections.ts';
   import Thumbnail from '../Thumbnail.svelte';
   import type { Draft } from './draft.svelte.ts';
+  import Empty from './Empty.svelte';
+  import FieldError from './FieldError.svelte';
   import { focusFirst } from './focus.ts';
   import { previewable } from './values.ts';
 
@@ -61,24 +66,34 @@
   }
 </script>
 
-<div bind:this={panel}>
-  <p class="hint">Save a group of blocks in the email editor (select a block, then “Save as section”), and insert it into other emails. Inserting makes a copy.</p>
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
+<div class="flex min-w-0 flex-col gap-4" bind:this={panel}>
+  <p class="text-sm text-muted-foreground">Save a group of blocks in the email editor (select a block, then “Save as section”), and insert it into other emails. Inserting makes a copy.</p>
+  {#if error}<FieldError message={error} />{/if}
   {#if !sections}
-    <p class="hint" aria-busy="true">Loading sections…</p>
+    <div aria-busy="true">
+      <p class="sr-only">Loading sections…</p>
+      <div class="grid grid-cols-2 gap-3">
+        <Skeleton class="aspect-4/3 rounded-xl" />
+        <Skeleton class="aspect-4/3 rounded-xl" />
+      </div>
+    </div>
   {:else if !sections.length}
-    <p class="empty-note">No saved sections yet.</p>
+    <Empty text="No saved sections yet.">
+      {#snippet icon()}<LayoutTemplate aria-hidden="true" />{/snippet}
+    </Empty>
   {:else}
-    <ul class="section-cards" aria-label="Saved sections">
+    <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-3" aria-label="Saved sections">
       {#each sections as section, i (section.id)}
-        <li data-section={i}>
-          <Thumbnail srcdoc={pictures[section.id]} title={`${section.name} preview`} />
-          <span class="section-foot">
-            <span class="row-words">
-              <strong>{section.name}</strong>
-              <span class="hint">{BLOCKS[section.node.block]?.label}</span>
+        <li class="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs" data-section={i}>
+          <div class="border-b">
+            <Thumbnail srcdoc={pictures[section.id]} title={`${section.name} preview`} />
+          </div>
+          <span class="flex min-w-0 items-center gap-2 p-2.5">
+            <span class="flex min-w-0 flex-1 flex-col">
+              <strong class="truncate text-sm font-semibold" title={section.name}>{section.name}</strong>
+              <span class="truncate text-xs text-muted-foreground">{BLOCKS[section.node.block]?.label}</span>
             </span>
-            <button type="button" class="icon-only ghost" aria-label={`Delete the section ${section.name}`} title="Delete" onclick={() => remove(section, i)}><Icon name="trash" size={14} /></button>
+            <Button variant="ghost" size="icon-sm" class="hover:bg-destructive-soft hover:text-destructive" aria-label={`Delete the section ${section.name}`} title="Delete" onclick={() => remove(section, i)}><Icon name="trash" size={14} /></Button>
           </span>
         </li>
       {/each}

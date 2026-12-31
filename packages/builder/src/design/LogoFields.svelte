@@ -1,9 +1,14 @@
 <!-- The main logo, further logos a header can show instead, and whether the name stands beside it. -->
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Input } from '$lib/components/ui/input/index.js';
+  import { Label } from '$lib/components/ui/label/index.js';
   import Icon from '../Icon.svelte';
   import type { Image } from '../design-api.ts';
   import type { Draft } from './draft.svelte.ts';
+  import FieldError from './FieldError.svelte';
   import { focusFirst } from './focus.ts';
+  import Panel from './Panel.svelte';
   import PictureField from './PictureField.svelte';
   import TextField from './TextField.svelte';
   import { slugOf } from './values.ts';
@@ -41,26 +46,33 @@
 
 {#snippet size(at: string, width: number | undefined, label: string)}
   {const error = $derived(draft.problems.get(`${at}.width`) ?? '')}
-  <div class="control" data-path={`${at}.width`}>
-    <label class="control-label" for={`width-${at}`}>{label} width (px)</label>
-    <span class="range-row">
-      <input type="range" min="8" max="400" value={width} aria-label={`${label} width slider`} oninput={(event) => draft.set(`${at}.width`, event.currentTarget.valueAsNumber)} />
-      <input
+  <div class="flex min-w-0 flex-col gap-1.5" data-path={`${at}.width`}>
+    <Label class="leading-snug" for={`width-${at}`}>{label} width (px)</Label>
+    <span class="flex items-center gap-3">
+      <input type="range" class="min-w-0 flex-1 accent-foreground" min="8" max="400" value={width} aria-label={`${label} width slider`} oninput={(event) => draft.set(`${at}.width`, event.currentTarget.valueAsNumber)} />
+      <Input
         id={`width-${at}`}
         type="number"
         min="8"
         max="400"
+        class="w-20 shrink-0 bg-background tabular-nums"
         value={width}
         aria-invalid={error ? true : undefined}
         onchange={(event) => event.currentTarget.value !== '' && draft.set(`${at}.width`, event.currentTarget.valueAsNumber)}
       />
     </span>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    {#if error}<FieldError message={error} />{/if}
   </div>
 {/snippet}
 
-<div bind:this={section}>
-  <div class="card-block">
+{#snippet lockup(value: 'logo' | 'logo-and-name', checked: boolean, label: string)}
+  <label class="flex cursor-pointer items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm has-checked:border-foreground has-disabled:cursor-default">
+    <input type="radio" class="size-4 shrink-0 accent-foreground" name="lockup" {checked} onchange={() => draft.set('brand.lockup', value)} /> {label}
+  </label>
+{/snippet}
+
+<div class="flex min-w-0 flex-col gap-4" bind:this={section}>
+  <Panel>
     <PictureField
       workspace={draft.workspace}
       bases={draft.imageBases}
@@ -82,43 +94,46 @@
         onchange={(value) => draft.set('brand.logo.alt', value)}
       />
     {/if}
-  </div>
-
-  <fieldset class="segments" disabled={!brand.logo && !logos.length}>
-    <legend>At the top of an email</legend>
-    <label class="choice"><input type="radio" name="lockup" checked={brand.lockup !== 'logo'} onchange={() => draft.set('brand.lockup', 'logo-and-name')} /> Logo and brand name</label>
-    <label class="choice"><input type="radio" name="lockup" checked={brand.lockup === 'logo'} onchange={() => draft.set('brand.lockup', 'logo')} /> Logo only</label>
-  </fieldset>
-
-  <h3 class="sub">Further logos</h3>
-  <p class="hint">Such as a white one, or a small mark. A header block can show any of these instead of the main logo.</p>
-  {#each logos as logo, i (logo.name)}
-    <div class="card-block" data-logo={logo.name}>
-      <div class="card-block-head">
-        <strong>{logo.name}</strong>
-        <button type="button" class="ghost" onclick={() => remove(i)}><Icon name="trash" size={14} /> Remove<span class="visually-hidden"> the logo {logo.name}</span></button>
+    <fieldset class="min-w-0 border-t pt-4 disabled:opacity-50" disabled={!brand.logo && !logos.length}>
+      <legend class="float-left mb-2 w-full text-sm font-medium">At the top of an email</legend>
+      <div class="clear-both flex flex-wrap gap-2">
+        {@render lockup('logo-and-name', brand.lockup !== 'logo', 'Logo and brand name')}
+        {@render lockup('logo', brand.lockup === 'logo', 'Logo only')}
       </div>
-      <PictureField
-        workspace={draft.workspace}
-        bases={draft.imageBases}
-        label={`Logo ${logo.name}`}
-        value={logo.src}
-        {used}
-        path={`brand.logos.${i}.src`}
-        error={draft.problems.get(`brand.logos.${i}.src`)}
-        onchange={(src, image) => (src && !logo.src ? (draft.set(`brand.logos.${i}.src`, src), draft.set(`brand.logos.${i}.width`, widthFor(image))) : draft.set(`brand.logos.${i}.src`, src))}
-      />
-      {@render size(`brand.logos.${i}`, logo.width, `Logo ${logo.name}`)}
-      <TextField label={`Words for ${logo.name}`} value={logo.alt} path={`brand.logos.${i}.alt`} error={draft.problems.get(`brand.logos.${i}.alt`)} onchange={(value) => draft.set(`brand.logos.${i}.alt`, value)} />
-    </div>
-  {/each}
-  {#if logos.length < 5}
-    <form class="inline-form" onsubmit={add}>
-      <label for="new-logo" class="control-label">Name of another logo</label>
-      <span class="inline-row">
-        <input id="new-logo" bind:value={name} placeholder="white" maxlength="40" />
-        <button type="submit" disabled={!name.trim()}><Icon name="plus" size={14} /> Add logo</button>
-      </span>
-    </form>
-  {/if}
+    </fieldset>
+  </Panel>
+
+  <Panel title="Further logos" about="Such as a white one, or a small mark. A header block can show any of these instead of the main logo.">
+    {#each logos as logo, i (logo.name)}
+      <div class="flex min-w-0 flex-col gap-4 rounded-lg border bg-muted/30 p-3" data-logo={logo.name}>
+        <div class="flex min-w-0 items-center gap-2">
+          <strong class="min-w-0 flex-1 truncate text-sm font-semibold">{logo.name}</strong>
+          <Button variant="ghost" size="sm" class="text-muted-foreground hover:bg-destructive-soft hover:text-destructive" onclick={() => remove(i)}>
+            <Icon name="trash" size={14} /> Remove<span class="sr-only"> the logo {logo.name}</span>
+          </Button>
+        </div>
+        <PictureField
+          workspace={draft.workspace}
+          bases={draft.imageBases}
+          label={`Logo ${logo.name}`}
+          value={logo.src}
+          {used}
+          path={`brand.logos.${i}.src`}
+          error={draft.problems.get(`brand.logos.${i}.src`)}
+          onchange={(src, image) => (src && !logo.src ? (draft.set(`brand.logos.${i}.src`, src), draft.set(`brand.logos.${i}.width`, widthFor(image))) : draft.set(`brand.logos.${i}.src`, src))}
+        />
+        {@render size(`brand.logos.${i}`, logo.width, `Logo ${logo.name}`)}
+        <TextField label={`Words for ${logo.name}`} value={logo.alt} path={`brand.logos.${i}.alt`} error={draft.problems.get(`brand.logos.${i}.alt`)} onchange={(value) => draft.set(`brand.logos.${i}.alt`, value)} />
+      </div>
+    {/each}
+    {#if logos.length < 5}
+      <form class="flex flex-col gap-1.5" onsubmit={add}>
+        <Label for="new-logo">Name of another logo</Label>
+        <span class="flex flex-wrap gap-2">
+          <Input id="new-logo" class="min-w-32 flex-1 bg-background" bind:value={name} placeholder="white" maxlength={40} />
+          <Button type="submit" variant="outline" disabled={!name.trim()}><Icon name="plus" size={14} /> Add logo</Button>
+        </span>
+      </form>
+    {/if}
+  </Panel>
 </div>

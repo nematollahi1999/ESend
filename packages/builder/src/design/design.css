@@ -1,1 +1,71 @@
 /* What the design system pages need that a utility class cannot say. */
+@layer components {
+  /* What the preview stands on. */
+  .design-canvas {
+    background-color: var(--canvas);
+    background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  /* A picture on a checked ground, so that a white logo and a dark one can both be seen.
+     The link boxes of the email editor use it too. */
+  .picture-box {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    flex: none;
+    width: 5.5rem;
+    height: 4rem;
+    padding: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) * 0.8);
+    background: repeating-conic-gradient(oklch(0.86 0 0) 0 25%, oklch(0.8 0 0) 0 50%) 0 0 / 14px 14px;
+    color: oklch(0.35 0 0);
+    /* Only the words of a picture that cannot be loaded. */
+    font-size: 0.625rem;
+    line-height: 1.2;
+  }
+  .picture-box img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: scale-down;
+  }
+  .picture-box.small {
+    width: 2.25rem;
+    height: 2rem;
+    padding: 3px;
+    background: var(--muted);
+  }
+
+  /* The browser's colour picker, as a swatch. */
+  .color-swatch {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 3px;
+    border: 1px solid var(--input);
+    border-radius: calc(var(--radius) * 0.8);
+    background: var(--background);
+    cursor: pointer;
+  }
+  .color-swatch::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  .color-swatch::-webkit-color-swatch {
+    border: 1px solid oklch(0 0 0 / 15%);
+    border-radius: calc(var(--radius) * 0.45);
+  }
+  .color-swatch::-moz-color-swatch {
+    border: 1px solid oklch(0 0 0 / 15%);
+    border-radius: calc(var(--radius) * 0.45);
+  }
+
+  /* A value a saved style changes. Said after the label, so it is part of the control's name. */
+  .override.changed .control-label::after {
+    content: ' · changed';
+    color: var(--link);
+    font-weight: 600;
+  }
+}

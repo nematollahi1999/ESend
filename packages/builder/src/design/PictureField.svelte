@@ -1,9 +1,14 @@
 <!-- One picture of the design system: what it shows now, and the ways to change it. -->
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Input } from '$lib/components/ui/input/index.js';
+  import Images from '@lucide/svelte/icons/images';
+  import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import { PICTURE } from '@mail/core/design-system';
   import { resolveImage, type ImageBases } from '@mail/core/images';
   import Icon from '../Icon.svelte';
   import type { Image } from '../design-api.ts';
+  import FieldError from './FieldError.svelte';
   import ImageDialog from './ImageDialog.svelte';
   import { IMAGE_ACCEPT, uploadImage } from './images.ts';
 
@@ -31,7 +36,7 @@
 
   const id = $props.id();
   let input: HTMLInputElement;
-  let upload: HTMLButtonElement;
+  let upload = $state<HTMLElement | null>(null);
   let choosing = $state(false);
   let busy = $state(false);
   let failed = $state('');
@@ -55,29 +60,30 @@
   }
 </script>
 
-<div class="picture-field" data-path={path} role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : undefined}>
-  <span class="control-label" id={`${id}-label`}>{label}</span>
-  <div class="picture-row">
-    <span class="picture-box">
+<div class="flex min-w-0 flex-col gap-2" data-path={path} role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : undefined}>
+  <span class="text-sm font-medium" id={`${id}-label`}>{label}</span>
+  <div class="flex flex-wrap items-center gap-3">
+    <span class={['picture-box', error && 'border-destructive ring-3 ring-destructive/20']}>
       {#if shown}<img src={shown} alt={`${label} now`} />{:else}<Icon name="image" size={22} />{/if}
     </span>
-    <span class="picture-buttons">
-      <button type="button" bind:this={upload} disabled={busy} onclick={() => input.click()}>
-        <Icon name="upload" size={14} /> {busy ? 'Uploading…' : 'Upload'}<span class="visually-hidden"> {label}</span>
-      </button>
-      <button type="button" onclick={() => (choosing = true)}>Library<span class="visually-hidden">: choose {label}</span></button>
+    <span class="flex flex-wrap items-center gap-2">
+      <Button variant="outline" size="sm" bind:ref={upload} disabled={busy} onclick={() => input.click()}>
+        {#if busy}<LoaderCircle class="size-3.5 animate-spin" aria-hidden="true" />{:else}<Icon name="upload" size={14} />{/if}
+        {busy ? 'Uploading…' : 'Upload'}<span class="sr-only"> {label}</span>
+      </Button>
+      <Button variant="outline" size="sm" onclick={() => (choosing = true)}><Images class="size-3.5" aria-hidden="true" /> Library<span class="sr-only">: choose {label}</span></Button>
       {#if value}
-        <button type="button" class="ghost" onclick={() => (onchange(undefined), upload.focus())}>Remove<span class="visually-hidden"> {label}</span></button>
+        <Button variant="ghost" size="sm" class="text-muted-foreground" onclick={() => (onchange(undefined), upload?.focus())}>Remove<span class="sr-only"> {label}</span></Button>
       {/if}
     </span>
     <input bind:this={input} type="file" accept={IMAGE_ACCEPT} hidden onchange={chosen} aria-label={`${label} file`} />
   </div>
-  <details class="more">
-    <summary>Use a web address instead</summary>
-    <input type="url" aria-label={`${label} web address`} placeholder="https://" value={typed} onchange={(event) => onchange(event.currentTarget.value.trim() || undefined)} />
+  <details>
+    <summary class="w-fit cursor-pointer rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground">Use a web address instead</summary>
+    <Input type="url" class="mt-2 bg-background" aria-label={`${label} web address`} placeholder="https://" value={typed} onchange={(event) => onchange(event.currentTarget.value.trim() || undefined)} />
   </details>
-  {#if failed}<p role="alert" class="error">{failed}</p>{/if}
-  {#if error}<p class="error" id={`${id}-error`} role="alert">{error}</p>{/if}
+  {#if failed}<FieldError message={failed} />{/if}
+  {#if error}<FieldError id={`${id}-error`} message={error} />{/if}
 </div>
 
 {#if choosing}

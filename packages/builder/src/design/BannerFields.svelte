@@ -22,12 +22,14 @@
   }
 </script>
 
-<div class="card-block">
-  <label class="choice"><input type="checkbox" checked={!!band} onchange={(event) => turn(event.currentTarget.checked)} /> Colour behind the header</label>
-  <p class="hint">Shades from the first colour to the second. Classic Outlook shows the first one only. Check that your logo can be seen on it.</p>
-  {#if band}
+<label class="flex w-fit items-center gap-2 text-sm font-medium">
+  <input type="checkbox" class="size-4 shrink-0 accent-foreground" checked={!!band} onchange={(event) => turn(event.currentTarget.checked)} /> Colour behind the header
+</label>
+<p class="-mt-2 text-xs text-muted-foreground">Shades from the first colour to the second. Classic Outlook shows the first one only. Check that your logo can be seen on it.</p>
+{#if band}
+  <div class="grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,100%),1fr))] items-start gap-x-3 gap-y-4">
     {#each COLOURS as [key, label] (key)}
       <Control info={info(key, label)} value={band[key]} error={draft.problems.get(`brand.banner.${key}`)} onchange={(value) => draft.set(`brand.banner.${key}`, value)} />
     {/each}
-  {/if}
-</div>
+  </div>
+{/if}

@@ -1,9 +1,16 @@
 <!-- The pictures a workspace has uploaded: add one, take one, delete one. -->
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Skeleton } from '$lib/components/ui/skeleton/index.js';
+  import Images from '@lucide/svelte/icons/images';
+  import ImageUp from '@lucide/svelte/icons/image-up';
+  import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import { tick } from 'svelte';
   import { api, scoped } from '../api.ts';
   import type { Image, ImagesAnswer } from '../design-api.ts';
   import Icon from '../Icon.svelte';
+  import Empty from './Empty.svelte';
+  import FieldError from './FieldError.svelte';
   import { IMAGE_ACCEPT, uploadImage } from './images.ts';
 
   let {
@@ -23,7 +30,9 @@
   let busy = $state(false);
   let input: HTMLInputElement;
   let list = $state<HTMLElement>();
-  let add = $state<HTMLButtonElement>();
+  let add = $state<HTMLElement | null>(null);
+  /** A file is being held over the library. */
+  let over = $state(false);
 
   const size = (bytes: number) => (bytes < 1000 ? `${bytes} B` : `${Math.round(bytes / 1000)} KB`);
 
@@ -34,10 +43,30 @@
     (problem: Error) => ((images = []), (error = problem.message)),
   );
 
-  async function chosen() {
+  function chosen() {
     const file = input.files?.[0];
     input.value = '';
-    if (!file) return;
+    if (file) void take(file);
+  }
+
+  // A file dropped on the library is uploaded like a chosen one.
+  function hold(event: DragEvent) {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    over = true;
+  }
+  function leave(event: DragEvent & { currentTarget: Element }) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) over = false;
+  }
+  function drop(event: DragEvent) {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    over = false;
+    const file = event.dataTransfer.files[0];
+    if (file && !busy) void take(file);
+  }
+
+  async function take(file: File) {
     error = '';
     busy = true;
     try {
@@ -68,31 +97,49 @@
   }
 </script>
 
-<div class="library">
-  <div class="library-head">
-    <button type="button" class="primary" bind:this={add} disabled={busy} onclick={() => input.click()}>
-      <Icon name="upload" /> {busy ? 'Uploading…' : 'Upload a picture'}
-    </button>
-    <span class="hint">PNG, JPEG or GIF, up to 2 MB. Email clients do not show SVG.</span>
+<div class="flex min-w-0 flex-col gap-4" role="group" aria-label="Picture library" ondragenter={hold} ondragover={hold} ondragleave={leave} ondrop={drop}>
+  <div class={['flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors', over ? 'border-foreground bg-primary/15' : 'bg-card']}>
+    <span class={['grid size-10 place-items-center rounded-full', over ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground']} aria-hidden="true">
+      <ImageUp class="size-5" />
+    </span>
+    <p class="text-sm font-medium">{over ? 'Drop to upload' : 'Drag a picture here, or'}</p>
+    <Button variant={onpick ? 'default' : 'outline'} bind:ref={add} disabled={busy} onclick={() => input.click()}>
+      {#if busy}<LoaderCircle class="animate-spin" aria-hidden="true" />{:else}<Icon name="upload" />{/if}
+      {busy ? 'Uploading…' : 'Upload a picture'}
+    </Button>
+    <p class="text-xs text-balance text-muted-foreground">PNG, JPEG or GIF, up to 2 MB. Email clients do not show SVG.</p>
     <input bind:this={input} type="file" accept={IMAGE_ACCEPT} hidden onchange={chosen} />
   </div>
-  {#if error}<p role="alert" class="error">{error}</p>{/if}
+  {#if error}<FieldError message={error} />{/if}
   {#if !images}
-    <p class="hint" aria-busy="true">Loading pictures…</p>
+    <div aria-busy="true">
+      <p class="sr-only">Loading pictures…</p>
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(min(9rem,100%),1fr))] gap-3">
+        <Skeleton class="aspect-square rounded-xl" />
+        <Skeleton class="aspect-square rounded-xl" />
+      </div>
+    </div>
   {:else if !images.length}
-    <p class="empty-note">No pictures yet. Upload your logo to begin.</p>
+    <Empty text="No pictures yet. Upload your logo to begin.">
+      {#snippet icon()}<Images aria-hidden="true" />{/snippet}
+    </Empty>
   {:else}
-    <ul class="pictures" aria-label="Pictures" bind:this={list}>
+    <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(9rem,100%),1fr))] gap-3" aria-label="Pictures" bind:this={list}>
       {#each images as image, i (image.id)}
-        <li>
-          <span class="picture-box"><img src={image.url} alt="" loading="lazy" /></span>
-          <span class="picture-name" title={image.name}>{image.name}</span>
-          <span class="hint">{image.width} × {image.height} px, {size(image.bytes)}</span>
-          <span class="picture-actions">
-            {#if onpick}
-              <button type="button" onclick={() => onpick(image)}>Use<span class="visually-hidden"> {image.name}</span></button>
-            {/if}
-            <button type="button" class="icon-only ghost" data-delete aria-label={`Delete ${image.name}`} title="Delete" onclick={() => remove(image, i)}><Icon name="trash" size={14} /></button>
+        <li class="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
+          <span class="picture-box h-24 w-full rounded-none border-0 border-b"><img src={image.url} alt="" loading="lazy" /></span>
+          <!-- Choosing has a row of its own; otherwise deleting stands beside the name. -->
+          <span class={['flex min-w-0 flex-1 p-2.5', onpick ? 'flex-col gap-2' : 'items-center gap-1']}>
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="truncate text-sm font-medium" title={image.name}>{image.name}</span>
+              <span class="text-xs text-muted-foreground tabular-nums">{image.width} × {image.height} px, {size(image.bytes)}</span>
+            </span>
+            <span class="flex shrink-0 items-center justify-end gap-2">
+              {#if onpick}
+                <Button variant="outline" size="sm" class="flex-1" onclick={() => onpick(image)}>Use<span class="sr-only"> {image.name}</span></Button>
+              {/if}
+              <Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:bg-destructive-soft hover:text-destructive" data-delete aria-label={`Delete ${image.name}`} title="Delete" onclick={() => remove(image, i)}><Icon name="trash" size={14} /></Button>
+            </span>
           </span>
         </li>
       {/each}

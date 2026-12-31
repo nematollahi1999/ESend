@@ -19,10 +19,13 @@
 </script>
 
 {#each sections as section (section.title)}
-  <fieldset class="controls">
-    <legend>{section.title}</legend>
-    {#each section.fields as info (info.path)}
-      <Control {info} value={getIn(draft.system, info.path)} error={errorOf(info.path)} onchange={(value) => draft.set(info.path, value)} />
-    {/each}
+  <fieldset class="min-w-0 rounded-xl border bg-card p-4 shadow-xs">
+    <!-- Floated, so that the heading stands inside the card rather than on its edge. -->
+    <legend class="float-left mb-4 w-full font-heading text-sm font-semibold">{section.title}</legend>
+    <div class="clear-both grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,100%),1fr))] items-start gap-x-3 gap-y-4">
+      {#each section.fields as info (info.path)}
+        <Control {info} value={getIn(draft.system, info.path)} error={errorOf(info.path)} onchange={(value) => draft.set(info.path, value)} />
+      {/each}
+    </div>
   </fieldset>
 {/each}

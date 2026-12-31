@@ -4,18 +4,20 @@
   import { onDestroy, untrack } from 'svelte';
   import { api } from '../api.ts';
   import type { PreviewRequest } from '../design-api.ts';
-  import Icon from '../Icon.svelte';
   import { createQueue } from '../queue.ts';
   import { blockDesign } from './block-design.ts';
   import type { Draft } from './draft.svelte.ts';
   import { latestOnly } from './latest.ts';
+  import Segmented from './Segmented.svelte';
   import { previewable, serverProblems } from './values.ts';
 
   let {
     draft,
     focus,
+    class: className = '',
   }: {
     draft: Draft;
+    class?: string;
     /** A block style being edited, shown instead of the whole email. */
     focus?: { block: BlockName; name: string };
   } = $props();
@@ -94,27 +96,31 @@
   });
 </script>
 
-<section class="preview" aria-label="Preview">
-  <header class="preview-head">
-    <h2>Preview</h2>
-    <span class="segmented" role="group" aria-label="Preview width">
-      <button type="button" aria-pressed={device === 'desktop'} onclick={() => (device = 'desktop')}><Icon name="desktop" /> Desktop</button>
-      <button type="button" aria-pressed={device === 'phone'} onclick={() => (device = 'phone')}><Icon name="mobile" /> Phone</button>
-    </span>
+<section class="design-canvas flex min-h-0 min-w-0 flex-col gap-3 p-3 sm:p-4 {className}" aria-label="Preview">
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-sm font-semibold">Preview</h2>
+    <Segmented
+      label="Preview width"
+      class="border bg-card"
+      value={device}
+      options={[{ value: 'desktop', label: 'Desktop', icon: 'desktop' }, { value: 'phone', label: 'Phone', icon: 'mobile' }]}
+      onchange={(next) => (device = next)}
+    />
   </header>
   {#if failed}
-    <p class="notice error" role="alert">The preview shows the last version that could be drawn. {failed}</p>
+    <p class="rounded-md bg-destructive-soft px-3 py-2 text-xs text-destructive" role="alert">The preview shows the last version that could be drawn. {failed}</p>
   {:else if !body}
-    <p class="notice" role="alert">The preview waits until the marked values are right.</p>
+    <p class="rounded-md bg-destructive-soft px-3 py-2 text-xs text-destructive" role="alert">The preview waits until the marked values are right.</p>
   {/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex: it is scrolled with the arrow keys -->
-  <div class="preview-scroll" role="region" aria-label="Email preview, scrolls with the arrow keys" tabindex="0" aria-busy={waiting}>
-    <div class="preview-room" bind:clientWidth={room}>
-      <div class="preview-sizer" style:width={`${shownWidth * scale}px`} style:height={`${height * scale}px`}>
+  <div class="min-h-0 flex-1 overflow-auto rounded-xl p-px" role="region" aria-label="Email preview, scrolls with the arrow keys" tabindex="0" aria-busy={waiting}>
+    <div class="w-full" bind:clientWidth={room}>
+      <div class="mx-auto overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-border" style:width={`${shownWidth * scale}px`} style:height={`${height * scale}px`}>
         <!-- The email is to be looked at: its links are not to be clicked or tabbed to. -->
         <iframe
           bind:this={frame}
           title="Design preview"
+          class="block origin-top-left border-0"
           sandbox="allow-same-origin"
           inert
           srcdoc="<!doctype html><html><body></body></html>"
@@ -127,7 +133,7 @@
     </div>
   </div>
   {#if device === 'phone' && content > width}
-    <p class="warn">This email is wider than a phone screen. A narrower logo, or “Logo only”, helps.</p>
+    <p class="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">This email is wider than a phone screen. A narrower logo, or “Logo only”, helps.</p>
   {/if}
-  <p class="hint">This is a browser, not an email client.</p>
+  <p class="text-center text-xs text-muted-foreground">This is a browser, not an email client.</p>
 </section>

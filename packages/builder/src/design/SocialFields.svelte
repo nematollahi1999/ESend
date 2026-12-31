@@ -1,9 +1,17 @@
 <!-- Social links, how they are drawn, and the words at the foot of an email. -->
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Label } from '$lib/components/ui/label/index.js';
+  import * as NativeSelect from '$lib/components/ui/native-select/index.js';
+  import { Textarea } from '$lib/components/ui/textarea/index.js';
   import { ICONS, resolveImage } from '@mail/core/images';
+  import Share2 from '@lucide/svelte/icons/share-2';
   import Icon from '../Icon.svelte';
   import type { Draft } from './draft.svelte.ts';
+  import Empty from './Empty.svelte';
+  import FieldError from './FieldError.svelte';
   import { focusFirst } from './focus.ts';
+  import Panel from './Panel.svelte';
   import PictureField from './PictureField.svelte';
   import TextField from './TextField.svelte';
   import { moved } from './values.ts';
@@ -68,88 +76,99 @@
   }
 </script>
 
-<div bind:this={section}>
-  <h3 class="sub">Social links</h3>
-  <p class="visually-hidden" aria-live="polite">{announced}</p>
-  {#if links.length}
-    <ol class="links" aria-label="Social links">
-      {#each links as link, i (i)}
-        <li class="card-block" data-link={i}>
-          <div class="card-block-head">
-            <span class="picture-box small">
-              {#if link.icon}<img src={resolveImage(link.icon, draft.imageBases)} alt="" />{:else}<Icon name="link" />{/if}
-            </span>
-            <strong>{called(i)}</strong>
-            <span class="row-actions">
-              <button type="button" class="icon-only ghost" data-action="up" aria-label={`Move ${called(i)} up`} title="Move up" disabled={i === 0} onclick={() => move(i, -1, 'up')}><Icon name="up" size={14} /></button>
-              <button type="button" class="icon-only ghost" data-action="down" aria-label={`Move ${called(i)} down`} title="Move down" disabled={i === links.length - 1} onclick={() => move(i, 1, 'down')}><Icon name="down" size={14} /></button>
-              <button type="button" class="icon-only ghost" data-action="remove" aria-label={`Remove ${called(i)}`} title="Remove" onclick={() => remove(i)}><Icon name="trash" size={14} /></button>
-            </span>
-          </div>
-          <TextField label={`Address of link ${i + 1}`} type="url" value={link.url} placeholder="https://" path={`brand.footer.social.${i}.url`} error={draft.problems.get(`brand.footer.social.${i}.url`)} onchange={(value) => change(i, 'url', value.trim())} />
-          <div class="pair">
-            <TextField label={`Name of link ${i + 1}`} value={link.label} path={`brand.footer.social.${i}.label`} error={draft.problems.get(`brand.footer.social.${i}.label`)} onchange={(value) => change(i, 'label', value)} />
-            <div class="control" data-path={`brand.footer.social.${i}.icon`}>
-              <label class="control-label" for={`link-picture-${i}`}>Picture of link {i + 1}</label>
-              <select id={`link-picture-${i}`} value={chosen(i, link.icon)} onchange={(event) => pickKind(i, event.currentTarget.value)}>
-                <option value="">No picture</option>
-                <optgroup label="Built-in">
-                  {#each ICONS as icon (icon)}<option value={`icon:${icon}`}>{NAMES[icon]}</option>{/each}
-                </optgroup>
-                <option value="own">My own picture</option>
-              </select>
+<div class="flex min-w-0 flex-col gap-4" bind:this={section}>
+  <Panel title="Social links">
+    <p class="sr-only" aria-live="polite">{announced}</p>
+    {#if links.length}
+      <ol class="flex min-w-0 flex-col gap-3" aria-label="Social links">
+        {#each links as link, i (i)}
+          <li class="flex min-w-0 flex-col gap-4 rounded-lg border bg-muted/30 p-3" data-link={i}>
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="picture-box small">
+                {#if link.icon}<img src={resolveImage(link.icon, draft.imageBases)} alt="" />{:else}<Icon name="link" />{/if}
+              </span>
+              <strong class="min-w-0 flex-1 truncate text-sm font-semibold">{called(i)}</strong>
+              <span class="flex shrink-0">
+                <Button variant="ghost" size="icon-sm" data-action="up" aria-label={`Move ${called(i)} up`} title="Move up" disabled={i === 0} onclick={() => move(i, -1, 'up')}><Icon name="up" size={14} /></Button>
+                <Button variant="ghost" size="icon-sm" data-action="down" aria-label={`Move ${called(i)} down`} title="Move down" disabled={i === links.length - 1} onclick={() => move(i, 1, 'down')}><Icon name="down" size={14} /></Button>
+                <Button variant="ghost" size="icon-sm" class="hover:bg-destructive-soft hover:text-destructive" data-action="remove" aria-label={`Remove ${called(i)}`} title="Remove" onclick={() => remove(i)}><Icon name="trash" size={14} /></Button>
+              </span>
             </div>
-          </div>
-          {#if chosen(i, link.icon) === 'own'}
-            <PictureField
-              workspace={draft.workspace}
-              bases={draft.imageBases}
-              label={`Own picture of link ${i + 1}`}
-              value={link.icon}
-              path={`brand.footer.social.${i}.icon`}
-              error={draft.problems.get(`brand.footer.social.${i}.icon`)}
-              onchange={(src) => change(i, 'icon', src)}
-            />
-          {/if}
-        </li>
-      {/each}
-    </ol>
-  {:else}
-    <p class="empty-note">No social links yet.</p>
-  {/if}
-  {#if links.length < 8}
-    <fieldset class="adders">
-      <legend>Add a link</legend>
-      {#each ICONS as icon (icon)}
-        <button type="button" data-add onclick={() => add(icon)}><Icon name="plus" size={12} /> {NAMES[icon]}</button>
-      {/each}
-      <button type="button" data-add onclick={() => add()}><Icon name="plus" size={12} /> Other</button>
+            <TextField label={`Address of link ${i + 1}`} type="url" value={link.url} placeholder="https://" path={`brand.footer.social.${i}.url`} error={draft.problems.get(`brand.footer.social.${i}.url`)} onchange={(value) => change(i, 'url', value.trim())} />
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] items-start gap-3">
+              <TextField label={`Name of link ${i + 1}`} value={link.label} path={`brand.footer.social.${i}.label`} error={draft.problems.get(`brand.footer.social.${i}.label`)} onchange={(value) => change(i, 'label', value)} />
+              <div class="flex min-w-0 flex-col gap-1.5" data-path={`brand.footer.social.${i}.icon`}>
+                <Label class="leading-snug" for={`link-picture-${i}`}>Picture of link {i + 1}</Label>
+                <NativeSelect.Root id={`link-picture-${i}`} class="w-full" value={chosen(i, link.icon)} onchange={(event) => pickKind(i, event.currentTarget.value)}>
+                  <NativeSelect.Option value="">No picture</NativeSelect.Option>
+                  <NativeSelect.OptGroup label="Built-in">
+                    {#each ICONS as icon (icon)}<NativeSelect.Option value={`icon:${icon}`}>{NAMES[icon]}</NativeSelect.Option>{/each}
+                  </NativeSelect.OptGroup>
+                  <NativeSelect.Option value="own">My own picture</NativeSelect.Option>
+                </NativeSelect.Root>
+              </div>
+            </div>
+            {#if chosen(i, link.icon) === 'own'}
+              <PictureField
+                workspace={draft.workspace}
+                bases={draft.imageBases}
+                label={`Own picture of link ${i + 1}`}
+                value={link.icon}
+                path={`brand.footer.social.${i}.icon`}
+                error={draft.problems.get(`brand.footer.social.${i}.icon`)}
+                onchange={(src) => change(i, 'icon', src)}
+              />
+            {/if}
+          </li>
+        {/each}
+      </ol>
+    {:else}
+      <Empty text="No social links yet.">
+        {#snippet icon()}<Share2 aria-hidden="true" />{/snippet}
+      </Empty>
+    {/if}
+    {#if links.length < 8}
+      <fieldset class="min-w-0">
+        <legend class="mb-2 text-sm font-medium">Add a link</legend>
+        <div class="flex flex-wrap gap-2">
+          {#each ICONS as icon (icon)}
+            <Button variant="outline" size="sm" data-add onclick={() => add(icon)}><Icon name="plus" size={12} /> {NAMES[icon]}</Button>
+          {/each}
+          <Button variant="outline" size="sm" data-add onclick={() => add()}><Icon name="plus" size={12} /> Other</Button>
+        </div>
+      </fieldset>
+    {:else}
+      <p class="text-xs text-muted-foreground">Eight links is the most.</p>
+    {/if}
+
+    <fieldset class="min-w-0 border-t pt-4">
+      <legend class="float-left mb-2 w-full text-sm font-medium">How the links look</legend>
+      <div class="clear-both flex flex-wrap gap-2">
+        {#each STYLES as [value, label] (value)}
+          <label class="flex cursor-pointer items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm has-checked:border-foreground">
+            <input type="radio" class="size-4 shrink-0 accent-foreground" name="social-style" checked={style === value} onchange={() => draft.set('components.social.style', value)} /> {label}
+          </label>
+        {/each}
+      </div>
+      <p class="mt-2 text-xs text-muted-foreground">{style === 'icons' ? 'A link without a picture shows its name.' : 'Buttons show each link’s name.'}</p>
     </fieldset>
-  {:else}
-    <p class="hint">Eight links is the most.</p>
-  {/if}
+  </Panel>
 
-  <fieldset class="segments">
-    <legend>How the links look</legend>
-    {#each STYLES as [value, label] (value)}
-      <label class="choice"><input type="radio" name="social-style" checked={style === value} onchange={() => draft.set('components.social.style', value)} /> {label}</label>
+  <Panel title="Footer">
+    <div class="flex min-w-0 flex-col gap-1.5" data-path="brand.footer.lines">
+      <Label class="leading-snug" for="footer-lines">Lines under the brand name, one per line</Label>
+      <Textarea
+        id="footer-lines"
+        class="resize-y bg-background"
+        rows={3}
+        placeholder="1 High Street, Leeds&#10;You get this because you have an account."
+        value={(footer?.lines ?? []).join('\n')}
+        aria-invalid={[...draft.problems.keys()].some((at) => at.startsWith('brand.footer.lines')) ? true : undefined}
+        oninput={(event) => write(links, event.currentTarget.value.split('\n'))}
+      />
+    </div>
+    {#each [...draft.problems].filter(([at]) => at.startsWith('brand.footer.lines')) as [at, message] (at)}
+      <FieldError message={`Footer lines: ${message}`} />
     {/each}
-  </fieldset>
-  {#if style !== 'icons'}<p class="hint">Buttons show each link’s name.</p>{:else}<p class="hint">A link without a picture shows its name.</p>{/if}
-
-  <h3 class="sub">Footer</h3>
-  <div class="control" data-path="brand.footer.lines">
-    <label class="control-label" for="footer-lines">Lines under the brand name, one per line</label>
-    <textarea
-      id="footer-lines"
-      rows="3"
-      placeholder="1 High Street, Leeds&#10;You get this because you have an account."
-      value={(footer?.lines ?? []).join('\n')}
-      aria-invalid={[...draft.problems.keys()].some((at) => at.startsWith('brand.footer.lines')) ? true : undefined}
-      oninput={(event) => write(links, event.currentTarget.value.split('\n'))}
-    ></textarea>
-  </div>
-  {#each [...draft.problems].filter(([at]) => at.startsWith('brand.footer.lines')) as [at, message] (at)}
-    <p class="error" role="alert">Footer lines: {message}</p>
-  {/each}
+  </Panel>
 </div>
