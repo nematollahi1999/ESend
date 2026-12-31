@@ -3,8 +3,6 @@
   import { Button } from '$lib/components/ui/button/index.js';
   import * as Empty from '$lib/components/ui/empty/index.js';
   import * as InputGroup from '$lib/components/ui/input-group/index.js';
-  import { Label } from '$lib/components/ui/label/index.js';
-  import * as NativeSelect from '$lib/components/ui/native-select/index.js';
   import * as Sidebar from '$lib/components/ui/sidebar/index.js';
   import { Skeleton } from '$lib/components/ui/skeleton/index.js';
   import { api, scoped } from './api.ts';
@@ -14,6 +12,7 @@
   import NewTemplate from './NewTemplate.svelte';
   import TemplateCard from './TemplateCard.svelte';
   import type { Summary, TemplateList } from './templates.ts';
+  import WorkspaceSwitcher from './WorkspaceSwitcher.svelte';
 
   type Kind = 'all' | 'visual' | 'code';
 
@@ -61,10 +60,7 @@
     <Sidebar.Content class="gap-1 px-2">
       {#if list}
         <Sidebar.Group class="gap-1.5 py-1">
-          <Label for="workspace" class="px-2 text-xs font-medium text-muted-foreground">Workspace</Label>
-          <NativeSelect.Root id="workspace" class="w-full" value={list.workspace.id} onchange={(event: Event) => (location.hash = `/${(event.currentTarget as HTMLSelectElement).value}`)}>
-            {#each list.workspaces as choice (choice.id)}<NativeSelect.Option value={choice.id}>{choice.name}</NativeSelect.Option>{/each}
-          </NativeSelect.Root>
+          <WorkspaceSwitcher current={list.workspace} workspaces={list.workspaces} />
         </Sidebar.Group>
       {/if}
       <Sidebar.Group class="py-1">

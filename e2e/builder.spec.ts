@@ -75,6 +75,12 @@ async function pick(page: Page, input: string, field: string) {
 }
 
 const newTemplate = (page: Page) => page.getByRole('button', { name: 'New template' }).first();
+/** The workspace switcher: a button that opens the list of workspaces. */
+const switcher = (page: Page) => page.getByRole('button', { name: /^Workspace/ });
+async function openWorkspace(page: Page, name: string) {
+  await switcher(page).click();
+  await page.getByRole('menuitemradio', { name, exact: true }).click();
+}
 
 test('builds an email with the mouse, saves it, reloads it and exports it', async ({ page }) => {
   await page.goto(server.url);
@@ -430,7 +436,7 @@ test('keeps each workspace to its own templates and look', async ({ page }) => {
   await expect(email(page)).toContainText('OPERAVPS');
 
   await page.getByRole('link', { name: 'Templates', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Workspace' }).selectOption({ label: 'Plain app' });
+  await openWorkspace(page, 'Plain app');
   await expect(page.getByText('No templates yet')).toBeVisible();
   await newTemplate(page).click();
   // Another app has none of Jump's starting points.
@@ -445,7 +451,10 @@ test('keeps each workspace to its own templates and look', async ({ page }) => {
   await page.reload();
   await expect(email(page)).toContainText('Plain app');
   await page.getByRole('link', { name: 'Templates', exact: true }).click();
-  await expect(page.getByRole('combobox', { name: 'Workspace' })).toHaveValue('plain');
+  await expect(switcher(page)).toContainText('Plain app');
+  await switcher(page).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Plain app' })).toBeChecked();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('list', { name: 'Templates' }).getByRole('listitem')).toHaveCount(1);
 });
 
@@ -654,7 +663,7 @@ test('never grows the page, however long a side panel gets', async ({ page }) =>
 
 test('offers the styles a workspace has saved, and draws the block in the one chosen', async ({ page }) => {
   await page.goto(server.url);
-  await page.getByRole('combobox', { name: 'Workspace' }).selectOption({ label: 'Plain app' });
+  await openWorkspace(page, 'Plain app');
   await newTemplate(page).click();
   await page.getByLabel('Name').fill('styles');
   await page.getByRole('button', { name: 'Create template' }).click();

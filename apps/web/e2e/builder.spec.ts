@@ -149,6 +149,12 @@ test('says what to do without a workspace, and fits a phone', async ({ page }) =
   await page.goto('/builder#/no-such-workspace');
   await page.reload();
   await expect(page.getByText('No templates yet')).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Workspace' })).toHaveValue(workspace);
+  const switcher = page.getByRole('button', { name: /^Workspace/ });
+  await expect(switcher).toContainText('Shop');
+  // Which workspace that is, by the address the list's own link leads to.
+  await expect(page.getByRole('link', { name: 'Templates' })).toHaveAttribute('href', `#/${workspace}`);
+  await switcher.click();
+  await expect(page.getByRole('menuitemradio', { name: 'Shop' })).toBeChecked();
+  await page.keyboard.press('Escape');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
