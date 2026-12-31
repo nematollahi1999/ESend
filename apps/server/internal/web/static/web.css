@@ -117,6 +117,12 @@ code, pre { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; fo
 .page.home { max-width: 72rem; }
 .page.members { max-width: 52rem; }
 
+/* The list of workspaces: a bar across the top, its ends in line with the page under it. */
+.topped { min-height: 100vh; min-height: 100dvh; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; background: var(--card); border-bottom: 1px solid var(--border); }
+.topbar .brand { flex: none; }
+.topbar .account { margin-left: auto; }
+
 /* A signed-in person can reach a narrow page too: it sits in the room beside the sidebar. */
 .shell .page.narrow { max-width: 28rem; padding-top: 3rem; }
 
@@ -224,9 +230,11 @@ pre.example { min-width: 0; margin: 0; padding: 1rem; overflow-x: auto; line-hei
   .sidebar { position: sticky; top: 0; flex: none; gap: 1rem; width: 16rem; height: 100vh; height: 100dvh; border-right: 1px solid var(--sidebar-border); border-bottom: 0; }
   .nav { flex: 1; flex-direction: column; flex-wrap: nowrap; align-content: flex-start; min-height: 0; overflow-y: auto; }
   .nav .group { flex: none; }
-  .account { flex-direction: column; align-items: stretch; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--sidebar-border); }
-  .account span { padding: 0 0.25rem; }
+  .sidebar .account { flex-direction: column; align-items: stretch; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--sidebar-border); }
+  .sidebar .account span { padding: 0 0.25rem; }
   .shell .page { flex: 1; padding: 2.5rem 2rem 4rem; }
+  .topbar { padding-inline: max(2rem, (100% - 72rem) / 2 + 2rem); }
+  .topped .page { padding: 2.5rem 2rem 4rem; }
   .shell .page.narrow { padding-top: 5rem; }
 }
 /* The form that makes a workspace stands beside the list once there is room for both. */

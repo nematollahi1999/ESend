@@ -32,6 +32,23 @@ describe('the start page', () => {
     expect(await query('select 1 from workspace where name = $1', ['Nobody'])).toHaveLength(0);
   });
 
+  it('has a bar across the top and no sidebar, which the pages of one workspace keep', async () => {
+    const person = await signUp('unaided');
+    await create(person, 'Harbour Shop');
+
+    const home = await page(person);
+    expect(home('.sidebar').length).toBe(0);
+    expect(home('nav').length).toBe(0);
+    // Who is signed in, and the way out, are still on it.
+    expect(home('header').text()).toContain(person.email);
+    expect(home('header form[action="/sign-out"] button[type="submit"]').length).toBe(1);
+
+    const [made] = await owned(person.id);
+    const members = await page(person, `/w/${made!.slug}/members`);
+    expect(members('.sidebar nav a[href="/"]').length).toBe(1);
+    expect(members('.sidebar form[action="/sign-out"]').length).toBe(1);
+  });
+
   it('creates workspaces and lists them with the role and their links', async () => {
     const person = await signUp('maker');
     for (const name of ['Harbour Shop', 'Meadow Books']) {

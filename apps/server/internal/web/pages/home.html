@@ -1,4 +1,12 @@
-{{define "nav"}}<a href="/" aria-current="page">{{template "icon-dashboard"}}<span>Dashboard</span></a>{{end}}
+{{/* The list of workspaces leads everywhere itself, so it has a bar across the top and
+     no sidebar. */}}
+{{define "frame"}}<div class="topped">
+<header class="topbar">
+{{template "brand"}}
+{{template "account" .}}
+</header>
+{{template "main" .}}
+</div>{{end}}
 {{define "main"}}
 {{if not .Person}}
 <main class="page narrow">

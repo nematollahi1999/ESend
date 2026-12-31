@@ -9,19 +9,16 @@
 </head>
 <body>
 {{if .Person -}}
-<div class="shell">
+{{block "frame" .}}<div class="shell">
 <header class="sidebar">
 {{template "brand"}}
 <nav class="nav" aria-label="Main">
 {{block "nav" .}}<a href="/">{{template "icon-dashboard"}}<span>Dashboard</span></a>{{end}}
 </nav>
-<form class="account" method="post" action="/sign-out">
-<span title="{{.Person.Email}}">{{.Person.Email}}</span>
-<button type="submit" class="small">{{template "icon-sign-out"}}Sign out</button>
-</form>
+{{template "account" .}}
 </header>
 {{template "main" .}}
-</div>
+</div>{{end}}
 {{- else -}}
 <div class="front">
 <header>{{template "brand"}}</header>
@@ -34,6 +31,13 @@
 
 {{define "brand" -}}
 <a class="brand" href="/"><span class="mark">{{template "icon-mail"}}</span>Email builder</a>
+{{- end}}
+
+{{define "account" -}}
+<form class="account" method="post" action="/sign-out">
+<span title="{{.Person.Email}}">{{.Person.Email}}</span>
+<button type="submit" class="small">{{template "icon-sign-out"}}Sign out</button>
+</form>
 {{- end}}
 
 {{define "field" -}}
