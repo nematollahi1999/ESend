@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import * as Empty from '$lib/components/ui/empty/index.js';
+  import { Skeleton } from '$lib/components/ui/skeleton/index.js';
   import { whenUnreachable } from './api.ts';
   import { commitTyping } from './commit.ts';
   import { Editor } from './editor.svelte.ts';
   import EditorView from './EditorView.svelte';
   import Home from './Home.svelte';
+  import Icon from './Icon.svelte';
   import { provideHost, type Host } from './host.ts';
 
   let { host }: { host: Host } = $props();
@@ -88,12 +92,44 @@
     <host.designer workspace={route.workspace} {page} part={route.part} onunsaved={(check) => (designUnsaved = check)} />
   {/key}
 {:else if error}
-  <main class="state page">
-    <p role="alert" class="error">{error}</p>
-    <a class="button" href={`#/${route.workspace}`}>Back to templates</a>
+  <main class="grid min-h-dvh place-items-center bg-muted/30 p-4">
+    <Empty.Root class="max-w-md flex-none border border-solid bg-card py-10">
+      <Empty.Header>
+        <Empty.Media variant="icon" class="bg-destructive-soft text-destructive"><Icon name="alert" /></Empty.Media>
+        <Empty.Title>This template could not be opened</Empty.Title>
+        <Empty.Description><span role="alert" class="wrap-anywhere whitespace-pre-wrap">{error}</span></Empty.Description>
+      </Empty.Header>
+      <Empty.Content><Button variant="outline" href={`#/${route.workspace}`}><Icon name="back" /> Back to templates</Button></Empty.Content>
+    </Empty.Root>
   </main>
 {:else if editor}
   <EditorView {editor} />
 {:else}
-  <main class="state page"><p>Opening {route.name}…</p></main>
+  <!-- The shape of the editor, while the template is fetched. -->
+  <main class="flex h-dvh flex-col" aria-busy="true">
+    <div class="flex h-14 shrink-0 items-center gap-3 border-b px-3">
+      <p class="truncate text-sm font-medium text-muted-foreground">Opening {route.name}…</p>
+      <Skeleton class="ml-auto h-9 w-20 motion-reduce:animate-none" />
+      <Skeleton class="h-9 w-20 motion-reduce:animate-none" />
+    </div>
+    <div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] min-[901px]:grid-cols-[13.5rem_minmax(0,1fr)_17rem] min-[1101px]:grid-cols-[15rem_minmax(0,1fr)_18.5rem] min-[1341px]:grid-cols-[17rem_minmax(0,1fr)_20rem]">
+      <div class="hidden content-start gap-3 overflow-hidden border-r p-3 min-[901px]:grid">
+        <Skeleton class="h-4 w-24 motion-reduce:animate-none" />
+        <div class="grid grid-cols-3 gap-1.5">{#each Array.from({ length: 12 }, (_, i) => i) as i (i)}<Skeleton class="h-16 motion-reduce:animate-none" />{/each}</div>
+      </div>
+      <div class="min-w-0 overflow-hidden bg-canvas px-4 pt-5">
+        <div class="mx-auto grid max-w-[662px] gap-4">
+          <Skeleton class="h-16 bg-card motion-reduce:animate-none" />
+          <Skeleton class="h-96 bg-card motion-reduce:animate-none" />
+        </div>
+      </div>
+      <div class="hidden content-start gap-3 border-l p-3 min-[901px]:grid">
+        <Skeleton class="h-9 motion-reduce:animate-none" />
+        <Skeleton class="h-4 w-20 motion-reduce:animate-none" />
+        <Skeleton class="h-9 motion-reduce:animate-none" />
+        <Skeleton class="h-4 w-28 motion-reduce:animate-none" />
+        <Skeleton class="h-9 motion-reduce:animate-none" />
+      </div>
+    </div>
+  </main>
 {/if}

@@ -166,3 +166,13 @@
 		@apply font-heading;
 	}
 }
+
+/* For people who have asked their system for less movement. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}

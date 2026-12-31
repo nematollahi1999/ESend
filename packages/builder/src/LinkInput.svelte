@@ -1,5 +1,7 @@
 <!-- An address: typed in full, or one link field, shown as a tag. -->
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Input } from '$lib/components/ui/input/index.js';
   import { IMAGE_LINK, LINK, looksLikeToken, type Link } from '@mail/blocks/design/model';
   import { resolveImage } from '@mail/core/images';
   import { getContext, tick } from 'svelte';
@@ -18,7 +20,7 @@
   }: { value?: Link; label: string; image?: boolean; bare?: boolean; onchange: (value?: Link) => void } = $props();
 
   let error = $state('');
-  let input = $state<HTMLInputElement>();
+  let input = $state<HTMLInputElement | null>(null);
   const field = $derived(value && 'field' in value ? value.field : '');
   const editor = getContext<Editor>('editor');
   // Only where there is a library of pictures, which the command line has none of.
@@ -26,7 +28,7 @@
   const library = $derived(image && host.designer ? editor?.brand : undefined);
   const uploaded = $derived(value && 'url' in value && value.url.startsWith('asset:') ? value.url : '');
   let choosing = $state(false);
-  let choose = $state<HTMLButtonElement>();
+  let choose = $state<HTMLButtonElement | HTMLAnchorElement | null>(null);
 
   function typed(url: string) {
     error = '';
@@ -51,24 +53,31 @@
   }
 </script>
 
-<div class="field">
-  {#if !bare}<span class="label" aria-hidden="true">{label}</span>{/if}
-  <div class="field-box">
+<div class="field grid min-w-0 gap-2">
+  {#if !bare}<span class="text-sm leading-snug font-medium" aria-hidden="true">{label}</span>{/if}
+  <div class="relative min-w-0">
     {#if uploaded}
-      <div class="rich asset">
-        <span class="picture-box small">{#if library}<img src={resolveImage(uploaded, library.imageBases)} alt="" />{/if}</span>
-        <span class="hint">A picture from the library</span>
-        <button type="button" class="remove" aria-label={`Remove the picture from ${label}`} onclick={removePicture}>×</button>
+      <div class="rich flex items-center gap-2 pr-10">
+        <span class="block h-6 w-8 shrink-0 overflow-hidden rounded-sm border bg-muted">
+          {#if library}<img class="size-full object-contain" src={resolveImage(uploaded, library.imageBases)} alt="" />{/if}
+        </span>
+        <span class="min-w-0 flex-1 text-xs text-muted-foreground">A picture from the library</span>
+        <Button variant="ghost" size="icon-xs" class="shrink-0 text-muted-foreground" aria-label={`Remove the picture from ${label}`} onclick={removePicture}>
+          <Icon name="close" />
+        </Button>
       </div>
     {:else if field}
-      <div class="rich">
+      <div class="rich flex items-center gap-1 pr-10">
         <span class="chip">{field}</span>
-        <button type="button" class="remove" aria-label={`Remove ${field} from ${label}`} onclick={remove}>×</button>
+        <Button variant="ghost" size="icon-xs" class="text-muted-foreground" aria-label={`Remove ${field} from ${label}`} onclick={remove}>
+          <Icon name="close" />
+        </Button>
       </div>
     {:else}
-      <input
-        bind:this={input}
+      <Input
+        bind:ref={input}
         type="url"
+        class="pr-10"
         aria-label={`${label} address`}
         placeholder="https://"
         value={value && 'url' in value ? value.url : ''}
@@ -78,9 +87,11 @@
     <FieldPicker {label} types={['url']} onpick={(name) => ((error = ''), onchange({ field: name }))} />
   </div>
   {#if library}
-    <button type="button" class="pick-picture" bind:this={choose} onclick={() => (choosing = true)}><Icon name="image" size={14} /> Choose from library</button>
+    <Button variant="outline" size="sm" class="justify-self-start" bind:ref={choose} onclick={() => (choosing = true)}>
+      <Icon name="image" /> Choose from library
+    </Button>
   {/if}
-  {#if error}<p role="alert" class="error">{error}</p>{/if}
+  {#if error}<p role="alert" class="text-xs text-destructive">{error}</p>{/if}
 </div>
 
 {#if choosing && editor}

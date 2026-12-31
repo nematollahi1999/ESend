@@ -108,19 +108,20 @@
   }
 </script>
 
-<div class="canvas" style="width: {WIDTHS[device]}px">
+<div class="canvas relative mx-auto" style="width: {WIDTHS[device]}px">
   <iframe
     bind:this={frame}
+    class="block w-full border-0 bg-white"
     title="Email preview"
     sandbox="allow-same-origin"
     srcdoc="<!doctype html><html><body></body></html>"
     style="height: {height}px"
     onload={() => (loaded = true)}
   ></iframe>
-  <div class="overlay">
+  <div class="overlay absolute inset-0 overflow-hidden">
     {#each editor.previewIsCurrent ? boxes : [] as box (box.path)}
       <div
-        class={['box', editor.selected === box.path && 'selected', hovered === box.path && 'hovered', over?.path === box.path && `drop-${over.position}`]}
+        class={['box', (box.left < 3 || box.left + box.width > WIDTHS[device] - 3) && 'edge', editor.selected === box.path && 'selected', hovered === box.path && 'hovered', over?.path === box.path && `drop-${over.position}`]}
         data-box={box.path}
         style="top: {box.top}px; left: {box.left}px; width: {box.width}px; height: {box.height}px"
         role="button"
@@ -140,7 +141,7 @@
         ondragleave={() => (over = undefined)}
         ondrop={(event) => drop(event, box.path)}
       >
-        {#if editor.selected === box.path || hovered === box.path}<span class="tag">{label(box.path)}</span>{/if}
+        {#if editor.selected === box.path || hovered === box.path}<span class={['tag', box.top < 22 && 'under']}>{label(box.path)}</span>{/if}
       </div>
     {/each}
   </div>

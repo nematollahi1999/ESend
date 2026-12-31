@@ -1,5 +1,10 @@
 <!-- The data an app sends with each email, and example values for the preview. -->
 <script lang="ts">
+  import { Badge } from '$lib/components/ui/badge/index.js';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Input } from '$lib/components/ui/input/index.js';
+  import { Label } from '$lib/components/ui/label/index.js';
+  import * as NativeSelect from '$lib/components/ui/native-select/index.js';
   import {
     designSchema,
     isFieldName,
@@ -13,6 +18,7 @@
 
   let { editor }: { editor: Editor } = $props();
 
+  const uid = $props.id();
   const KINDS = { text: 'Text', url: 'Link', boolean: 'True/false', list: 'List' };
   let name = $state('');
   let type = $state<DesignField['type']>('text');
@@ -107,66 +113,88 @@
     setValue(list, items(list).map((item, i) => (i === row ? { ...item, [key]: value } : item)), `sample ${list} ${row} ${key}`);
 </script>
 
-<h2>Data fields</h2>
-<p class="hint">Apps send these with each email. The values here are only examples for the preview. A field the email uses cannot be deleted.</p>
-{#if error}<p role="alert" class="error">{error}</p>{/if}
+<div class="grid grid-cols-[minmax(0,1fr)] gap-4 p-4">
+  <div>
+    <h2 class="text-sm font-semibold">Data fields</h2>
+    <p class="mt-1 text-xs text-muted-foreground">Apps send these with each email. The values here are only examples for the preview. A field the email uses cannot be deleted.</p>
+  </div>
+  {#if error}<p role="alert" class="rounded-lg bg-destructive-soft px-3 py-2.5 text-sm text-destructive">{error}</p>{/if}
 
-{#each fields as field (field.name)}
-  <fieldset class="data-field">
-    <legend>{field.name} <span class="badge">{KINDS[field.type]}</span></legend>
-    <div class="field-head">
-      <input aria-label={`Name of ${field.name}`} value={field.name} onchange={(event) => rename(field.name, event.currentTarget)} />
-      <button type="button" disabled={editor.used.has(field.name)} title={editor.used.has(field.name) ? 'The email uses this field.' : 'Delete'} aria-label={`Delete field ${field.name}`} onclick={() => removeField(field)}><Icon name="trash" size={14} /></button>
-    </div>
-    {#if field.type === 'boolean'}
-      <label class="choice">
-        <input type="checkbox" checked={getAt(editor.sample, field.name) === true} onchange={(event) => setValue(field.name, event.currentTarget.checked, '')} />
-        True in the preview
-      </label>
-    {:else if field.type === 'list'}
-      {#each items(field.name) as item, row (row)}
-        <div class="list-row">
-          {#each field.fields as column (column.name)}
-            <input aria-label={`${field.name} row ${row + 1} ${column.name}`} placeholder={column.name} value={item[column.name] ?? ''} oninput={(event) => setCell(field.name, row, column.name, event.currentTarget.value)} />
-          {/each}
-          <button type="button" aria-label={`Remove row ${row + 1} of ${field.name}`} onclick={() => setValue(field.name, items(field.name).filter((_, i) => i !== row), '')}><Icon name="trash" size={14} /></button>
-        </div>
-      {/each}
-      <button type="button" onclick={() => setValue(field.name, [...items(field.name), newItem(field.fields)], '')}>Add example row</button>
-      <details>
-        <summary>Fields of each row</summary>
-        {#each field.fields as column (column.name)}
-          <div class="field-head">
-            <input aria-label={`Name of ${field.name} ${column.name}`} value={column.name} onchange={(event) => renameItemField(field, column.name, event.currentTarget)} />
-            <span class="badge">{KINDS[column.type]}</span>
-            <button type="button" disabled={editor.used.has(`${field.name}[].${column.name}`) || field.fields.length === 1} aria-label={`Delete ${column.name} from ${field.name}`} onclick={() => removeItemField(field, column.name)}><Icon name="trash" size={14} /></button>
+  {#each fields as field (field.name)}
+    <fieldset class="min-w-0 rounded-lg border bg-muted/30 px-2.5 pt-1 pb-2.5">
+      <legend class="flex max-w-full items-center gap-2 px-1 text-sm font-semibold">
+        <span class="min-w-0 wrap-anywhere">{field.name}</span> <Badge variant="outline" class="bg-background text-muted-foreground">{KINDS[field.type]}</Badge>
+      </legend>
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-2">
+        <div class="grid gap-1">
+          <span class="text-xs text-muted-foreground" aria-hidden="true">Name</span>
+          <div class="flex items-center gap-1">
+            <Input class="bg-background" aria-label={`Name of ${field.name}`} value={field.name} onchange={(event) => rename(field.name, event.currentTarget)} />
+            <Button variant="ghost" size="icon" class="shrink-0 text-muted-foreground disabled:pointer-events-auto" disabled={editor.used.has(field.name)} title={editor.used.has(field.name) ? 'The email uses this field.' : 'Delete'} aria-label={`Delete field ${field.name}`} onclick={() => removeField(field)}><Icon name="trash" /></Button>
           </div>
-        {/each}
-        <form class="field-head" onsubmit={(event) => (event.preventDefault(), addItemField(field, event.currentTarget))}>
-          <input name="name" aria-label={`New field of ${field.name}`} placeholder="name" />
-          <select name="type" aria-label="Type">
-            <option value="text">Text</option>
-            <option value="url">Link</option>
-          </select>
-          <button type="submit">Add</button>
-        </form>
-      </details>
-    {:else}
-      <input aria-label={`Example value of ${field.name}`} value={String(getAt(editor.sample, field.name) ?? '')} oninput={(event) => setValue(field.name, event.currentTarget.value)} />
-    {/if}
-  </fieldset>
-{:else}
-  <p>No fields yet.</p>
-{/each}
+        </div>
+        {#if field.type === 'boolean'}
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" class="size-4 accent-foreground" checked={getAt(editor.sample, field.name) === true} onchange={(event) => setValue(field.name, event.currentTarget.checked, '')} />
+            True in the preview
+          </label>
+        {:else if field.type === 'list'}
+          {#if items(field.name).length}<span class="-mb-1 text-xs text-muted-foreground" aria-hidden="true">Example rows</span>{/if}
+          {#each items(field.name) as item, row (row)}
+            <div class="flex items-center gap-1">
+              <div class="flex min-w-0 flex-1 flex-wrap gap-1">
+                {#each field.fields as column (column.name)}
+                  <Input class="h-8 min-w-20 flex-1 bg-background" aria-label={`${field.name} row ${row + 1} ${column.name}`} placeholder={column.name} value={item[column.name] ?? ''} oninput={(event) => setCell(field.name, row, column.name, event.currentTarget.value)} />
+                {/each}
+              </div>
+              <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground" aria-label={`Remove row ${row + 1} of ${field.name}`} onclick={() => setValue(field.name, items(field.name).filter((_, i) => i !== row), '')}><Icon name="trash" /></Button>
+            </div>
+          {/each}
+          <Button variant="outline" size="sm" class="justify-self-start" onclick={() => setValue(field.name, [...items(field.name), newItem(field.fields)], '')}><Icon name="plus" /> Add example row</Button>
+          <details class="min-w-0">
+            <summary class="w-fit cursor-pointer rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground">Fields of each row</summary>
+            <div class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 border-l-2 pl-2.5">
+              {#each field.fields as column (column.name)}
+                <div class="flex items-center gap-1.5">
+                  <Input class="h-8 bg-background" aria-label={`Name of ${field.name} ${column.name}`} value={column.name} onchange={(event) => renameItemField(field, column.name, event.currentTarget)} />
+                  <Badge variant="outline" class="bg-background text-muted-foreground">{KINDS[column.type]}</Badge>
+                  <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground" disabled={editor.used.has(`${field.name}[].${column.name}`) || field.fields.length === 1} aria-label={`Delete ${column.name} from ${field.name}`} onclick={() => removeItemField(field, column.name)}><Icon name="trash" /></Button>
+                </div>
+              {/each}
+              <form class="flex flex-wrap items-center gap-1.5" onsubmit={(event) => (event.preventDefault(), addItemField(field, event.currentTarget))}>
+                <Input name="name" class="h-8 min-w-20 flex-1 bg-background" aria-label={`New field of ${field.name}`} placeholder="name" />
+                <NativeSelect.Root size="sm" name="type" class="bg-background" aria-label="Type">
+                  <NativeSelect.Option value="text">Text</NativeSelect.Option>
+                  <NativeSelect.Option value="url">Link</NativeSelect.Option>
+                </NativeSelect.Root>
+                <Button type="submit" variant="outline" size="sm">Add</Button>
+              </form>
+            </div>
+          </details>
+        {:else}
+          <div class="grid gap-1">
+            <span class="text-xs text-muted-foreground" aria-hidden="true">Example</span>
+            <Input class="bg-background" aria-label={`Example value of ${field.name}`} value={String(getAt(editor.sample, field.name) ?? '')} oninput={(event) => setValue(field.name, event.currentTarget.value)} />
+          </div>
+        {/if}
+      </div>
+    </fieldset>
+  {:else}
+    <p class="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">No fields yet.</p>
+  {/each}
 
-<form class="new-field" onsubmit={add}>
-  <h3>Add a field</h3>
-  <label>Field name <input bind:value={name} required placeholder="order.number" /></label>
-  <label>
-    Type
-    <select bind:value={type}>
-      {#each Object.entries(KINDS) as [id, label] (id)}<option value={id}>{label}</option>{/each}
-    </select>
-  </label>
-  <button type="submit" class="primary"><Icon name="plus" size={14} /> Add field</button>
-</form>
+  <form class="grid gap-3 border-t pt-4" onsubmit={add}>
+    <h3 class="text-sm font-semibold">Add a field</h3>
+    <div class="grid gap-2">
+      <Label for={`${uid}-name`}>Field name</Label>
+      <Input id={`${uid}-name`} bind:value={name} required placeholder="order.number" />
+    </div>
+    <div class="grid gap-2">
+      <Label for={`${uid}-type`}>Type</Label>
+      <NativeSelect.Root id={`${uid}-type`} class="w-full" bind:value={type}>
+        {#each Object.entries(KINDS) as [id, label] (id)}<NativeSelect.Option value={id}>{label}</NativeSelect.Option>{/each}
+      </NativeSelect.Root>
+    </div>
+    <Button type="submit" variant="outline"><Icon name="plus" /> Add field</Button>
+  </form>
+</div>

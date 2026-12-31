@@ -1,6 +1,7 @@
 <!-- The + button of an input, and the list it opens: search the template's fields and
      the ones the workspace's app can send, and choose one. -->
 <script lang="ts">
+  import { Input } from '$lib/components/ui/input/index.js';
   import type { DesignField } from '@mail/blocks/design/model';
   import type { MergeField } from '@mail/core/workspace';
   import { getContext, tick } from 'svelte';
@@ -24,7 +25,7 @@
   let refused = $state('');
   let button: HTMLButtonElement;
   let popover: HTMLDivElement;
-  let search = $state<HTMLInputElement>();
+  let search = $state<HTMLInputElement | null>(null);
 
   // The template's own fields first. One the app also sends keeps the app's name for it.
   const groups = $derived.by(() => {
@@ -119,14 +120,21 @@
   }
 </script>
 
-<button bind:this={button} type="button" class="add-field" popovertarget={id} aria-label={`Add a field to ${label}`} title="Add a field">
-  <Icon name="plus" size={14} />
+<button
+  bind:this={button}
+  type="button"
+  class="add-field absolute top-1 right-1 grid size-7 cursor-pointer place-items-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+  popovertarget={id}
+  aria-label={`Add a field to ${label}`}
+  title="Add a field"
+>
+  <Icon name="plus" size={16} />
 </button>
 <div
   bind:this={popover}
   {id}
   popover="auto"
-  class="picker"
+  class="picker fixed inset-auto m-0 overflow-auto rounded-lg border bg-popover p-2 text-popover-foreground shadow-lg"
   role="dialog"
   aria-label={`Fields for ${label}`}
   onbeforetoggle={beforetoggle}
@@ -134,9 +142,10 @@
   onfocusout={(event) => event.relatedTarget && !popover.contains(event.relatedTarget as Node) && popover.hidePopover()}
 >
   {#if open}
-    <input
-      bind:this={search}
+    <Input
+      bind:ref={search}
       bind:value={query}
+      class="shrink-0"
       role="combobox"
       aria-label="Search fields"
       aria-expanded="true"
@@ -147,12 +156,12 @@
       oninput={() => ((active = 0), (refused = ''))}
       onkeydown={move}
     />
-    {#if refused}<p role="alert" class="error">{refused}</p>{/if}
-    <div class="options" id={`${id}-list`} role="listbox" aria-label="Fields">
+    {#if refused}<p role="alert" class="px-2 pt-2 text-xs text-destructive">{refused}</p>{/if}
+    <div class="options mt-1 min-h-0 flex-1 overflow-auto" id={`${id}-list`} role="listbox" aria-label="Fields">
       {#each groups as group, g (group.name)}
         {const first = $derived(groups.slice(0, g).reduce((sum, one) => sum + one.fields.length, 0))}
         <div role="group" aria-label={group.name}>
-          <p class="hint" aria-hidden="true">{group.name}</p>
+          <p class="px-2 pt-2.5 pb-1 text-xs font-medium text-muted-foreground" aria-hidden="true">{group.name}</p>
           {#each group.fields as option, i (option.name)}
             <button
               type="button"
@@ -160,20 +169,25 @@
               id={`${id}-${first + i}`}
               tabindex="-1"
               aria-selected={first + i === active}
+              class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-sm px-2 py-1.5 text-left hover:bg-muted aria-selected:bg-muted"
               title={[option.merge?.source, option.merge?.note].filter(Boolean).join('. ')}
               onclick={() => choose(option)}
             >
-              <span class="option-label">{option.label}</span>
-              {#if option.label !== option.name}<code>{option.name}</code>{/if}
-              {#if option.merge?.unconfirmed}<span class="unsure" aria-hidden="true">?</span><span class="visually-hidden">not confirmed</span>{/if}
+              <span class="col-start-1 text-sm">{option.label}</span>
+              {#if option.label !== option.name}<code class="col-start-1 font-mono text-xs wrap-anywhere text-muted-foreground">{option.name}</code>{/if}
+              {#if option.merge?.unconfirmed}
+                <span class="col-start-2 row-span-2 row-start-1 grid size-4 place-items-center rounded-full bg-warning-soft text-[0.625rem] font-bold text-warning" aria-hidden="true">?</span><span class="sr-only">not confirmed</span>
+              {/if}
             </button>
           {/each}
         </div>
       {/each}
     </div>
     {#if !options.length}
-      <p class="hint">{query ? `No field matches “${query}”.` : 'No fields yet. Add one under Data fields.'}</p>
+      <p class="px-2 py-3 text-xs text-muted-foreground">{query ? `No field matches “${query}”.` : 'No fields yet. Add one under Data fields.'}</p>
     {/if}
-    {#if unconfirmed}<p class="hint legend"><span class="unsure" aria-hidden="true">?</span> Not confirmed: check it in your app before you send.</p>{/if}
+    {#if unconfirmed}
+      <p class="shrink-0 border-t px-2 pt-2 text-xs text-muted-foreground"><span class="mr-1 inline-grid size-4 place-items-center rounded-full bg-warning-soft text-[0.625rem] font-bold text-warning" aria-hidden="true">?</span> Not confirmed: check it in your app before you send.</p>
+    {/if}
   {/if}
 </div>

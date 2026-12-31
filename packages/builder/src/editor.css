@@ -1,1 +1,153 @@
-/* What the editor needs that a utility class cannot say. */
+/* What the editor needs that a utility class cannot say: the things its code makes or
+   looks up by class. Utility classes still win over these. */
+@layer components {
+  .editor-canvas {
+    background: var(--canvas) radial-gradient(var(--canvas-dot) 1px, transparent 1px) 0 0 / 18px 18px;
+  }
+
+  /* ---- Text boxes with field tags ---- */
+  .rich {
+    min-height: 2.25rem;
+    padding: 0.3125rem 0.625rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    box-shadow: var(--shadow-xs);
+    font-size: 1rem;
+    line-height: 1.5rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    outline: none;
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  @media (min-width: 48rem) {
+    .rich {
+      font-size: 0.875rem;
+    }
+  }
+  .rich:focus {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
+  }
+  .rich:empty::before {
+    content: attr(data-placeholder);
+    color: var(--muted-foreground);
+  }
+  /* A data field, in a box and made by its code. */
+  .chip {
+    display: inline-block;
+    margin: 0 1px;
+    padding: 0 0.375rem;
+    border: 1px solid color-mix(in oklab, var(--chart-4) 35%, transparent);
+    border-radius: calc(var(--radius) * 0.4);
+    background: color-mix(in oklab, var(--primary) 22%, var(--background));
+    color: var(--primary-foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.125rem;
+    user-select: all;
+  }
+
+  /* The list of fields. Its display is set only while it is open. */
+  .picker:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---- Structure list ---- */
+  .tree .row {
+    border-block: 2px solid transparent;
+    border-radius: var(--radius-sm);
+  }
+  .tree .row:hover {
+    background: var(--muted);
+  }
+  .tree .row.selected {
+    background: color-mix(in oklab, var(--primary) 20%, var(--background));
+    /* In a narrow or deeply nested row the buttons go to a second line, so the block keeps its name. */
+    flex-wrap: wrap;
+  }
+  /* The buttons need the room. The words stay in the button's name. */
+  .tree .row.selected .hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tree .row.drop-before {
+    border-top-color: var(--chart-4);
+  }
+  .tree .row.drop-after {
+    border-bottom-color: var(--chart-4);
+  }
+  .tree .row.drop-inside {
+    background: color-mix(in oklab, var(--primary) 20%, var(--background));
+    outline: 2px dashed var(--chart-4);
+    outline-offset: -2px;
+  }
+  .tree .empty {
+    border: 1px dashed color-mix(in oklab, var(--foreground) 22%, transparent);
+  }
+  .tree .empty:hover {
+    background: var(--muted);
+  }
+  .tree .empty[aria-current],
+  .tree .empty.drop-inside {
+    border-color: var(--chart-4);
+    background: color-mix(in oklab, var(--primary) 20%, var(--background));
+  }
+
+  /* ---- Click areas over the email ----
+     A white line on each side of the outline keeps it visible on a dark header. */
+  .canvas .box {
+    position: absolute;
+    cursor: pointer;
+    outline-offset: 1px;
+    border-radius: 2px;
+  }
+  /* A block as wide as the email has no room outside it. */
+  .canvas .box.edge {
+    outline-offset: -2px;
+  }
+  .canvas .box.hovered {
+    outline: 1.5px dashed var(--chart-4);
+    box-shadow: 0 0 0 1px #fff, 0 0 0 3.5px rgb(255 255 255 / 0.7);
+  }
+  .canvas .box.selected {
+    outline: 2px solid var(--chart-4);
+    box-shadow: 0 0 0 1px #fff, 0 0 0 4px rgb(255 255 255 / 0.7);
+  }
+  .canvas .box.drop-before {
+    box-shadow: 0 -4px 0 var(--chart-4), 0 -5px 0 #fff;
+  }
+  .canvas .box.drop-after {
+    box-shadow: 0 4px 0 var(--chart-4), 0 5px 0 #fff;
+  }
+  .canvas .box.drop-inside {
+    outline: 2px dashed var(--chart-4);
+    background: color-mix(in oklab, var(--primary) 18%, transparent);
+  }
+  .canvas .tag {
+    position: absolute;
+    right: -3px;
+    bottom: calc(100% + 3px);
+    padding: 0 0.5rem;
+    border-radius: 6px 6px 0 0;
+    background: var(--link);
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.125rem;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  /* At the top of the email there is no room above the block. */
+  .canvas .tag.under {
+    top: 2px;
+    right: 2px;
+    bottom: auto;
+    border-radius: 6px;
+  }
+}

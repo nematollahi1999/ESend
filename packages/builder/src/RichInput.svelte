@@ -111,12 +111,13 @@
   const typedToken = $derived(value.some((p) => 'text' in p && looksLikeToken(p.text)));
 </script>
 
-<div class="field">
-  {#if !bare}<span class="label" aria-hidden="true">{label}</span>{/if}
-  <div class="field-box">
+<div class="field grid min-w-0 gap-2">
+  {#if !bare}<span class="text-sm leading-snug font-medium" aria-hidden="true">{label}</span>{/if}
+  <!-- The + button sits inside the box, at its top right. -->
+  <div class="relative min-w-0">
     <div
       bind:this={box}
-      class="rich"
+      class="rich pr-10"
       contenteditable="true"
       role="textbox"
       tabindex="0"
@@ -133,6 +134,6 @@
     ></div>
     <FieldPicker {label} types={['text', 'url']} onpick={(name) => insert(chip(name))} />
   </div>
-  {#if typedToken}<p class="error">Use the + button to add a field, instead of typing [[v: or &lt;!--tpl:.</p>{/if}
-  {#if hint}<p class="hint">{hint}</p>{/if}
+  {#if typedToken}<p class="text-xs text-destructive">Use the + button to add a field, instead of typing [[v: or &lt;!--tpl:.</p>{/if}
+  {#if hint}<p class="text-xs text-muted-foreground">{hint}</p>{/if}
 </div>

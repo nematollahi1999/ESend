@@ -11,6 +11,8 @@
   let list: HTMLElement;
   let over = $state<{ path: string; position: Where }>();
 
+  const ACTION =
+    'grid size-6 cursor-pointer place-items-center rounded-sm text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent';
   const name = (node: Node) => BLOCKS[node.block].label;
   const hint = ({ block, props = {} }: Node) => {
     const value = spelled(props.text ?? props.label) || spelled(props.title) || props.field || props.items || spelled(props.alt);
@@ -68,7 +70,7 @@
 </script>
 
 {#snippet branch(node: Node, path: string, which: Branch)}
-  <ul>
+  <ul class={['grid min-w-0 grid-cols-[minmax(0,1fr)]', path && 'ml-3 border-l pl-1.5']}>
     {#each node[which] ?? [] as child, i (i)}
       {@render item(child, joinPath(path, which, i), node[which]!.length)}
     {:else}
@@ -76,7 +78,7 @@
       <li>
         <button
           type="button"
-          class={['empty', over?.path === `${path} ${which}` && 'drop-inside']}
+          class={['empty my-0.5 ml-1 h-7 cursor-pointer rounded-sm px-3 text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50', (editor.selected === path && editor.branch === which && path) || over?.path === `${path} ${which}` ? 'text-foreground' : 'text-muted-foreground', over?.path === `${path} ${which}` && 'drop-inside']}
           aria-current={editor.selected === path && editor.branch === which && path ? 'true' : undefined}
           onclick={() => editor.select(path, which)}
           ondragover={(event) => {
@@ -91,7 +93,7 @@
             editor.dropInto(path, which);
           }}
         >
-          Empty<span class="visually-hidden">
+          Empty<span class="sr-only">
             {node.block === 'If' ? `condition, ${which === 'otherwise' ? 'otherwise' : 'when true'}` : BLOCKS[node.block].label}</span>
         </button>
       </li>
@@ -100,9 +102,9 @@
 {/snippet}
 
 {#snippet item(node: Node, path: string, siblings: number)}
-  <li>
+  <li class="min-w-0">
     <div
-      class={['row', editor.selected === path && 'selected', over?.path === path && `drop-${over.position}`]}
+      class={['row flex min-w-0 items-center', editor.selected === path && 'selected', over?.path === path && `drop-${over.position}`]}
       data-row={path}
       role="presentation"
       draggable={node.block !== 'Column'}
@@ -118,27 +120,27 @@
     >
       <button
         type="button"
-        class="name"
+        class={['name flex h-7 cursor-pointer items-center gap-2 overflow-hidden rounded-sm px-1.5 text-left text-[0.8125rem] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', editor.selected === path ? 'max-w-full flex-[1_0_auto]' : 'min-w-0 flex-1']}
         aria-current={editor.selected === path ? 'true' : undefined}
         onclick={() => editor.select(path)}
         onkeydown={(event) => keys(event, path, node.block)}
       >
-        <Icon name={node.block} size={14} />
-        <span class="name-label">{name(node)}</span> <span class="hint">{hint(node)}</span>
+        <span class={editor.selected === path ? 'text-foreground' : 'text-muted-foreground'}><Icon name={node.block} size={14} /></span>
+        <span class="shrink-0 font-medium">{name(node)}</span> <span class="hint min-w-0 truncate text-xs text-muted-foreground">{hint(node)}</span>
       </button>
       {#if editor.selected === path && node.block !== 'Column'}
-                <span class="actions">
-          <button type="button" data-action="up" aria-label={`Move ${name(node)} up`} title="Move up (Alt + up arrow)" disabled={spotOf(path).index === 0} onclick={() => move(path, -1, 'up')}><Icon name="up" size={14} /></button>
-          <button type="button" data-action="down" aria-label={`Move ${name(node)} down`} title="Move down (Alt + down arrow)" disabled={spotOf(path).index === siblings - 1} onclick={() => move(path, 1, 'down')}><Icon name="down" size={14} /></button>
-          <button type="button" aria-label={`Duplicate ${name(node)}`} title="Duplicate" onclick={() => (editor.duplicate(path), keep('name'))}><Icon name="copy" size={14} /></button>
-          <button type="button" aria-label={`Delete ${name(node)}`} title="Delete" onclick={() => remove(path)}><Icon name="trash" size={14} /></button>
+        <span class="actions ml-auto flex shrink-0 pr-0.5">
+          <button type="button" class={ACTION} data-action="up" aria-label={`Move ${name(node)} up`} title="Move up (Alt + up arrow)" disabled={spotOf(path).index === 0} onclick={() => move(path, -1, 'up')}><Icon name="up" size={14} /></button>
+          <button type="button" class={ACTION} data-action="down" aria-label={`Move ${name(node)} down`} title="Move down (Alt + down arrow)" disabled={spotOf(path).index === siblings - 1} onclick={() => move(path, 1, 'down')}><Icon name="down" size={14} /></button>
+          <button type="button" class={ACTION} aria-label={`Duplicate ${name(node)}`} title="Duplicate" onclick={() => (editor.duplicate(path), keep('name'))}><Icon name="copy" size={14} /></button>
+          <button type="button" class={[ACTION, 'hover:text-destructive']} aria-label={`Delete ${name(node)}`} title="Delete" onclick={() => remove(path)}><Icon name="trash" size={14} /></button>
         </span>
       {/if}
     </div>
     {#if node.block === 'If'}
-      <p class="branch">When true</p>
+      <p class="mt-1 mb-0.5 ml-5 text-xs font-medium text-muted-foreground">When true</p>
       {@render branch(node, path, 'children')}
-      <p class="branch">Otherwise</p>
+      <p class="mt-1 mb-0.5 ml-5 text-xs font-medium text-muted-foreground">Otherwise</p>
       {@render branch(node, path, 'otherwise')}
     {:else if HOLDS_BLOCKS.includes(node.block)}
       {@render branch(node, path, 'children')}
@@ -146,6 +148,6 @@
   </li>
 {/snippet}
 
-<div class="tree" bind:this={list}>
+<div class="tree min-w-0" bind:this={list}>
   {@render branch(editor.design.root, '', 'children')}
 </div>
